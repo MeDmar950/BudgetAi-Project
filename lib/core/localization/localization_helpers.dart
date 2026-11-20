@@ -1,5 +1,5 @@
 /// Barrel file exporting Egyptian localization helpers, formatters, and extensions.
-library localization_helpers;
+library;
 
 export 'egyptian_currency_formatter.dart';
 export 'egyptian_date_formatter.dart';
