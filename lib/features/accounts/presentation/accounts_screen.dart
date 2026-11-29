@@ -18,7 +18,7 @@ class AccountsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isArabic = currentLocale.languageCode == 'ar';
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     // Demo balance formatted with safe integer-minor Money utility (e.g. 24,500.50 EGP)
     final demoBalance = Money.fromMinorUnits(2450050);

@@ -1,12 +1,15 @@
+import 'package:budget_ai/core/routing/app_routes.dart';
+import 'package:budget_ai/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:budget_ai/main.dart';
 
 void main() {
   testWidgets(
     'Bottom navigation switches tabs and shows corresponding screens',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const BudgetAiApp());
+      await tester.pumpWidget(
+        const BudgetAiApp(initialLocation: AppRoutes.accounts),
+      );
       await tester.pumpAndSettle();
 
       // Default tab is Accounts (Arabic: الحسابات)

@@ -7,7 +7,9 @@ abstract final class AppRoutes {
   static const String analytics = '/analytics';
   static const String settings = '/settings';
 
-  // Auth Top-Level Routes
+  // Auth & Launch Top-Level Routes
+  static const String splash = '/splash';
+  static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
 

@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/accounts/presentation/accounts_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
+import '../../features/auth/data/mock_auth_repository.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
@@ -16,16 +19,44 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
 );
 
 /// Builds the application GoRouter with stateful shell navigation for the 5 tabs
-/// and top-level routes for auth and modals.
+/// and top-level routes for splash, onboarding, auth, and modals.
 GoRouter createAppRouter({
   required VoidCallback onToggleLanguage,
-  required Locale currentLocale,
+  required Locale Function() getLocale,
+  required VoidCallback onToggleTheme,
+  required ThemeMode Function() getThemeMode,
+  required MockAuthRepository authRepository,
+  String initialLocation = AppRoutes.splash,
 }) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: AppRoutes.accounts,
+    initialLocation: initialLocation,
     debugLogDiagnostics: false,
     routes: [
+      // Launch & Auth Top-Level Routes (outside bottom navigation shell)
+      GoRoute(
+        path: AppRoutes.splash,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            LoginScreen(authRepository: authRepository),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            RegisterScreen(authRepository: authRepository),
+      ),
+
       // 5-Tab Stateful Navigation Shell
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -39,7 +70,7 @@ GoRouter createAppRouter({
                 path: AppRoutes.accounts,
                 builder: (context, state) => AccountsScreen(
                   onToggleLanguage: onToggleLanguage,
-                  currentLocale: currentLocale,
+                  currentLocale: getLocale(),
                 ),
               ),
             ],
@@ -75,31 +106,22 @@ GoRouter createAppRouter({
             ],
           ),
 
-          // 4: Settings
+          // 4: Settings & Profile
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: AppRoutes.settings,
                 builder: (context, state) => SettingsScreen(
                   onToggleLanguage: onToggleLanguage,
-                  currentLocale: currentLocale,
+                  currentLocale: getLocale(),
+                  onToggleTheme: onToggleTheme,
+                  themeMode: getThemeMode(),
+                  authRepository: authRepository,
                 ),
               ),
             ],
           ),
         ],
-      ),
-
-      // Auth & Modal Top-Level Routes (outside the bottom navigation shell)
-      GoRoute(
-        path: AppRoutes.login,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.register,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const RegisterScreen(),
       ),
     ],
   );
