@@ -164,8 +164,9 @@ final class EgyptianCurrencyFormatter {
     }
 
     if (useEasternDigits) {
-      scaledNumber = EgyptianNumberFormatter.toEasternArabicDigits(scaledNumber)
-          .replaceAll('.', '٫');
+      scaledNumber = EgyptianNumberFormatter.toEasternArabicDigits(
+        scaledNumber,
+      ).replaceAll('.', '٫');
     }
 
     final symbol = isArabic ? symbolArabic : symbolEnglish;

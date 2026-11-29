@@ -109,9 +109,9 @@ final class EgyptianNumberFormatter {
     final signedResult = isNegative ? '-$result' : result;
 
     if (useEasternDigits) {
-      return toEasternArabicDigits(signedResult)
-          .replaceAll(',', '،')
-          .replaceAll('.', '٫');
+      return toEasternArabicDigits(
+        signedResult,
+      ).replaceAll(',', '،').replaceAll('.', '٫');
     }
     return signedResult;
   }
