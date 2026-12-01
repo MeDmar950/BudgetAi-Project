@@ -20,17 +20,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('تخطي'), findsOneWidget);
+      expect(find.text('اعرف أين يذهب كل جنيه'), findsOneWidget);
 
       // Tap Skip -> Login Screen
       await tester.tap(find.text('تخطي'));
       await tester.pumpAndSettle();
 
-      expect(find.text('أهلاً بك في BudgetAI'), findsOneWidget);
-      expect(find.text('تسجيل الدخول'), findsWidgets);
+      expect(find.text('مرحباً بعودتك!'), findsOneWidget);
+      expect(find.byKey(const Key('login_submit_button')), findsOneWidget);
     });
 
     testWidgets(
-      'LoginScreen validates empty fields and logs in with mock auth',
+      'LoginScreen validates empty fields, navigates to ForgotPassword, and logs in',
       (tester) async {
         await tester.pumpWidget(
           const BudgetAiApp(initialLocation: AppRoutes.login),
@@ -38,20 +39,29 @@ void main() {
         await tester.pumpAndSettle();
 
         // Submit empty form -> shows validation error
-        await tester.tap(find.widgetWithText(FilledButton, 'تسجيل الدخول'));
+        await tester.tap(find.byKey(const Key('login_submit_button')));
         await tester.pumpAndSettle();
         expect(find.text('هذا الحقل مطلوب'), findsWidgets);
+
+        // Navigate to Forgot Password screen and back
+        await tester.tap(find.text('نسيت كلمة المرور؟'));
+        await tester.pumpAndSettle();
+        expect(find.text('إعادة تعيين كلمة المرور'), findsOneWidget);
+        final backToLogin = find.text('العودة لتسجيل الدخول');
+        await tester.ensureVisible(backToLogin);
+        await tester.tap(backToLogin);
+        await tester.pumpAndSettle();
 
         // Fill valid credentials and sign in
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'ahmed@budgetai.eg');
         await tester.enterText(fields.at(1), '123456');
 
-        await tester.tap(find.widgetWithText(FilledButton, 'تسجيل الدخول'));
+        await tester.tap(find.byKey(const Key('login_submit_button')));
         await tester.pumpAndSettle();
 
-        // Lands on Accounts dashboard
-        expect(find.text('إجمالي الرصيد'), findsOneWidget);
+        // Lands on Dashboard
+        expect(find.text('إجمالي صافي الرصيد'), findsOneWidget);
       },
     );
 
@@ -72,19 +82,19 @@ void main() {
       expect(find.text('الوضع الفاتح'), findsOneWidget);
 
       // Trigger Logout confirmation dialog
-      await tester.scrollUntilVisible(
-        find.text('تسجيل الخروج'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('تسجيل الخروج'));
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      final logoutButton = find.text('تسجيل الخروج');
+      await tester.ensureVisible(logoutButton);
+      await tester.pumpAndSettle();
+      await tester.tap(logoutButton);
       await tester.pumpAndSettle();
       expect(find.text('هل أنت متأكد من تسجيل الخروج؟'), findsOneWidget);
 
       // Confirm logout -> redirects to Login
       await tester.tap(find.text('تأكيد'));
       await tester.pumpAndSettle();
-      expect(find.text('أهلاً بك في BudgetAI'), findsOneWidget);
+      expect(find.text('مرحباً بعودتك!'), findsOneWidget);
     });
   });
 }
