@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/accounts/presentation/accounts_list_screen.dart';
 import '../../features/accounts/presentation/accounts_screen.dart';
+import '../../features/accounts/presentation/create_account_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/auth/data/mock_auth_repository.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/budgets/presentation/bills_tracker_screen.dart';
 import '../../features/budgets/presentation/budgets_screen.dart';
+import '../../features/budgets/presentation/create_budget_screen.dart';
+import '../../features/ocr/presentation/receipt_scanner_screen.dart';
+import '../../features/settings/presentation/import_csv_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/transactions/presentation/manual_entry_screen.dart';
+import '../../features/transactions/presentation/transaction_details_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import 'app_routes.dart';
 import 'main_shell_scaffold.dart';
@@ -19,7 +28,7 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
 );
 
 /// Builds the application GoRouter with stateful shell navigation for the 5 tabs
-/// and top-level routes for splash, onboarding, auth, and modals.
+/// and top-level routes for launch, auth, and all Figma deep flows.
 GoRouter createAppRouter({
   required VoidCallback onToggleLanguage,
   required Locale Function() getLocale,
@@ -56,6 +65,59 @@ GoRouter createAppRouter({
         builder: (context, state) =>
             RegisterScreen(authRepository: authRepository),
       ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            ForgotPasswordScreen(authRepository: authRepository),
+      ),
+
+      // Deep Flow & Secondary Figma Screens
+      GoRoute(
+        path: AppRoutes.accountsList,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const AccountsListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.createAccount,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const CreateAccountScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.transactionDetails,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final extra = state.extra;
+          return TransactionDetailsScreen(
+            transaction: extra is LedgerTransactionView ? extra : null,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.addTransaction,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const ManualEntryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.createBudget,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const CreateBudgetScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.billsTracker,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const BillsTrackerScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ocrScan,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const ReceiptScannerScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.importCsv,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const ImportCsvScreen(),
+      ),
 
       // 5-Tab Stateful Navigation Shell
       StatefulShellRoute.indexedStack(
@@ -63,7 +125,7 @@ GoRouter createAppRouter({
           return MainShellScaffold(navigationShell: navigationShell);
         },
         branches: [
-          // 0: Accounts / Dashboard
+          // 0: Dashboard & Overview
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -71,6 +133,7 @@ GoRouter createAppRouter({
                 builder: (context, state) => AccountsScreen(
                   onToggleLanguage: onToggleLanguage,
                   currentLocale: getLocale(),
+                  authRepository: authRepository,
                 ),
               ),
             ],

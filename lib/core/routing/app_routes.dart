@@ -12,9 +12,16 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
 
-  // Modal / Deep Flow Routes
+  // Feature Sub-Screens & Deep Flow Routes
+  static const String accountsList = '/accounts/list';
+  static const String createAccount = '/accounts/create';
+  static const String transactionDetails = '/transactions/details';
   static const String addTransaction = '/transactions/add';
+  static const String createBudget = '/budgets/create';
+  static const String billsTracker = '/budgets/bills';
   static const String ocrScan = '/ocr/scan';
+  static const String importCsv = '/settings/import-csv';
   static const String aiChat = '/ai/chat';
 }
