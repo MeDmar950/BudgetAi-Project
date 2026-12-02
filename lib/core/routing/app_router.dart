@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/accounts/presentation/accounts_list_screen.dart';
 import '../../features/accounts/presentation/accounts_screen.dart';
 import '../../features/accounts/presentation/create_account_screen.dart';
+import '../../features/ai_assistant/presentation/ai_chat_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/auth/data/mock_auth_repository.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
@@ -14,7 +15,10 @@ import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/budgets/presentation/bills_tracker_screen.dart';
 import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/budgets/presentation/create_budget_screen.dart';
+import '../../features/budgets/presentation/simple_budgets_screen.dart';
+import '../../features/ocr/presentation/ocr_scanner_screen.dart';
 import '../../features/ocr/presentation/receipt_scanner_screen.dart';
+import '../../features/recurring/presentation/recurring_bills_screen.dart';
 import '../../features/settings/presentation/import_csv_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/transactions/presentation/manual_entry_screen.dart';
@@ -110,14 +114,34 @@ GoRouter createAppRouter({
         builder: (context, state) => const CreateBudgetScreen(),
       ),
       GoRoute(
+        path: AppRoutes.simpleBudgets,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SimpleBudgetsScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.billsTracker,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const BillsTrackerScreen(),
       ),
       GoRoute(
+        path: AppRoutes.recurringBills,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const RecurringBillsScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.ocrScan,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const ReceiptScannerScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ocrDraftScanner,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const OcrScannerScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.aiChat,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const AiChatScreen(),
       ),
       GoRoute(
         path: AppRoutes.importCsv,

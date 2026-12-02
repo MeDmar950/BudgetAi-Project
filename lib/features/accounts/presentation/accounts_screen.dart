@@ -111,11 +111,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               copilotLabel: isArabic ? 'المساعد نشط' : 'Copilot Active',
               switchLangLabel: l10n.switchLanguage,
               onToggleLanguage: widget.onToggleLanguage,
-              onTapCopilot: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n.aiDisclaimer)),
-                );
-              },
+              onTapCopilot: () => context.push(AppRoutes.aiChat),
               onTapNotifications: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

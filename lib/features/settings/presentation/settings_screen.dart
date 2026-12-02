@@ -550,6 +550,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 const Divider(color: AppColors.borderSubtle),
                                 _SettingsLinkRow(
+                                  icon: Icons.auto_awesome_outlined,
+                                  title: isArabic
+                                      ? 'المساعد المالي الذكي (AI)'
+                                      : 'AI Financial Assistant',
+                                  onTap: () => context.push(AppRoutes.aiChat),
+                                ),
+                                const Divider(color: AppColors.borderSubtle),
+                                _SettingsLinkRow(
+                                  icon: Icons.repeat_rounded,
+                                  title: isArabic
+                                      ? 'الفواتير والاشتراكات المتكررة'
+                                      : 'Recurring Bills & Subscriptions',
+                                  onTap: () =>
+                                      context.push(AppRoutes.recurringBills),
+                                ),
+                                const Divider(color: AppColors.borderSubtle),
+                                _SettingsLinkRow(
+                                  icon: Icons.document_scanner_outlined,
+                                  title: isArabic
+                                      ? 'ماسح الفواتير (مسودة OCR)'
+                                      : 'OCR Receipt Draft Scanner',
+                                  onTap: () =>
+                                      context.push(AppRoutes.ocrDraftScanner),
+                                ),
+                                const Divider(color: AppColors.borderSubtle),
+                                _SettingsLinkRow(
+                                  icon: Icons.pie_chart_outline_rounded,
+                                  title: isArabic
+                                      ? 'إدارة الميزانيات السريعة'
+                                      : 'Quick Budgets Manager',
+                                  onTap: () =>
+                                      context.push(AppRoutes.simpleBudgets),
+                                ),
+                                const Divider(color: AppColors.borderSubtle),
+                                _SettingsLinkRow(
                                   icon: Icons.upload_file_outlined,
                                   title: isArabic
                                       ? 'استيراد معاملات (CSV)'

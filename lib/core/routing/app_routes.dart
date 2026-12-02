@@ -20,8 +20,11 @@ abstract final class AppRoutes {
   static const String transactionDetails = '/transactions/details';
   static const String addTransaction = '/transactions/add';
   static const String createBudget = '/budgets/create';
+  static const String simpleBudgets = '/budgets/manage';
   static const String billsTracker = '/budgets/bills';
+  static const String recurringBills = '/recurring/bills';
   static const String ocrScan = '/ocr/scan';
+  static const String ocrDraftScanner = '/ocr/draft-scan';
   static const String importCsv = '/settings/import-csv';
   static const String aiChat = '/ai/chat';
 }
