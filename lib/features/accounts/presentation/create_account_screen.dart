@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/egyptian_number_formatter.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/widgets.dart';
+import '../data/mock_accounts_repository.dart';
+import '../domain/account.dart';
+import 'account_type_ui.dart';
 
-/// BudgetAI Create Account screen matching Figma node `4024:2`.
+/// BudgetAI Create/Edit Account screen matching Figma node `4024:2`.
 class CreateAccountScreen extends StatefulWidget {
-  const CreateAccountScreen({super.key});
+  const CreateAccountScreen({super.key, this.existing});
+
+  final Account? existing;
 
   @override
   State<CreateAccountScreen> createState() => _CreateAccountScreenState();
@@ -18,35 +24,29 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _balanceController = TextEditingController(text: '8420.00');
-  String _selectedType = 'Checking';
+  AccountType _selectedType = AccountType.bank;
   bool _includeInTotal = true;
 
-  static const _types = <_AccountTypeOption>[
-    _AccountTypeOption(
-      id: 'Cash',
-      labelEn: 'Cash',
-      labelAr: 'نقدي',
-      icon: Icons.account_balance_wallet_outlined,
-    ),
-    _AccountTypeOption(
-      id: 'Checking',
-      labelEn: 'Checking',
-      labelAr: 'حساب جاري',
-      icon: Icons.credit_card_rounded,
-    ),
-    _AccountTypeOption(
-      id: 'Savings',
-      labelEn: 'Savings',
-      labelAr: 'حساب توفير',
-      icon: Icons.savings_outlined,
-    ),
-    _AccountTypeOption(
-      id: 'Other',
-      labelEn: 'Other',
-      labelAr: 'أخرى',
-      icon: Icons.home_outlined,
-    ),
+  static const _types = <AccountType>[
+    AccountType.bank,
+    AccountType.cash,
+    AccountType.vodafoneCash,
+    AccountType.instaPay,
   ];
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    if (existing != null) {
+      _nameController.text = existing.name;
+      _balanceController.text = existing.initialBalance.toDecimalString();
+      _selectedType = existing.type;
+      _includeInTotal = existing.includeInTotal;
+    }
+  }
 
   @override
   void dispose() {
@@ -55,31 +55,61 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     super.dispose();
   }
 
+  static Money? _tryParseMoney(String raw) {
+    final normalized = EgyptianNumberFormatter.toWesternArabicDigits(raw)
+        .replaceAll(',', '')
+        .trim();
+    if (normalized.isEmpty) return null;
+    try {
+      return Money.parse(normalized);
+    } on FormatException {
+      return null;
+    }
+  }
+
   void _saveAccount() {
     if (!_formKey.currentState!.validate()) return;
-    final raw = _balanceController.text.replaceAll(',', '').trim();
-    int minorUnits = 0;
-    try {
-      minorUnits = Money.parse(raw).minorUnits;
-    } catch (_) {
-      minorUnits = 0;
-    }
-    final selected = _types.firstWhere((t) => t.id == _selectedType);
+    final name = _nameController.text.trim();
+    final balance =
+        _tryParseMoney(_balanceController.text) ?? const Money.zero();
+    final repo = MockAccountsRepository.instance;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isArabic ? 'تم حفظ الحساب بنجاح' : 'Account saved successfully',
+
+    final Account saved;
+    if (_isEdit) {
+      saved = repo.updateAccount(
+        widget.existing!.copyWith(
+          name: name,
+          nameAr: name,
+          type: _selectedType,
+          initialBalance: balance,
+          includeInTotal: _includeInTotal,
         ),
-      ),
-    );
-    context.pop({
-      'name': _nameController.text.trim(),
-      'minorUnits': minorUnits,
-      'typeEn': selected.labelEn,
-      'typeAr': selected.labelAr,
-      'includeInTotal': _includeInTotal,
-    });
+      );
+    } else {
+      saved = repo.addAccount(
+        name: name,
+        nameAr: name,
+        type: _selectedType,
+        initialBalance: balance,
+        includeInTotal: _includeInTotal,
+      );
+    }
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? (_isEdit ? 'تم تحديث الحساب بنجاح' : 'تم حفظ الحساب بنجاح')
+                : (_isEdit
+                      ? 'Account updated successfully'
+                      : 'Account saved successfully'),
+          ),
+        ),
+      );
+    context.pop(saved);
   }
 
   @override
@@ -89,12 +119,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
             FigmaSubHeader(
-              title: isArabic ? 'إضافة حساب' : 'Add Account',
+              title: _isEdit ? l10n.editAccount : l10n.addAccount,
               onBack: () => context.pop(),
             ),
             Expanded(
@@ -120,7 +152,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  isArabic ? 'إعداد الحساب' : 'FIRST-TIME SETUP',
+                                  isArabic
+                                      ? 'إعداد الحساب'
+                                      : 'FIRST-TIME SETUP',
                                   style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
@@ -141,9 +175,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            isArabic
-                                ? 'أضف حسابك الأول'
-                                : 'Add your first account',
+                            _isEdit
+                                ? l10n.editAccount
+                                : (isArabic
+                                      ? 'أضف حسابك الأول'
+                                      : 'Add your first account'),
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w700,
@@ -187,7 +223,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             mainAxisSpacing: 12,
                             childAspectRatio: 1.55,
                             children: _types.map((type) {
-                              final selected = type.id == _selectedType;
+                              final selected = type == _selectedType;
                               return GlassCard(
                                 padding: const EdgeInsets.all(14),
                                 borderColor: selected
@@ -210,7 +246,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                       )
                                     : null,
                                 onTap: () =>
-                                    setState(() => _selectedType = type.id),
+                                    setState(() => _selectedType = type),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -235,12 +271,12 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                         size: 18,
                                         color: selected
                                             ? AppColors.primaryLight
-                                            : AppColors.textSecondary,
+                                            : type.accentColor,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      isArabic ? type.labelAr : type.labelEn,
+                                      type.label(isArabic),
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -260,10 +296,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
                           FigmaInputField(
                             controller: _nameController,
-                            label: isArabic ? 'اسم الحساب' : 'Account name',
+                            label: l10n.accountName,
                             hintText: isArabic
-                                ? 'مثال: حساب البنك التجاري CIB'
-                                : 'e.g. Chase Sapphire Reserve',
+                                ? 'مثال: بنك CIB'
+                                : 'e.g. CIB Bank',
                             prefixIcon: const Icon(
                               Icons.credit_card_outlined,
                               size: 18,
@@ -293,14 +329,13 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               color: AppColors.textMuted,
                             ),
                             validator: (v) {
-                              final raw = (v ?? '').replaceAll(',', '').trim();
+                              final raw = (v ?? '').trim();
                               if (raw.isEmpty) return l10n.fieldRequired;
-                              try {
-                                Money.parse(raw);
-                                return null;
-                              } catch (_) {
+                              final parsed = _tryParseMoney(raw);
+                              if (parsed == null || parsed.isNegative) {
                                 return l10n.invalidAmount;
                               }
+                              return null;
                             },
                           ),
                           const SizedBox(height: 16),
@@ -445,18 +480,4 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       ),
     );
   }
-}
-
-final class _AccountTypeOption {
-  const _AccountTypeOption({
-    required this.id,
-    required this.labelEn,
-    required this.labelAr,
-    required this.icon,
-  });
-
-  final String id;
-  final String labelEn;
-  final String labelAr;
-  final IconData icon;
 }

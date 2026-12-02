@@ -11,18 +11,30 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/data/mock_auth_repository.dart';
+import '../../transactions/data/mock_transactions_repository.dart';
+import '../../transactions/domain/balance_calculator.dart';
+import '../../transactions/domain/transaction.dart';
+import '../../transactions/presentation/transactions_screen.dart';
+import '../data/mock_accounts_repository.dart';
+import '../domain/account.dart';
+import 'account_form_sheet.dart';
+import 'account_type_ui.dart';
 
-/// BudgetAI Dashboard & Overview screen matching Figma node `1:478`.
+/// BudgetAI Dashboard & Accounts Home screen matching Figma node `1:478`.
 class AccountsScreen extends StatefulWidget {
   final VoidCallback onToggleLanguage;
   final Locale currentLocale;
   final MockAuthRepository? authRepository;
+  final MockAccountsRepository? accountsRepository;
+  final MockTransactionsRepository? transactionsRepository;
 
   const AccountsScreen({
     super.key,
     required this.onToggleLanguage,
     required this.currentLocale,
     this.authRepository,
+    this.accountsRepository,
+    this.transactionsRepository,
   });
 
   @override
@@ -33,12 +45,26 @@ class _AccountsScreenState extends State<AccountsScreen> {
   bool _showAiCard = true;
   bool _sweepApproved = false;
 
+  MockAccountsRepository get _accountsRepo =>
+      widget.accountsRepository ?? MockAccountsRepository.instance;
+
+  MockTransactionsRepository get _transactionsRepo =>
+      widget.transactionsRepository ?? MockTransactionsRepository.instance;
+
   String _userFirstName(bool isArabic) {
     final fullName = widget.authRepository?.currentSession?.displayName?.trim();
     if (fullName != null && fullName.isNotEmpty) {
       return fullName.split(' ').first;
     }
-    return isArabic ? 'أحمد' : 'Alex';
+    return isArabic ? 'منة' : 'Menna';
+  }
+
+  Future<void> _openAccountForm([Account? existing]) async {
+    await showAccountFormSheet(
+      context,
+      existing: existing,
+      repository: _accountsRepo,
+    );
   }
 
   @override
@@ -47,58 +73,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final localeCode = isArabic ? 'ar' : 'en';
-
-    // Exact integer minor-unit financial values (piastres)
-    final totalBalance = Money.fromMinorUnits(2485040);
-    final monthlyIn = Money.fromMinorUnits(842000);
-    final monthlyOut = Money.fromMinorUnits(318050);
-    final monthlyCapSpent = Money.fromMinorUnits(318000);
-    final monthlyCapLimit = Money.fromMinorUnits(450000);
-    final monthlyBuffer = Money.fromMinorUnits(132000);
-
     final firstName = _userFirstName(isArabic);
 
-    final recentItems = <_DashboardActivityItem>[
-      _DashboardActivityItem(
-        title: isArabic ? 'تحويل عمل حر (Stripe)' : 'Stripe Payout',
-        tag: isArabic ? 'عمل حر' : 'Freelance',
-        timestamp: isArabic ? 'اليوم، 09:42 ص' : 'Today, 09:42 AM',
-        amount: '+${Money.fromMinorUnits(145000).format(localeCode)}',
-        subLabel: isArabic ? 'مكتمل' : 'Completed',
-        icon: Icons.account_balance_wallet_outlined,
-        isIncome: true,
-      ),
-      _DashboardActivityItem(
-        title: isArabic ? 'سوبرماركت كارفور' : 'Whole Foods Market',
-        tag: isArabic ? 'بقالة' : 'Groceries',
-        timestamp: isArabic ? 'أمس، 05:18 م' : 'Yesterday, 5:18 PM',
-        amount: '-${Money.fromMinorUnits(7840).format(localeCode)}',
-        subLabel: 'Apple Pay',
-        icon: Icons.shopping_cart_outlined,
-        isIncome: false,
-      ),
-      _DashboardActivityItem(
-        title: isArabic ? 'اشتراك Apple One' : 'Apple One Premier',
-        tag: isArabic ? 'متكرر' : 'Recurring',
-        timestamp: isArabic ? '24 أكتوبر، 02:00 ص' : 'Oct 24, 02:00 AM',
-        amount: '-${Money.fromMinorUnits(3795).format(localeCode)}',
-        subLabel: 'Visa · 9410',
-        icon: Icons.subscriptions_outlined,
-        isIncome: false,
-      ),
-      _DashboardActivityItem(
-        title: isArabic ? 'رحلات أوبر' : 'Uber Technologies',
-        tag: isArabic ? 'مواصلات' : 'Transport',
-        timestamp: isArabic ? '23 أكتوبر، 11:15 م' : 'Oct 23, 11:15 PM',
-        amount: '-${Money.fromMinorUnits(2430).format(localeCode)}',
-        subLabel: 'Mastercard · 1044',
-        icon: Icons.directions_car_outlined,
-        isIncome: false,
-      ),
-    ];
-
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -125,137 +105,611 @@ class _AccountsScreenState extends State<AccountsScreen> {
               },
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 448),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // 1. HERO CARD: Total Net Balance & Cashflow Split
-                        GestureDetector(
-                          onTap: () => context.push(AppRoutes.accountsList),
-                          child: _HeroBalanceCard(
-                            label: isArabic
-                                ? 'إجمالي صافي الرصيد'
-                                : 'TOTAL NET BALANCE',
-                            balanceValue: totalBalance.format(localeCode),
-                            currencyCode: l10n.currencyEGP,
-                            deltaText: '+12.4%',
-                            monthlyInLabel: isArabic
-                                ? 'الدخل الشهري'
-                                : 'Monthly In',
-                            monthlyInAmount: monthlyIn.format(localeCode),
-                            monthlyInDelta: '+8.1%',
-                            monthlyOutLabel: isArabic
-                                ? 'المصروف الشهري'
-                                : 'Monthly Out',
-                            monthlyOutAmount: monthlyOut.format(localeCode),
-                            monthlyOutDelta: '-3.4%',
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // 2. AI COPILOT RECOMMENDATION
-                        if (_showAiCard) ...[
-                          _AiCopilotRecommendationCard(
-                            isArabic: isArabic,
-                            sweepApproved: _sweepApproved,
-                            onApprove: () {
-                              setState(() => _sweepApproved = true);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    isArabic
-                                        ? 'تم حفظ توصية الادخار للمراجعة والتأكيد.'
-                                        : 'Savings sweep recommendation queued for confirmation.',
-                                  ),
-                                ),
-                              );
-                            },
-                            onDismiss: () =>
-                                setState(() => _showAiCard = false),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // 3. FINANCIAL HEALTH SCORE & VITALS
-                        _FinancialHealthCard(
-                          isArabic: isArabic,
-                          score: 88,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // 4. MONTHLY CAP SEGMENTED PROGRESS
-                        _MonthlyCapCard(
-                          isArabic: isArabic,
-                          spentFormatted: monthlyCapSpent.format(localeCode),
-                          limitFormatted: monthlyCapLimit.format(localeCode),
-                          bufferFormatted: monthlyBuffer.format(localeCode),
-                        ),
-                        const SizedBox(height: 18),
-
-                        // 5. RECENT ACTIVITY
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                isArabic ? 'النشاط الأخير' : 'Recent Activity',
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              GestureDetector(
-                                onTap: () => context.go(AppRoutes.transactions),
-                                child: Text(
-                                  isArabic ? 'عرض الكل' : 'View All',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primaryLight,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        GlassCard(
-                          padding: EdgeInsets.zero,
-                          borderColor: isDark
-                              ? AppColors.glassBorderSubtle
-                              : AppColors.lightBorder,
-                          child: Column(
-                            children: List.generate(recentItems.length, (i) {
-                              final item = recentItems[i];
-                              return Column(
-                                children: [
-                                  if (i > 0)
-                                    Divider(
-                                      height: 1,
-                                      color: isDark
-                                          ? AppColors.borderSubtle
-                                          : AppColors.lightBorder,
-                                    ),
-                                  _ActivityRow(
-                                    item: item,
-                                    onTap: () =>
-                                        context.go(AppRoutes.transactions),
-                                  ),
-                                ],
-                              );
-                            }),
-                          ),
-                        ),
-                      ],
+              child: ListenableBuilder(
+                listenable: _accountsRepo,
+                builder: (context, _) {
+                  return StreamBuilder<List<Transaction>>(
+                    initialData: _transactionsRepo.getCurrentTransactions(
+                      ownerId: 'mock-user',
                     ),
-                  ),
-                ),
+                    stream: _transactionsRepo.watchTransactions(
+                      ownerId: 'mock-user',
+                    ),
+                    builder: (context, txSnapshot) {
+                      final transactions =
+                          txSnapshot.data ?? const <Transaction>[];
+                      final accounts = _accountsRepo.getAccounts();
+                      final totalBalance = _accountsRepo.totalBalance(
+                        transactions,
+                      );
+                      final cashFlow = BalanceCalculator.calculateCashFlow(
+                        transactions: transactions,
+                      );
+                      const monthlyCapLimit = Money.fromMinorUnits(450000);
+                      final monthlyBuffer =
+                          monthlyCapLimit - cashFlow.totalExpense;
+
+                      final recentViews = transactions
+                          .take(4)
+                          .map(_transactionsRepo.toLedgerView)
+                          .toList(growable: false);
+
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 448),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // 1. HERO CARD: Total Net Balance & Cashflow Split
+                                GestureDetector(
+                                  onTap: () =>
+                                      context.push(AppRoutes.accountsList),
+                                  child: _HeroBalanceCard(
+                                    label: isArabic
+                                        ? 'إجمالي صافي الرصيد'
+                                        : 'TOTAL NET BALANCE',
+                                    balanceValue: totalBalance.format(
+                                      localeCode,
+                                    ),
+                                    currencyCode: l10n.currencyEGP,
+                                    deltaText: '+12.4%',
+                                    monthlyInLabel: isArabic
+                                        ? 'الدخل الشهري'
+                                        : 'Monthly In',
+                                    monthlyInAmount: cashFlow.totalIncome
+                                        .format(localeCode),
+                                    monthlyInDelta: '+8.1%',
+                                    monthlyOutLabel: isArabic
+                                        ? 'المصروف الشهري'
+                                        : 'Monthly Out',
+                                    monthlyOutAmount: cashFlow.totalExpense
+                                        .format(localeCode),
+                                    monthlyOutDelta: '-3.4%',
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+
+                                // 2. QUICK ACTIONS
+                                _QuickActionsRow(
+                                  isArabic: isArabic,
+                                  onAddAccount: () => _openAccountForm(),
+                                  onAddTransaction: () =>
+                                      context.push(AppRoutes.addTransaction),
+                                  onScanReceipt: () =>
+                                      context.push(AppRoutes.ocrScan),
+                                  onViewAllAccounts: () =>
+                                      context.push(AppRoutes.accountsList),
+                                ),
+                                const SizedBox(height: 18),
+
+                                // 3. ACCOUNTS LIST (ListView.builder)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            l10n.accounts,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleLarge,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primaryContainer,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              '${accounts.length}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.primaryLight,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          TextButton.icon(
+                                            key: const Key(
+                                              'dashboard_add_account_btn',
+                                            ),
+                                            onPressed: () => _openAccountForm(),
+                                            icon: const Icon(
+                                              Icons.add_rounded,
+                                              size: 16,
+                                              color: AppColors.primaryLight,
+                                            ),
+                                            label: Text(
+                                              l10n.add,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.primaryLight,
+                                              ),
+                                            ),
+                                            style: TextButton.styleFrom(
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                  ),
+                                            ),
+                                          ),
+                                          GestureDetector(
+                                            onTap: () => context.push(
+                                              AppRoutes.accountsList,
+                                            ),
+                                            child: Text(
+                                              isArabic ? 'عرض الكل' : 'Manage',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.primaryLight,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                if (accounts.isEmpty)
+                                  EmptyStateWidget(
+                                    title: isArabic
+                                        ? 'لا توجد حسابات بعد'
+                                        : 'No accounts yet',
+                                    subtitle: isArabic
+                                        ? 'أضف أول حساب بنكي أو محفظة لمتابعة رصيدك.'
+                                        : 'Add your first bank account or wallet to start tracking.',
+                                    icon: Icons.account_balance_wallet_outlined,
+                                    actionLabel: l10n.addAccount,
+                                    onActionPressed: () => _openAccountForm(),
+                                  )
+                                else
+                                  ListView.builder(
+                                    key: const Key('dashboard_accounts_list'),
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    itemCount: accounts.length,
+                                    itemBuilder: (context, index) {
+                                      final account = accounts[index];
+                                      final liveBalance = _accountsRepo
+                                          .balanceForAccount(
+                                            account,
+                                            transactions,
+                                          );
+                                      return Padding(
+                                        padding: EdgeInsets.only(
+                                          bottom: index == accounts.length - 1
+                                              ? 0
+                                              : 10,
+                                        ),
+                                        child: _DashboardAccountCard(
+                                          account: account,
+                                          balance: liveBalance,
+                                          isArabic: isArabic,
+                                          localeCode: localeCode,
+                                          onTap: () =>
+                                              _openAccountForm(account),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                const SizedBox(height: 18),
+
+                                // 4. RECENT TRANSACTIONS
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        l10n.recentTransactions,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge,
+                                      ),
+                                      GestureDetector(
+                                        onTap: () =>
+                                            context.go(AppRoutes.transactions),
+                                        child: Text(
+                                          isArabic ? 'عرض الكل' : 'View All',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.primaryLight,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                if (recentViews.isEmpty)
+                                  EmptyStateWidget(
+                                    title: l10n.noTransactionsYet,
+                                    subtitle: isArabic
+                                        ? 'ابدأ بإضافة أول معاملة لتظهر هنا.'
+                                        : 'Add your first transaction to see activity here.',
+                                    icon: Icons.receipt_long_outlined,
+                                  )
+                                else
+                                  GlassCard(
+                                    padding: EdgeInsets.zero,
+                                    borderColor: isDark
+                                        ? AppColors.glassBorderSubtle
+                                        : AppColors.lightBorder,
+                                    child: Column(
+                                      children: List.generate(
+                                        recentViews.length,
+                                        (i) {
+                                          final tx = recentViews[i];
+                                          return Column(
+                                            children: [
+                                              if (i > 0)
+                                                Divider(
+                                                  height: 1,
+                                                  color: isDark
+                                                      ? AppColors.borderSubtle
+                                                      : AppColors.lightBorder,
+                                                ),
+                                              _ActivityRow(
+                                                tx: tx,
+                                                isArabic: isArabic,
+                                                localeCode: localeCode,
+                                                onTap: () => context.push(
+                                                  AppRoutes.transactionDetails,
+                                                  extra: tx,
+                                                ),
+                                              ),
+                                            ],
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 16),
+
+                                // 5. AI COPILOT RECOMMENDATION
+                                if (_showAiCard) ...[
+                                  _AiCopilotRecommendationCard(
+                                    isArabic: isArabic,
+                                    sweepApproved: _sweepApproved,
+                                    onApprove: () {
+                                      setState(() => _sweepApproved = true);
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                isArabic
+                                                    ? 'تم حفظ توصية الادخار للمراجعة والتأكيد.'
+                                                    : 'Savings sweep recommendation queued for confirmation.',
+                                              ),
+                                            ),
+                                          );
+                                    },
+                                    onDismiss: () =>
+                                        setState(() => _showAiCard = false),
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
+
+                                // 6. FINANCIAL HEALTH SCORE & VITALS
+                                _FinancialHealthCard(
+                                  isArabic: isArabic,
+                                  score: 88,
+                                ),
+                                const SizedBox(height: 16),
+
+                                // 7. MONTHLY CAP SEGMENTED PROGRESS
+                                _MonthlyCapCard(
+                                  isArabic: isArabic,
+                                  spentFormatted: cashFlow.totalExpense.format(
+                                    localeCode,
+                                  ),
+                                  limitFormatted: monthlyCapLimit.format(
+                                    localeCode,
+                                  ),
+                                  bufferFormatted:
+                                      (monthlyBuffer.isNegative
+                                              ? const Money.zero()
+                                              : monthlyBuffer)
+                                          .format(localeCode),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _QuickActionsRow extends StatelessWidget {
+  const _QuickActionsRow({
+    required this.isArabic,
+    required this.onAddAccount,
+    required this.onAddTransaction,
+    required this.onScanReceipt,
+    required this.onViewAllAccounts,
+  });
+
+  final bool isArabic;
+  final VoidCallback onAddAccount;
+  final VoidCallback onAddTransaction;
+  final VoidCallback onScanReceipt;
+  final VoidCallback onViewAllAccounts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _QuickActionButton(
+            key: const Key('quick_action_add_account'),
+            icon: Icons.add_card_rounded,
+            label: isArabic ? 'إضافة حساب' : 'Add Account',
+            accentColor: AppColors.primaryLight,
+            onTap: onAddAccount,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _QuickActionButton(
+            key: const Key('quick_action_add_transaction'),
+            icon: Icons.add_circle_outline_rounded,
+            label: isArabic ? 'إضافة معاملة' : 'Add Tx',
+            accentColor: AppColors.mint,
+            onTap: onAddTransaction,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _QuickActionButton(
+            key: const Key('quick_action_scan_receipt'),
+            icon: Icons.document_scanner_outlined,
+            label: isArabic ? 'مسح فاتورة' : 'Scan',
+            accentColor: AppColors.warning,
+            onTap: onScanReceipt,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _QuickActionButton(
+            key: const Key('quick_action_accounts'),
+            icon: Icons.account_balance_wallet_outlined,
+            label: isArabic ? 'الحسابات' : 'Wallets',
+            accentColor: AppColors.primaryLight,
+            onTap: onViewAllAccounts,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickActionButton extends StatelessWidget {
+  const _QuickActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+      borderColor: isDark ? AppColors.glassBorderSubtle : AppColors.lightBorder,
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accentColor.withValues(alpha: 0.14),
+            ),
+            child: Icon(icon, size: 17, color: accentColor),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: isDark
+                  ? AppColors.textPrimary
+                  : AppColors.lightTextPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAccountCard extends StatelessWidget {
+  const _DashboardAccountCard({
+    required this.account,
+    required this.balance,
+    required this.isArabic,
+    required this.localeCode,
+    required this.onTap,
+  });
+
+  final Account account;
+  final Money balance;
+  final bool isArabic;
+  final String localeCode;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final subtitle = account.localizedSubtitle(isArabic);
+
+    return GlassCard(
+      key: Key('account_card_${account.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      borderColor: isDark ? AppColors.glassBorderSubtle : AppColors.lightBorder,
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: account.type.accentColor.withValues(alpha: 0.14),
+              border: Border.all(
+                color: account.type.accentColor.withValues(alpha: 0.30),
+              ),
+            ),
+            child: Icon(
+              account.type.icon,
+              size: 19,
+              color: account.type.accentColor,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.localizedName(isArabic),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? AppColors.textPrimary
+                        : AppColors.lightTextPrimary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        account.type.label(isArabic),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryLight,
+                        ),
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              MoneyDisplay(
+                money: balance,
+                locale: localeCode,
+                color: isDark
+                    ? AppColors.textPrimary
+                    : AppColors.lightTextPrimary,
+                style: AppTypography.mono(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.edit_outlined,
+                    size: 12,
+                    color: AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    isArabic ? 'تعديل' : 'Edit',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -307,10 +761,8 @@ class _DashboardTopBar extends StatelessWidget {
                 child: Image.asset(
                   AppAssets.userAvatar,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Image.asset(
-                    AppAssets.logo,
-                    fit: BoxFit.cover,
-                  ),
+                  errorBuilder: (_, _, _) =>
+                      Image.asset(AppAssets.logo, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 10),
@@ -508,7 +960,9 @@ class _HeroBalanceCard extends StatelessWidget {
             decoration: BoxDecoration(
               border: Border(
                 top: BorderSide(
-                  color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                  color: isDark
+                      ? AppColors.borderSubtle
+                      : AppColors.lightBorder,
                 ),
               ),
             ),
@@ -747,8 +1201,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
                               ),
                             ),
                             const TextSpan(
-                              text:
-                                  ' تحت حد المطاعم هذا الأسبوع. هل تقترح تحويل ',
+                              text: ' تحت حد المطاعم هذا الأسبوع. هل تقترح تحويل ',
                             ),
                             TextSpan(
                               text: sweepAmount,
@@ -769,8 +1222,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
                               ),
                             ),
                             const TextSpan(
-                              text:
-                                  ' under your dining limit this week. Auto-sweep ',
+                              text: ' under your dining limit this week. Auto-sweep ',
                             ),
                             TextSpan(
                               text: sweepAmount,
@@ -840,10 +1292,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
 }
 
 class _FinancialHealthCard extends StatelessWidget {
-  const _FinancialHealthCard({
-    required this.isArabic,
-    required this.score,
-  });
+  const _FinancialHealthCard({required this.isArabic, required this.score});
 
   final bool isArabic;
   final int score;
@@ -1013,7 +1462,9 @@ class _HealthVitalRow extends StatelessWidget {
           ? BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
+                  color: isDark
+                      ? AppColors.borderSubtle
+                      : AppColors.lightBorder,
                 ),
               ),
             )
@@ -1260,10 +1711,7 @@ class _MonthlyCapCard extends StatelessWidget {
                 isArabic
                     ? 'فائض آمن $bufferFormatted'
                     : '$bufferFormatted Buffer Safe',
-                style: AppTypography.mono(
-                  fontSize: 11,
-                  color: AppColors.mint,
-                ),
+                style: AppTypography.mono(fontSize: 11, color: AppColors.mint),
               ),
             ],
           ),
@@ -1275,16 +1723,25 @@ class _MonthlyCapCard extends StatelessWidget {
 
 class _ActivityRow extends StatelessWidget {
   const _ActivityRow({
-    required this.item,
+    required this.tx,
+    required this.isArabic,
+    required this.localeCode,
     required this.onTap,
   });
 
-  final _DashboardActivityItem item;
+  final LedgerTransactionView tx;
+  final bool isArabic;
+  final String localeCode;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isIncome = tx.kind == 'income';
+    final isTransfer = tx.kind == 'transfer';
+    final amountMoney = Money.fromMinorUnits(tx.minorUnits);
+    final sign = isIncome ? '+' : (isTransfer ? '' : '-');
+    final amountText = '$sign${amountMoney.format(localeCode)}';
 
     return Material(
       color: Colors.transparent,
@@ -1299,13 +1756,13 @@ class _ActivityRow extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: item.isIncome
+                  color: isIncome
                       ? AppColors.mint.withValues(alpha: 0.15)
                       : (isDark
                             ? AppColors.surfaceElevated.withValues(alpha: 0.7)
                             : AppColors.lightBackground),
                   border: Border.all(
-                    color: item.isIncome
+                    color: isIncome
                         ? AppColors.mint.withValues(alpha: 0.25)
                         : (isDark
                               ? AppColors.borderHeader
@@ -1313,9 +1770,9 @@ class _ActivityRow extends StatelessWidget {
                   ),
                 ),
                 child: Icon(
-                  item.icon,
+                  tx.icon,
                   size: 18,
-                  color: item.isIncome
+                  color: isIncome
                       ? AppColors.mint
                       : (isDark
                             ? AppColors.textSecondary
@@ -1327,23 +1784,23 @@ class _ActivityRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? AppColors.textPrimary
-                                  : AppColors.lightTextPrimary,
-                            ),
+                        Text(
+                          isArabic ? tx.merchantAr : tx.merchantEn,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.textPrimary
+                                : AppColors.lightTextPrimary,
                           ),
                         ),
-                        const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
@@ -1356,7 +1813,9 @@ class _ActivityRow extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            item.tag,
+                            isArabic ? tx.categoryAr : tx.categoryEn,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10,
                               color: isDark
@@ -1369,7 +1828,9 @@ class _ActivityRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      item.timestamp,
+                      isArabic ? tx.dateFullAr : tx.dateFullEn,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark
@@ -1381,34 +1842,43 @@ class _ActivityRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    item.amount,
-                    style: AppTypography.mono(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: item.isIncome
-                          ? AppColors.mint
-                          : (isDark
-                                ? AppColors.textPrimary
-                                : AppColors.lightTextPrimary),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 132),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      amountText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.mono(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: isIncome
+                            ? AppColors.mint
+                            : (isTransfer
+                                  ? AppColors.primaryLight
+                                  : (isDark
+                                        ? AppColors.textPrimary
+                                        : AppColors.lightTextPrimary)),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    item.subLabel,
-                    style: AppTypography.mono(
-                      fontSize: 11,
-                      color: item.isIncome
-                          ? AppColors.mint.withValues(alpha: 0.75)
-                          : (isDark
-                                ? AppColors.textSecondary
-                                : AppColors.lightTextSecondary),
+                    const SizedBox(height: 3),
+                    Text(
+                      isArabic ? tx.accountAr : tx.accountEn,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.mono(
+                        fontSize: 11,
+                        color: isIncome
+                            ? AppColors.mint.withValues(alpha: 0.75)
+                            : (isDark
+                                  ? AppColors.textSecondary
+                                  : AppColors.lightTextSecondary),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -1416,24 +1886,4 @@ class _ActivityRow extends StatelessWidget {
       ),
     );
   }
-}
-
-final class _DashboardActivityItem {
-  const _DashboardActivityItem({
-    required this.title,
-    required this.tag,
-    required this.timestamp,
-    required this.amount,
-    required this.subLabel,
-    required this.icon,
-    required this.isIncome,
-  });
-
-  final String title;
-  final String tag;
-  final String timestamp;
-  final String amount;
-  final String subLabel;
-  final IconData icon;
-  final bool isIncome;
 }
