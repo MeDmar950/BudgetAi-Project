@@ -7,13 +7,35 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../data/mock_transactions_repository.dart';
+import '../domain/transaction.dart';
 import 'transactions_screen.dart';
 
 /// BudgetAI Transaction Details screen matching Figma node `4023:186`.
-class TransactionDetailsScreen extends StatelessWidget {
-  const TransactionDetailsScreen({super.key, this.transaction});
+class TransactionDetailsScreen extends StatefulWidget {
+  const TransactionDetailsScreen({
+    super.key,
+    this.transaction,
+    this.ledgerView,
+  });
 
-  final LedgerTransactionView? transaction;
+  final Transaction? transaction;
+  final LedgerTransactionView? ledgerView;
+
+  @override
+  State<TransactionDetailsScreen> createState() =>
+      _TransactionDetailsScreenState();
+}
+
+class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
+  final _repository = MockTransactionsRepository.instance;
+  Transaction? _currentTransaction;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentTransaction = widget.transaction;
+  }
 
   static const _fallback = LedgerTransactionView(
     id: 'tx-4',
@@ -64,13 +86,31 @@ class TransactionDetailsScreen extends StatelessWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
-      context.pop(true);
+      final id = widget.transaction?.id ?? widget.ledgerView?.id;
+      if (id == null) return;
+      await _repository.deleteTransaction(id: id, ownerId: 'mock-user');
+      if (context.mounted) context.pop(true);
     }
+  }
+
+  Future<void> _openEdit(BuildContext context) async {
+    final id = _currentTransaction?.id ?? widget.ledgerView?.id;
+    final transaction =
+        _currentTransaction ??
+        (id == null ? null : await _repository.getById(id));
+    if (!context.mounted || transaction == null) return;
+    await context.push(AppRoutes.addTransaction, extra: transaction);
+    if (!mounted) return;
+    final refreshed = await _repository.getById(transaction.id);
+    if (!mounted || refreshed == null) return;
+    setState(() => _currentTransaction = refreshed);
   }
 
   @override
   Widget build(BuildContext context) {
-    final tx = transaction ?? _fallback;
+    final tx = _currentTransaction != null
+        ? _repository.toLedgerView(_currentTransaction!)
+        : (widget.ledgerView ?? _fallback);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final localeCode = isArabic ? 'ar' : 'en';
@@ -93,7 +133,9 @@ class TransactionDetailsScreen extends StatelessWidget {
     };
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -106,7 +148,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                     : AppColors.lightBackground,
                 shape: const CircleBorder(),
                 child: InkWell(
-                  onTap: () => context.push(AppRoutes.addTransaction),
+                  onTap: () => _openEdit(context),
                   customBorder: const CircleBorder(),
                   child: Container(
                     width: 32,
@@ -275,7 +317,9 @@ class TransactionDetailsScreen extends StatelessWidget {
                             children: [
                               _DetailKeyValueRow(
                                 icon: Icons.calendar_today_outlined,
-                                label: isArabic ? 'التاريخ والوقت' : 'Date & time',
+                                label: isArabic
+                                    ? 'التاريخ والوقت'
+                                    : 'Date & time',
                                 value: isArabic ? tx.dateFullAr : tx.dateFullEn,
                               ),
                               const Divider(color: AppColors.borderSubtle),
@@ -308,128 +352,132 @@ class TransactionDetailsScreen extends StatelessWidget {
                         const SizedBox(height: 14),
 
                         // Budget Impact Card
-                        GlassCard(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.local_offer_outlined,
-                                        size: 16,
-                                        color: AppColors.primaryLight,
+                        if (tx.kind != 'transfer')
+                          GlassCard(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.local_offer_outlined,
+                                          size: 16,
+                                          color: AppColors.primaryLight,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          isArabic
+                                              ? 'تأثير الميزانية'
+                                              : 'Budget impact',
+                                          style: TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: isDark
+                                                ? AppColors.textPrimary
+                                                : AppColors.lightTextPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 3,
                                       ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        isArabic
-                                            ? 'تأثير الميزانية'
-                                            : 'Budget impact',
-                                        style: TextStyle(
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: isDark
-                                              ? AppColors.textPrimary
-                                              : AppColors.lightTextPrimary,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.mintContainer,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.mintContainer,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      isArabic ? '69% مستخدم' : '69% used',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.mint,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                isArabic
-                                    ? '${tx.categoryAr} · ${Money.fromMinorUnits(31000).format('ar')} من ${Money.fromMinorUnits(45000).format('ar')} هذا الشهر'
-                                    : '${tx.categoryEn} · ${Money.fromMinorUnits(31000).format('en')} of ${Money.fromMinorUnits(45000).format('en')} this month',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value: 0.69,
-                                  minHeight: 7,
-                                  backgroundColor: isDark
-                                      ? AppColors.surfaceElevated
-                                      : AppColors.lightBorder,
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                        AppColors.mint,
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.inputSurface.withValues(
-                                          alpha: 0.65,
-                                        )
-                                      : AppColors.lightBackground,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: isDark
-                                        ? AppColors.borderSubtle
-                                        : AppColors.lightBorder,
-                                  ),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 1),
-                                      child: Icon(
-                                        Icons.info_outline_rounded,
-                                        size: 14,
-                                        color: AppColors.primaryLight,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
                                       child: Text(
-                                        isArabic
-                                            ? 'حذف هذه المعاملة يعيد $amountStr إلى رصيد حسابك وميزانيتك مرة واحدة بدقة.'
-                                            : 'Deleting this transaction restores $amountStr to your account balance and budget exactly once.',
+                                        isArabic ? '69% مستخدم' : '69% used',
                                         style: const TextStyle(
-                                          fontSize: 11.5,
-                                          height: 1.45,
-                                          color: AppColors.textSecondary,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.mint,
                                         ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  isArabic
+                                      ? '${tx.categoryAr} · ${Money.fromMinorUnits(31000).format('ar')} من ${Money.fromMinorUnits(45000).format('ar')} هذا الشهر'
+                                      : '${tx.categoryEn} · ${Money.fromMinorUnits(31000).format('en')} of ${Money.fromMinorUnits(45000).format('en')} this month',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: LinearProgressIndicator(
+                                    value: 0.69,
+                                    minHeight: 7,
+                                    backgroundColor: isDark
+                                        ? AppColors.surfaceElevated
+                                        : AppColors.lightBorder,
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          AppColors.mint,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? AppColors.inputSurface.withValues(
+                                            alpha: 0.65,
+                                          )
+                                        : AppColors.lightBackground,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? AppColors.borderSubtle
+                                          : AppColors.lightBorder,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 1),
+                                        child: Icon(
+                                          Icons.info_outline_rounded,
+                                          size: 14,
+                                          color: AppColors.primaryLight,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          isArabic
+                                              ? 'حذف هذه المعاملة يعيد $amountStr إلى رصيد حسابك وميزانيتك مرة واحدة بدقة.'
+                                              : 'Deleting this transaction restores $amountStr to your account balance and budget exactly once.',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            height: 1.45,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                         const SizedBox(height: 14),
 
                         // Receipt Attached Card
@@ -500,8 +548,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                             size: 18,
                             color: AppColors.onPrimary,
                           ),
-                          onPressed: () =>
-                              context.push(AppRoutes.addTransaction),
+                          onPressed: () => _openEdit(context),
                         ),
                         const SizedBox(height: 12),
 

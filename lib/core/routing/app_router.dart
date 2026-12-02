@@ -20,6 +20,7 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/transactions/presentation/manual_entry_screen.dart';
 import '../../features/transactions/presentation/transaction_details_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
+import '../../features/transactions/domain/transaction.dart';
 import 'app_routes.dart';
 import 'main_shell_scaffold.dart';
 
@@ -89,14 +90,19 @@ GoRouter createAppRouter({
         builder: (context, state) {
           final extra = state.extra;
           return TransactionDetailsScreen(
-            transaction: extra is LedgerTransactionView ? extra : null,
+            transaction: extra is Transaction ? extra : null,
+            ledgerView: extra is LedgerTransactionView ? extra : null,
           );
         },
       ),
       GoRoute(
         path: AppRoutes.addTransaction,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const ManualEntryScreen(),
+        builder: (context, state) => ManualEntryScreen(
+          transaction: state.extra is Transaction
+              ? state.extra as Transaction
+              : null,
+        ),
       ),
       GoRoute(
         path: AppRoutes.createBudget,
