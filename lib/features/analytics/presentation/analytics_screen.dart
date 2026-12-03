@@ -7,6 +7,9 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../transactions/data/mock_transactions_repository.dart';
+import '../../transactions/domain/balance_calculator.dart';
+import '../../transactions/domain/transaction.dart';
 
 /// BudgetAI Smart Analytics & Advisor screen matching Figma node `1:2`.
 class AnalyticsScreen extends StatefulWidget {
@@ -17,11 +20,89 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
+  final _repository = MockTransactionsRepository.instance;
+  late final Stream<List<Transaction>> _transactionsStream;
   int _timeframeIndex = 1; // 0: Week, 1: Month, 2: Quarter, 3: Year
   bool _showAdvisor = true;
 
   static const _projectedByFrame = [98000, 412000, 1185000, 4640000];
   static const _deltaByFrame = ['-4.2%', '-8.4%', '-6.1%', '-11.0%'];
+
+  @override
+  void initState() {
+    super.initState();
+    _transactionsStream = _repository.watchTransactions(ownerId: 'mock-user');
+  }
+
+  List<_AnalyticsCategory> _buildLiveCategories(
+    List<Transaction> transactions,
+  ) {
+    final totalsByCategory = <String, int>{};
+    var totalExpenseMinor = 0;
+
+    for (final tx in transactions) {
+      if (tx.isDraft || tx.type != TransactionType.expense) continue;
+      totalsByCategory.update(
+        tx.category,
+        (current) => current + tx.amount.minorUnits,
+        ifAbsent: () => tx.amount.minorUnits,
+      );
+      totalExpenseMinor += tx.amount.minorUnits;
+    }
+
+    if (totalsByCategory.isEmpty || totalExpenseMinor == 0) {
+      return const [];
+    }
+
+    final sorted = totalsByCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    const palette = [
+      AppColors.primary,
+      AppColors.mint,
+      AppColors.warning,
+      AppColors.expense,
+      AppColors.primaryLight,
+    ];
+
+    return List.generate(sorted.length, (index) {
+      final entry = sorted[index];
+      final share = entry.value / totalExpenseMinor;
+      return _AnalyticsCategory(
+        nameEn: entry.key,
+        nameAr: _categoryArabicLabel(entry.key),
+        minorUnits: entry.value,
+        share: share,
+        color: palette[index % palette.length],
+        icon: _categoryIcon(entry.key),
+      );
+    });
+  }
+
+  static String _categoryArabicLabel(String category) => switch (category) {
+    'Housing' => 'سكن وفواتير',
+    'Dining & Drinks' => 'طعام ومشروبات',
+    'Groceries' => 'بقالة',
+    'Transport' => 'مواصلات',
+    'Shopping' => 'تسوق',
+    'Subscriptions' => 'اشتراكات',
+    'Utilities' => 'مرافق',
+    'Entertainment' => 'ترفيه',
+    'Health & Medical' => 'صحة وعلاج',
+    _ => category,
+  };
+
+  static IconData _categoryIcon(String category) => switch (category) {
+    'Housing' => Icons.home_outlined,
+    'Dining & Drinks' => Icons.restaurant_outlined,
+    'Groceries' => Icons.shopping_cart_outlined,
+    'Transport' => Icons.directions_car_outlined,
+    'Shopping' => Icons.shopping_bag_outlined,
+    'Subscriptions' => Icons.tv_rounded,
+    'Utilities' => Icons.bolt_rounded,
+    'Entertainment' => Icons.sports_esports_outlined,
+    _ => Icons.category_outlined,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -33,49 +114,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final timeframes = isArabic
         ? ['أسبوع', 'شهر', 'ربع سنوي', 'سنة']
         : ['Week', 'Month', 'Quarter', 'Year'];
-
-    final categories = <_AnalyticsCategory>[
-      const _AnalyticsCategory(
-        nameEn: 'Housing',
-        nameAr: 'سكن وفواتير',
-        minorUnits: 145000,
-        share: 0.35,
-        color: AppColors.primary,
-        icon: Icons.home_outlined,
-      ),
-      const _AnalyticsCategory(
-        nameEn: 'Food & Dining',
-        nameAr: 'طعام ومشروبات',
-        minorUnits: 62000,
-        share: 0.15,
-        color: AppColors.mint,
-        icon: Icons.restaurant_outlined,
-      ),
-      const _AnalyticsCategory(
-        nameEn: 'Tech & Utilities',
-        nameAr: 'تكنولوجيا ومرافق',
-        minorUnits: 38000,
-        share: 0.10,
-        color: AppColors.warning,
-        icon: Icons.bolt_rounded,
-      ),
-      const _AnalyticsCategory(
-        nameEn: 'Entertainment',
-        nameAr: 'ترفيه وخروج',
-        minorUnits: 24000,
-        share: 0.08,
-        color: AppColors.expense,
-        icon: Icons.sports_esports_outlined,
-      ),
-      const _AnalyticsCategory(
-        nameEn: 'Savings',
-        nameAr: 'ادخار',
-        minorUnits: 143000,
-        share: 0.32,
-        color: AppColors.primaryLight,
-        icon: Icons.savings_outlined,
-      ),
-    ];
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
@@ -111,55 +149,205 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 448),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Sub-Header + Live Badge
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: StreamBuilder<List<Transaction>>(
+                initialData: _repository.getCurrentTransactions(
+                  ownerId: 'mock-user',
+                ),
+                stream: _transactionsStream,
+                builder: (context, snapshot) {
+                  final transactions = snapshot.data ?? const <Transaction>[];
+                  final cashFlow = BalanceCalculator.calculateCashFlow(
+                    transactions: transactions,
+                  );
+                  final categories = _buildLiveCategories(transactions);
+
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 448),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
+                            // Sub-Header + Live Badge
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.analytics,
+                                        style: TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.5,
+                                          color: isDark
+                                              ? AppColors.textPrimary
+                                              : AppColors.lightTextPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        isArabic
+                                            ? 'توقعات الإنفاق والمستشار المالي الذكي'
+                                            : 'Predictive spend trajectory & AI advisor',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: isDark
+                                              ? AppColors.textSecondary
+                                              : AppColors.lightTextSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                CopilotStatusChip(
+                                  label: isArabic ? 'مباشر' : 'LIVE',
+                                  compact: true,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Live Cash Flow Overview (via BalanceCalculator)
+                            GlassCard(
+                              padding: const EdgeInsets.all(16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    l10n.analytics,
-                                    style: TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.5,
-                                      color: isDark
-                                          ? AppColors.textPrimary
-                                          : AppColors.lightTextPrimary,
-                                    ),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          isArabic
+                                              ? 'ملخص التدفق النقدي'
+                                              : 'Cash Flow Overview',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleMedium,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment:
+                                              AlignmentDirectional.centerEnd,
+                                          child: Text(
+                                            isArabic
+                                                ? 'صافي: ${cashFlow.netSavings.format(localeCode)}'
+                                                : 'Net: ${cashFlow.netSavings.format(localeCode)}',
+                                            style: AppTypography.mono(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color:
+                                                  cashFlow.netSavings.isNegative
+                                                  ? AppColors.expenseSoft
+                                                  : AppColors.mint,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    isArabic
-                                        ? 'توقعات الإنفاق والمستشار المالي الذكي'
-                                        : 'Predictive spend trajectory & AI advisor',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: isDark
-                                          ? AppColors.textSecondary
-                                          : AppColors.lightTextSecondary,
-                                    ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.mintContainer,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            border: Border.all(
+                                              color: AppColors.mintBorder,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                isArabic ? 'الدخل' : 'INCOME',
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              FittedBox(
+                                                child: Text(
+                                                  '+${cashFlow.totalIncome.format(localeCode)}',
+                                                  style: AppTypography.mono(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppColors.mint,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                AppColors.expenseSoftContainer,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            border: Border.all(
+                                              color:
+                                                  AppColors.expenseSoftBorder,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                isArabic
+                                                    ? 'المصروفات'
+                                                    : 'EXPENSES',
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              FittedBox(
+                                                child: Text(
+                                                  '-${cashFlow.totalExpense.format(localeCode)}',
+                                                  style: AppTypography.mono(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                    color:
+                                                        AppColors.expenseSoft,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
                             ),
-                            CopilotStatusChip(
-                              label: isArabic ? 'مباشر' : 'LIVE',
-                              compact: true,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
                         // Timeframe Segmented Control
                         Container(
@@ -455,26 +643,30 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               const SizedBox(height: 14),
 
                               // Macro Stacked Distribution Bar
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: SizedBox(
-                                  height: 10,
-                                  child: Row(
-                                    children: categories.map((c) {
-                                      return Expanded(
-                                        flex: (c.share * 100).round(),
-                                        child: Container(
-                                          margin: const EdgeInsets.symmetric(
-                                            horizontal: 1,
+                              if (categories.isNotEmpty) ...[
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: SizedBox(
+                                    height: 10,
+                                    child: Row(
+                                      children: categories.map((c) {
+                                        return Expanded(
+                                          flex: (c.share * 100)
+                                              .round()
+                                              .clamp(1, 100),
+                                          child: Container(
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 1,
+                                            ),
+                                            color: c.color,
                                           ),
-                                          color: c.color,
-                                        ),
-                                      );
-                                    }).toList(),
+                                        );
+                                      }).toList(),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 14),
+                                const SizedBox(height: 14),
+                              ],
 
                               // Category Breakdown Rows
                               for (var i = 0; i < categories.length; i++) ...[
@@ -744,6 +936,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     ),
                   ),
                 ),
+              );
+                },
               ),
             ),
           ],
