@@ -6,12 +6,13 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_auth_repository.dart';
+import '../domain/auth_repository.dart';
 
 /// BudgetAI Sign Up screen matching Figma node `2004:460`.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, this.authRepository});
 
-  final MockAuthRepository? authRepository;
+  final AuthRepository? authRepository;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -28,7 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _acceptedTerms = false;
   bool _isSubmitting = false;
 
-  late final MockAuthRepository _repo;
+  late final AuthRepository _repo;
   bool _ownsRepo = false;
 
   @override
@@ -48,7 +49,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    if (_ownsRepo) _repo.dispose();
+    final repo = _repo;
+    if (_ownsRepo && repo is MockAuthRepository) {
+      repo.dispose();
+    }
     super.dispose();
   }
 

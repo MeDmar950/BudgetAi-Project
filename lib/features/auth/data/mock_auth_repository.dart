@@ -48,22 +48,52 @@ class MockAuthRepository implements AuthRepository {
     return _session!;
   }
 
-  Future<UserSession> signUpWithEmail({
+  @override
+  Future<SignUpResult> signUpWithEmail({
     required String email,
     required String password,
-    required String displayName,
+    String? displayName,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final effectiveName = (displayName ?? '').trim().isNotEmpty
+        ? displayName!.trim()
+        : (normalizedEmail.contains('@')
+              ? normalizedEmail.split('@').first
+              : 'BudgetAI User');
+    _session = UserSession(
+      userId: 'mock-user-${normalizedEmail.hashCode.abs()}',
+      email: normalizedEmail,
+      displayName: effectiveName,
+      lastSignInAt: DateTime.now(),
+      emailConfirmed: true,
+    );
+    _controller.add(_session);
+    return SignUpResult(session: _session, requiresEmailConfirmation: false);
+  }
+
+  @override
+  Future<UserSession> verifyEmailOtp({
+    required String email,
+    required String token,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
     _session = UserSession(
       userId: 'mock-user-${normalizedEmail.hashCode.abs()}',
       email: normalizedEmail,
-      displayName: displayName.trim(),
+      displayName: _session?.displayName ?? 'BudgetAI User',
       lastSignInAt: DateTime.now(),
+      emailConfirmed: true,
     );
     _controller.add(_session);
     return _session!;
   }
 
+  @override
+  Future<void> resendSignUpConfirmation({required String email}) async {
+    // Mock no-op for local development.
+  }
+
+  @override
   Future<void> resetPasswordForEmail({required String email}) async {
     // Mock no-op: UI shows confirmation SnackBar.
   }
