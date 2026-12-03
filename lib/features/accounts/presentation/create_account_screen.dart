@@ -5,6 +5,7 @@ import '../../../core/localization/egyptian_number_formatter.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_accounts_repository.dart';
 import '../domain/account.dart';
@@ -156,7 +157,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                       ? 'إعداد الحساب'
                                       : 'FIRST-TIME SETUP',
                                   style: const TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: AppTypography.fontCaptionSm,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.6,
                                     color: AppColors.primaryLight,
@@ -167,7 +168,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               Text(
                                 isArabic ? 'الخطوة 1 من 2' : 'Step 1 of 2',
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTypography.fontCaption,
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -181,7 +182,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                       ? 'أضف حسابك الأول'
                                       : 'Add your first account'),
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: AppTypography.fontDisplaySm,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.5,
                               color: isDark
@@ -195,7 +196,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 ? 'اختر نوع الحساب وأدخل الرصيد الموجود لديك اليوم.'
                                 : 'Choose a type and enter the balance you have today.',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTypography.fontBodySm,
                               color: isDark
                                   ? AppColors.textSecondary
                                   : AppColors.lightTextSecondary,
@@ -206,7 +207,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           Text(
                             isArabic ? 'نوع الحساب' : 'ACCOUNT TYPE',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTypography.fontCaptionSm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.8,
                               color: AppColors.textMuted,
@@ -278,7 +279,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                     Text(
                                       type.label(isArabic),
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: AppTypography.fontBodySm,
                                         fontWeight: FontWeight.w600,
                                         color: selected
                                             ? AppColors.primaryLight
@@ -364,7 +365,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                             ? 'تضمين في إجمالي الرصيد'
                                             : 'Include in total balance',
                                         style: TextStyle(
-                                          fontSize: 13.5,
+                                          fontSize: AppTypography.fontBody,
                                           fontWeight: FontWeight.w600,
                                           color: isDark
                                               ? AppColors.textPrimary
@@ -377,7 +378,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                             ? 'يُحتسب ضمن رصيدك الإجمالي المتابع'
                                             : 'Counts toward your tracked balance',
                                         style: const TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: AppTypography.fontCaption,
                                           color: AppColors.textMuted,
                                         ),
                                       ),
@@ -430,7 +431,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                         ? 'الرصيد الافتتاحي هو نقطة البداية، وسيتحدث الرصيد تلقائياً مع كل معاملة تضيفها.'
                                         : 'The opening balance is your starting point. The balance updates automatically as you add transactions.',
                                     style: const TextStyle(
-                                      fontSize: 11.5,
+                                      fontSize: AppTypography.fontCaption,
                                       height: 1.45,
                                       color: AppColors.textSecondary,
                                     ),
@@ -459,7 +460,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               child: Text(
                                 isArabic ? 'تخطي الآن' : 'Skip for now',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppTypography.fontBody,
                                   fontWeight: FontWeight.w600,
                                   color: isDark
                                       ? AppColors.textPrimary

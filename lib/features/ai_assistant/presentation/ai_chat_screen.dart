@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../data/ai_client.dart';
 import 'widgets/ai_insight_bubble.dart';
@@ -162,7 +163,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                             : 'Disclaimer: Advisory only. AI cannot alter balances or execute financial transactions.',
                         style: TextStyle(
                           color: textPrimary,
-                          fontSize: 11.5,
+                          fontSize: AppTypography.fontCaption,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -188,7 +189,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           isArabic ? 'جاري الكتابة...' : 'Thinking...',
                           style: TextStyle(
                             color: textSecondary,
-                            fontSize: 12,
+                            fontSize: AppTypography.fontCaption,
                             fontStyle: FontStyle.italic,
                           ),
                         ),
@@ -213,7 +214,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   return ActionChip(
                     label: Text(
                       prompt,
-                      style: TextStyle(color: textPrimary, fontSize: 12),
+                      style: TextStyle(color: textPrimary, fontSize: AppTypography.fontCaption),
                     ),
                     backgroundColor: surfaceColor,
                     side: BorderSide(color: borderColor),

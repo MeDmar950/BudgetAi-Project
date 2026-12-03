@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_auth_repository.dart';
 
@@ -134,7 +135,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Text(
                     isArabic ? 'إعادة تعيين كلمة المرور' : 'Reset Password',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppTypography.fontTitleSm,
                       fontWeight: FontWeight.w600,
                       color: isDark
                           ? AppColors.textPrimary
@@ -186,7 +187,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             isArabic ? 'نسيت كلمة المرور؟' : 'Forgot password?',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: AppTypography.fontDisplaySm,
                               fontWeight: FontWeight.w600,
                               height: 1.21,
                               color: isDark
@@ -201,7 +202,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 : "Enter the email linked to your account and we'll send you a secure link to reset your password.",
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTypography.fontBodySm,
                               height: 1.5,
                               color: isDark
                                   ? AppColors.textSecondary
@@ -286,7 +287,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                               ? 'إذا كان هناك حساب مرتبط بهذا البريد، فسيصلك رابط إعادة التعيين خلال لحظات.'
                                               : "If an account exists for this email, you'll receive a reset link shortly.",
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: AppTypography.fontCaptionSm,
                                             height: 1.45,
                                             color: isDark
                                                 ? AppColors.textSecondary
@@ -317,7 +318,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                       ? 'العودة لتسجيل الدخول'
                                       : 'Back to Login',
                                   style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppTypography.fontBodySm,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primaryLight,
                                   ),

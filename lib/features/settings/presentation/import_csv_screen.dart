@@ -107,7 +107,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: AppTypography.fontBodySm,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.textSecondary,
                                 ),
@@ -126,7 +126,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                               child: Text(
                                 isArabic ? 'أداة استيراد' : 'SECONDARY FEATURE',
                                 style: const TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: AppTypography.fontMicro,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.5,
                                   color: AppColors.primaryLight,
@@ -199,7 +199,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                     Text(
                                       'cib_nov_2026.csv',
                                       style: TextStyle(
-                                        fontSize: 14,
+                                        fontSize: AppTypography.fontBody,
                                         fontWeight: FontWeight.w600,
                                         color: isDark
                                             ? AppColors.textPrimary
@@ -212,7 +212,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                           ? '142 صفاً · 18 كيلوبايت'
                                           : '142 rows · 18 KB',
                                       style: const TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppTypography.fontCaption,
                                         color: AppColors.textMuted,
                                       ),
                                     ),
@@ -234,7 +234,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                 child: Text(
                                   isArabic ? 'تغيير' : 'Change',
                                   style: const TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: AppTypography.fontBodySm,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primaryLight,
                                   ),
@@ -254,7 +254,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                               Text(
                                 isArabic ? 'مطابقة الأعمدة' : 'COLUMN MAPPING',
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppTypography.fontCaptionSm,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.8,
                                   color: AppColors.textMuted,
@@ -291,7 +291,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: 13,
+                                              fontSize: AppTypography.fontBodySm,
                                               color: AppColors.textSecondary,
                                             ),
                                           ),
@@ -334,7 +334,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontSize: 13,
+                                                    fontSize: AppTypography.fontBodySm,
                                                     fontWeight: FontWeight.w500,
                                                     color: isDark
                                                         ? AppColors.textPrimary
@@ -366,7 +366,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                         Text(
                           isArabic ? 'معاينة التحقق' : 'VALIDATION PREVIEW',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTypography.fontCaptionSm,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.8,
                             color: AppColors.textMuted,
@@ -430,7 +430,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                           child: Text(
                                             isArabic ? row.dateAr : row.dateEn,
                                             style: const TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: AppTypography.fontCaption,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -445,7 +445,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                                     ? row.merchantAr
                                                     : row.merchantEn,
                                                 style: TextStyle(
-                                                  fontSize: 13.5,
+                                                  fontSize: AppTypography.fontBody,
                                                   fontWeight: FontWeight.w600,
                                                   color: isDark
                                                       ? AppColors.textPrimary
@@ -467,7 +467,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                                         ? row.statusAr
                                                         : row.statusEn,
                                                     style: TextStyle(
-                                                      fontSize: 11,
+                                                      fontSize: AppTypography.fontCaptionSm,
                                                       color: row.color,
                                                     ),
                                                   ),
@@ -479,7 +479,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                         Text(
                                           row.amount,
                                           style: AppTypography.mono(
-                                            fontSize: 13.5,
+                                            fontSize: AppTypography.fontBody,
                                             fontWeight: FontWeight.w600,
                                             color: isDark
                                                 ? AppColors.textPrimary
@@ -530,7 +530,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                       ? 'يُعامل محتوى CSV كبيانات فقط، وتُتجاهل الصفوف غير الصالحة أو المكررة حتى تراجعها.'
                                       : 'CSV content is treated as data only. Invalid and duplicate rows are skipped safely.',
                                   style: const TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: AppTypography.fontCaption,
                                     height: 1.4,
                                     color: AppColors.textSecondary,
                                   ),
@@ -572,7 +572,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                             child: Text(
                               l10n.cancel,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTypography.fontBody,
                                 fontWeight: FontWeight.w600,
                                 color: isDark
                                     ? AppColors.textPrimary
@@ -622,7 +622,7 @@ class _CsvStatTile extends StatelessWidget {
               Text(
                 count,
                 style: AppTypography.mono(
-                  fontSize: 18,
+                  fontSize: AppTypography.fontTitle,
                   fontWeight: FontWeight.w700,
                   color: isDark
                       ? AppColors.textPrimary
@@ -637,7 +637,7 @@ class _CsvStatTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppTypography.fontCaptionSm,
               fontWeight: FontWeight.w500,
               color: color,
             ),

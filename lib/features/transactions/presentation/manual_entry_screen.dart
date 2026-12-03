@@ -5,6 +5,7 @@ import '../../../core/localization/l10n_extension.dart';
 import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_transactions_repository.dart';
 import '../domain/transaction.dart';
@@ -308,7 +309,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                               ? 'إدخال يدوي'
                                               : 'Manual Entry',
                                           style: const TextStyle(
-                                            fontSize: 12.5,
+                                            fontSize: AppTypography.fontBodySm,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -340,7 +341,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                                 ? 'مسح الإيصال'
                                                 : 'Scan Receipt',
                                             style: const TextStyle(
-                                              fontSize: 12.5,
+                                              fontSize: AppTypography.fontBodySm,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -464,7 +465,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                   Text(
                                     isArabic ? 'الفئة' : 'Category',
                                     style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppTypography.fontCaption,
                                       color: AppColors.textSecondary,
                                     ),
                                   ),
@@ -504,7 +505,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                                   ? category.$2
                                                   : category.$1,
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppTypography.fontCaption,
                                                 color: active
                                                     ? AppColors.primaryLight
                                                     : AppColors.textSecondary,
@@ -520,7 +521,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                 Text(
                                   isArabic ? 'الحساب المصدر' : 'Source Account',
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTypography.fontCaption,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -540,7 +541,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                         ? 'الحساب الوجهة'
                                         : 'Destination Account',
                                     style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppTypography.fontCaption,
                                       color: AppColors.textSecondary,
                                     ),
                                   ),
@@ -627,7 +628,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                 Expanded(
                                   child: Text(
                                     '${isArabic ? 'التاريخ والوقت' : 'Date & time'}: ${_dateTime.day}/${_dateTime.month}/${_dateTime.year} ${TimeOfDay.fromDateTime(_dateTime).format(context)}',
-                                    style: const TextStyle(fontSize: 12),
+                                    style: const TextStyle(fontSize: AppTypography.fontCaption),
                                   ),
                                 ),
                               ],
@@ -655,7 +656,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                         : 'Live budget preview',
                                     style: const TextStyle(
                                       color: AppColors.textMuted,
-                                      fontSize: 11,
+                                      fontSize: AppTypography.fontCaptionSm,
                                     ),
                                   ),
                                 ],
@@ -726,7 +727,7 @@ class _AccountTile extends StatelessWidget {
               child: Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppTypography.fontBodySm,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -776,7 +777,7 @@ class _TypeChip extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTypography.fontCaption,
               fontWeight: active ? FontWeight.w600 : FontWeight.w500,
               color: active ? activeColor : AppColors.textMuted,
             ),

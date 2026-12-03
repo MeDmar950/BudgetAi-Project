@@ -214,7 +214,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                 isArabic ? tx.merchantAr : tx.merchantEn,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: AppTypography.fontTitle,
                                   fontWeight: FontWeight.w600,
                                   color: isDark
                                       ? AppColors.textPrimary
@@ -225,7 +225,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                               Text(
                                 signed,
                                 style: AppTypography.mono(
-                                  fontSize: 32,
+                                  fontSize: AppTypography.fontDisplay,
                                   fontWeight: FontWeight.w700,
                                   color: amountColor,
                                   letterSpacing: -0.8,
@@ -258,7 +258,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                         Text(
                                           typeLabel,
                                           style: TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: AppTypography.fontCaption,
                                             fontWeight: FontWeight.w600,
                                             color: amountColor,
                                           ),
@@ -292,7 +292,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                                 ? 'مؤكد بالذكاء الاصطناعي'
                                                 : 'AI Verified',
                                             style: const TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: AppTypography.fontCaption,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.mint,
                                             ),
@@ -375,7 +375,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                               ? 'تأثير الميزانية'
                                               : 'Budget impact',
                                           style: TextStyle(
-                                            fontSize: 14.5,
+                                            fontSize: AppTypography.fontBodyLg,
                                             fontWeight: FontWeight.w600,
                                             color: isDark
                                                 ? AppColors.textPrimary
@@ -398,7 +398,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                       child: Text(
                                         isArabic ? '69% مستخدم' : '69% used',
                                         style: const TextStyle(
-                                          fontSize: 11,
+                                          fontSize: AppTypography.fontCaptionSm,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.mint,
                                         ),
@@ -412,7 +412,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                       ? '${tx.categoryAr} · ${Money.fromMinorUnits(31000).format('ar')} من ${Money.fromMinorUnits(45000).format('ar')} هذا الشهر'
                                       : '${tx.categoryEn} · ${Money.fromMinorUnits(31000).format('en')} of ${Money.fromMinorUnits(45000).format('en')} this month',
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTypography.fontCaption,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -466,7 +466,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                               ? 'حذف هذه المعاملة يعيد $amountStr إلى رصيد حسابك وميزانيتك مرة واحدة بدقة.'
                                               : 'Deleting this transaction restores $amountStr to your account balance and budget exactly once.',
                                           style: const TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: AppTypography.fontCaption,
                                             height: 1.45,
                                             color: AppColors.textSecondary,
                                           ),
@@ -512,7 +512,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                           ? 'إيصال مرفق'
                                           : 'Receipt attached',
                                       style: TextStyle(
-                                        fontSize: 13.5,
+                                        fontSize: AppTypography.fontBody,
                                         fontWeight: FontWeight.w600,
                                         color: isDark
                                             ? AppColors.textPrimary
@@ -523,7 +523,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                     Text(
                                       tx.receiptFile,
                                       style: const TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppTypography.fontCaption,
                                         color: AppColors.textMuted,
                                       ),
                                     ),
@@ -570,7 +570,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                     ? 'حذف المعاملة'
                                     : 'Delete Transaction',
                                 style: const TextStyle(
-                                  fontSize: 14.5,
+                                  fontSize: AppTypography.fontBodyLg,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.expenseSoft,
                                 ),
@@ -613,7 +613,7 @@ class _DetailKeyValueRow extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             label,
-            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppTypography.fontBodySm, color: AppColors.textMuted),
           ),
           const Spacer(),
           Flexible(
@@ -621,7 +621,7 @@ class _DetailKeyValueRow extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: AppTypography.fontBody,
                 fontWeight: FontWeight.w600,
                 color: isDark
                     ? AppColors.textPrimary

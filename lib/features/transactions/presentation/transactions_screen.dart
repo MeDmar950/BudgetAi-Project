@@ -96,7 +96,7 @@ class _FilterPillChip extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppTypography.fontCaption,
                 fontWeight: FontWeight.w500,
                 color: active
                     ? AppColors.primaryLight
@@ -150,7 +150,7 @@ class _SegmentTab extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppTypography.fontBodySm,
               fontWeight: active ? FontWeight.w600 : FontWeight.w500,
               color: active
                   ? (isDark ? AppColors.textPrimary : AppColors.primaryDark)
@@ -329,7 +329,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                 Text(
                                   l10n.transactions,
                                   style: TextStyle(
-                                    fontSize: 28,
+                                    fontSize: AppTypography.fontDisplaySm,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -0.5,
                                     color: isDark
@@ -343,7 +343,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                       ? 'ابحث وصفِّ وراجع كل عمليات الدخل والمصروف.'
                                       : 'Search, filter and review every income and expense.',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppTypography.fontBodySm,
                                     color: isDark
                                         ? AppColors.textSecondary
                                         : AppColors.lightTextSecondary,
@@ -492,7 +492,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                             Text(
                                               isArabic ? 'الدخل' : 'INCOME',
                                               style: const TextStyle(
-                                                fontSize: 10.5,
+                                                fontSize: AppTypography.fontCaptionSm,
                                                 color: AppColors.textMuted,
                                               ),
                                             ),
@@ -501,7 +501,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                               child: Text(
                                                 '+${cashFlow.totalIncome.format(localeCode)}',
                                                 style: AppTypography.mono(
-                                                  fontSize: 17,
+                                                  fontSize: AppTypography.fontTitle,
                                                   fontWeight: FontWeight.w700,
                                                   color: AppColors.mint,
                                                 ),
@@ -524,7 +524,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                                   ? 'المصروفات'
                                                   : 'EXPENSES',
                                               style: const TextStyle(
-                                                fontSize: 10.5,
+                                                fontSize: AppTypography.fontCaptionSm,
                                                 color: AppColors.textMuted,
                                               ),
                                             ),
@@ -533,7 +533,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                               child: Text(
                                                 '-${cashFlow.totalExpense.format(localeCode)}',
                                                 style: AppTypography.mono(
-                                                  fontSize: 17,
+                                                  fontSize: AppTypography.fontTitle,
                                                   fontWeight: FontWeight.w700,
                                                   color: AppColors.expenseSoft,
                                                 ),
@@ -561,7 +561,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                             ? 'التحويلات بين حساباتك لا تُحتسب كدخل أو مصروف.'
                                             : 'Transfers between your accounts are not counted as income or expenses.',
                                         style: const TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: AppTypography.fontCaption,
                                           color: AppColors.textMuted,
                                         ),
                                       ),
@@ -601,7 +601,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                               child: Text(
                                 title,
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppTypography.fontCaptionSm,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.8,
                                   color: AppColors.textMuted,
@@ -663,7 +663,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 14,
+                                              fontSize: AppTypography.fontBody,
                                               fontWeight: FontWeight.w600,
                                               color: isDark
                                                   ? AppColors.textPrimary
@@ -676,7 +676,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: AppTypography.fontCaption,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -691,7 +691,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                         Text(
                                           signed,
                                           style: AppTypography.mono(
-                                            fontSize: 14.5,
+                                            fontSize: AppTypography.fontBodyLg,
                                             fontWeight: FontWeight.w700,
                                             color: amountColor,
                                           ),
@@ -700,7 +700,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                         Text(
                                           isArabic ? tx.timeAr : tx.timeEn,
                                           style: const TextStyle(
-                                            fontSize: 11,
+                                            fontSize: AppTypography.fontCaptionSm,
                                             color: AppColors.textMuted,
                                           ),
                                         ),

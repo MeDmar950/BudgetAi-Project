@@ -4,6 +4,7 @@ import '../../../core/localization/l10n_extension.dart';
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/glass_card.dart';
@@ -207,7 +208,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                           l10n.ocrDraftNotice,
                           style: TextStyle(
                             color: textPrimary,
-                            fontSize: 12.5,
+                            fontSize: AppTypography.fontBodySm,
                           ),
                         ),
                       ),
@@ -221,7 +222,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                   isArabic ? 'النص المستخرج من الفاتورة' : 'Raw OCR Text',
                   style: TextStyle(
                     color: textSecondary,
-                    fontSize: 12,
+                    fontSize: AppTypography.fontCaption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -243,7 +244,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                             isArabic ? 'البيانات المقروءة' : 'Extracted Text',
                             style: const TextStyle(
                               color: AppColors.primaryLight,
-                              fontSize: 12,
+                              fontSize: AppTypography.fontCaption,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -256,7 +257,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                           fontFamily: 'Cairo',
                           height: 1.75,
                           color: textPrimary,
-                          fontSize: 13,
+                          fontSize: AppTypography.fontBodySm,
                         ),
                       ),
                     ],
@@ -296,7 +297,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                   isArabic ? 'المبلغ' : 'Amount',
                   style: TextStyle(
                     color: textSecondary,
-                    fontSize: 12,
+                    fontSize: AppTypography.fontCaption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -337,7 +338,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                   isArabic ? 'الفئة' : 'Category',
                   style: TextStyle(
                     color: textSecondary,
-                    fontSize: 12,
+                    fontSize: AppTypography.fontCaption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -448,7 +449,7 @@ class _InfoRow extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '$label: ',
-          style: TextStyle(color: textSecondary, fontSize: 13),
+          style: TextStyle(color: textSecondary, fontSize: AppTypography.fontBodySm),
         ),
         Expanded(
           child: Text(
@@ -456,7 +457,7 @@ class _InfoRow extends StatelessWidget {
             textAlign: TextAlign.end,
             style: TextStyle(
               color: textPrimary,
-              fontSize: 13,
+              fontSize: AppTypography.fontBodySm,
               fontWeight: FontWeight.w600,
             ),
           ),

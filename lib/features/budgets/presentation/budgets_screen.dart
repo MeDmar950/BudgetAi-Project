@@ -155,7 +155,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                         Text(
                           l10n.budgets,
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: AppTypography.fontDisplaySm,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.5,
                             color: isDark
@@ -169,7 +169,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               ? 'تحكّم في سقف مصاريفك الشهرية لكل فئة بوضوح.'
                               : 'Track monthly limits and stay ahead of every category.',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppTypography.fontBodySm,
                             color: isDark
                                 ? AppColors.textSecondary
                                 : AppColors.lightTextSecondary,
@@ -191,7 +191,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             Text(
                               monthLabel,
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: AppTypography.fontBodyLg,
                                 fontWeight: FontWeight.w600,
                                 color: isDark
                                     ? AppColors.textPrimary
@@ -228,7 +228,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppTypography.fontCaptionSm,
                                         fontWeight: FontWeight.w600,
                                         letterSpacing: 0.7,
                                         color: AppColors.textMuted,
@@ -260,7 +260,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                         Text(
                                           isArabic ? 'في المسار' : 'On track',
                                           style: const TextStyle(
-                                            fontSize: 11,
+                                            fontSize: AppTypography.fontCaptionSm,
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.mint,
                                           ),
@@ -276,7 +276,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                   localeCode,
                                 ),
                                 style: TextStyle(
-                                  fontSize: 30,
+                                  fontSize: AppTypography.fontDisplay,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.6,
                                   color: isDark
@@ -335,7 +335,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                     ? 'متبقي 11 يوماً في هذه الدورة الشهرية'
                                     : '11 days remaining in this cycle',
                                 style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: AppTypography.fontCaption,
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -374,7 +374,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                           ? 'متابعة الفواتير والأقساط'
                                           : 'Bills & Installments Tracker',
                                       style: TextStyle(
-                                        fontSize: 13.5,
+                                        fontSize: AppTypography.fontBody,
                                         fontWeight: FontWeight.w600,
                                         color: isDark
                                             ? AppColors.textPrimary
@@ -387,7 +387,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                           ? '4 التزامات ثابتة · اشتراكان غير مستخدمين'
                                           : '4 fixed bills · 2 zombie subscriptions detected',
                                       style: const TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppTypography.fontCaption,
                                         color: AppColors.textMuted,
                                       ),
                                     ),
@@ -410,7 +410,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             Text(
                               isArabic ? 'ميزانيات الفئات' : 'CATEGORY BUDGETS',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTypography.fontCaptionSm,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.8,
                                 color: AppColors.textMuted,
@@ -421,7 +421,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                   ? '${_budgets.length} نشطة'
                                   : '${_budgets.length} active',
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppTypography.fontCaption,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.primaryLight,
                               ),
@@ -458,7 +458,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                     ? 'تُحتسب المصروفات المؤكدة فقط ضمن الميزانيات. التحويلات والدخل مستثناة.'
                                     : 'Only confirmed expenses count toward budgets. Internal transfers and income are excluded.',
                                 style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: AppTypography.fontCaption,
                                   height: 1.4,
                                   color: AppColors.textMuted,
                                 ),
@@ -546,13 +546,13 @@ class _BudgetMetricCol extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppTypography.fontCaptionSm, color: AppColors.textMuted),
         ),
         const SizedBox(height: 3),
         Text(
           value,
           style: AppTypography.mono(
-            fontSize: 13.5,
+            fontSize: AppTypography.fontBody,
             fontWeight: FontWeight.w700,
             color:
                 valueColor ??
@@ -626,7 +626,7 @@ class _CategoryBudgetCard extends StatelessWidget {
                 child: Text(
                   isArabic ? item.nameAr : item.nameEn,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTypography.fontBody,
                     fontWeight: FontWeight.w600,
                     color: isDark
                         ? AppColors.textPrimary
@@ -637,7 +637,7 @@ class _CategoryBudgetCard extends StatelessWidget {
               Text(
                 Money.fromMinorUnits(item.spentMinor).format(localeCode),
                 style: AppTypography.mono(
-                  fontSize: 13.5,
+                  fontSize: AppTypography.fontBody,
                   fontWeight: FontWeight.w700,
                   color: isDark
                       ? AppColors.textPrimary
@@ -647,7 +647,7 @@ class _CategoryBudgetCard extends StatelessWidget {
               Text(
                 ' / ${Money.fromMinorUnits(item.limitMinor).format(localeCode)}',
                 style: AppTypography.mono(
-                  fontSize: 12,
+                  fontSize: AppTypography.fontCaption,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -674,7 +674,7 @@ class _CategoryBudgetCard extends StatelessWidget {
                 child: Text(
                   statusText,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTypography.fontCaption,
                     fontWeight: FontWeight.w500,
                     color: statusColor,
                   ),
@@ -683,7 +683,7 @@ class _CategoryBudgetCard extends StatelessWidget {
               Text(
                 '$pct%',
                 style: AppTypography.mono(
-                  fontSize: 11.5,
+                  fontSize: AppTypography.fontCaption,
                   fontWeight: FontWeight.w600,
                   color: statusColor,
                 ),

@@ -116,7 +116,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                 Text(
                                   l10n.accounts,
                                   style: TextStyle(
-                                    fontSize: 28,
+                                    fontSize: AppTypography.fontDisplaySm,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -0.5,
                                     color: isDark
@@ -130,7 +130,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                       ? 'أرصدتك المتابعة يدوياً في مكان واحد.'
                                       : 'Manually tracked balances in one place.',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppTypography.fontBodySm,
                                     color: isDark
                                         ? AppColors.textSecondary
                                         : AppColors.lightTextSecondary,
@@ -153,7 +153,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                             ? 'إجمالي الرصيد المتابع'
                                             : 'TOTAL TRACKED BALANCE',
                                         style: const TextStyle(
-                                          fontSize: 11,
+                                          fontSize: AppTypography.fontCaptionSm,
                                           fontWeight: FontWeight.w600,
                                           letterSpacing: 0.8,
                                           color: AppColors.textMuted,
@@ -169,7 +169,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                           Text(
                                             totalBalance.format(localeCode),
                                             style: TextStyle(
-                                              fontSize: 30,
+                                              fontSize: AppTypography.fontDisplay,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: -0.6,
                                               color: isDark
@@ -195,7 +195,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                   ? '${accounts.length} نشطة'
                                                   : '${accounts.length} active',
                                               style: const TextStyle(
-                                                fontSize: 11,
+                                                fontSize: AppTypography.fontCaptionSm,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -223,7 +223,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                   ? 'الرصيد الحالي عبر الحسابات النشطة (الرصيد الافتتاحي + المعاملات). يختلف عن صافي الدخل الشهري.'
                                                   : 'Current balance across active accounts (opening balance + transactions). Not the same as monthly income minus expenses.',
                                               style: const TextStyle(
-                                                fontSize: 11.5,
+                                                fontSize: AppTypography.fontCaption,
                                                 height: 1.45,
                                                 color: AppColors.textMuted,
                                               ),
@@ -241,7 +241,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                       ? 'الحسابات النشطة'
                                       : 'ACTIVE ACCOUNTS',
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: AppTypography.fontCaptionSm,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: 0.8,
                                     color: AppColors.textMuted,
@@ -330,7 +330,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         ? 'الحسابات المؤرشفة (${archivedAccounts.length})'
                                                         : 'Archived accounts (${archivedAccounts.length})',
                                                     style: TextStyle(
-                                                      fontSize: 14,
+                                                      fontSize: AppTypography.fontBody,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                       color: isDark
@@ -346,7 +346,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         ? 'لا تزال مضمّنة في التقارير التاريخية'
                                                         : 'Still included in historical reports',
                                                     style: const TextStyle(
-                                                      fontSize: 11.5,
+                                                      fontSize: AppTypography.fontCaption,
                                                       color:
                                                           AppColors.textMuted,
                                                     ),
@@ -387,7 +387,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         isArabic,
                                                       ),
                                                       style: const TextStyle(
-                                                        fontSize: 13,
+                                                        fontSize: AppTypography.fontBodySm,
                                                         color: AppColors
                                                             .textSecondary,
                                                       ),
@@ -397,7 +397,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                     archived.initialBalance
                                                         .format(localeCode),
                                                     style: AppTypography.mono(
-                                                      fontSize: 13,
+                                                      fontSize: AppTypography.fontBodySm,
                                                       color:
                                                           AppColors.textMuted,
                                                     ),
@@ -490,7 +490,7 @@ class _AccountTileCard extends StatelessWidget {
                 Text(
                   account.localizedName(isArabic),
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: AppTypography.fontBodyLg,
                     fontWeight: FontWeight.w600,
                     color: isDark
                         ? AppColors.textPrimary
@@ -510,7 +510,7 @@ class _AccountTileCard extends StatelessWidget {
                   child: Text(
                     account.type.label(isArabic),
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: AppTypography.fontCaptionSm,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryLight,
                     ),
@@ -526,7 +526,7 @@ class _AccountTileCard extends StatelessWidget {
               Text(
                 balance.format(localeCode),
                 style: AppTypography.mono(
-                  fontSize: 15,
+                  fontSize: AppTypography.fontBodyLg,
                   fontWeight: FontWeight.w700,
                   color: isDark
                       ? AppColors.textPrimary
@@ -538,7 +538,7 @@ class _AccountTileCard extends StatelessWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTypography.fontCaptionSm,
                     color: AppColors.textMuted,
                   ),
                 ),

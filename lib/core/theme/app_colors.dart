@@ -58,6 +58,13 @@ abstract final class AppColors {
   static const Color textMuted = Color(0xFF908FA0);
   static const Color textInverse = Color(0xFF0F131C);
 
+  // Pure Neutrals & Brand Accents
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color googleBlue = Color(0xFF4285F4);
+  static const Color scannerBgTop = Color(0xFF141927);
+  static const Color scannerBgMid = Color(0xFF0A0E17);
+  static const Color scannerBgBottom = Color(0xFF171830);
+
   // Light Theme Surfaces & Neutral Typography
   static const Color lightBackground = Color(0xFFF6F7FB);
   static const Color lightSurface = Color(0xFFFFFFFF);

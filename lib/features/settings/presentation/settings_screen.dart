@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/data/mock_auth_repository.dart';
 
@@ -194,7 +195,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Text(
                             l10n.settings,
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: AppTypography.fontDisplaySm,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.5,
                               color: isDark
@@ -208,7 +209,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ? 'إدارة حسابك، اللغة، المظهر، وخصوصية بياناتك.'
                                 : 'Manage your profile, language, appearance, and data.',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTypography.fontBodySm,
                               color: isDark
                                   ? AppColors.textSecondary
                                   : AppColors.lightTextSecondary,
@@ -233,7 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       initials,
                                       style: const TextStyle(
                                         color: AppColors.onPrimary,
-                                        fontSize: 22,
+                                        fontSize: AppTypography.fontHeading,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -248,7 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       Text(
                                         displayName,
                                         style: TextStyle(
-                                          fontSize: 16,
+                                          fontSize: AppTypography.fontTitleSm,
                                           fontWeight: FontWeight.w600,
                                           color: isDark
                                               ? AppColors.textPrimary
@@ -259,7 +260,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       Text(
                                         email,
                                         style: const TextStyle(
-                                          fontSize: 12.5,
+                                          fontSize: AppTypography.fontBodySm,
                                           color: AppColors.textMuted,
                                         ),
                                       ),
@@ -302,7 +303,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Text(
                             isArabic ? 'اللغة واتجاه التطبيق' : 'LANGUAGE',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTypography.fontCaptionSm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.8,
                               color: AppColors.textMuted,
@@ -353,7 +354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Text(
                             isArabic ? 'المظهر والعملة' : 'DISPLAY',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTypography.fontCaptionSm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.8,
                               color: AppColors.textMuted,
@@ -395,7 +396,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                         ? 'Dark Mode'
                                                         : 'Light Mode'),
                                               style: TextStyle(
-                                                fontSize: 14,
+                                                fontSize: AppTypography.fontBody,
                                                 fontWeight: FontWeight.w600,
                                                 color: isDark
                                                     ? AppColors.textPrimary
@@ -406,7 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                             Text(
                                               isArabic ? 'المظهر' : 'Theme',
                                               style: const TextStyle(
-                                                fontSize: 11.5,
+                                                fontSize: AppTypography.fontCaption,
                                                 color: AppColors.textMuted,
                                               ),
                                             ),
@@ -443,7 +444,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                               ? 'العملة الافتراضية'
                                               : 'Currency format',
                                           style: TextStyle(
-                                            fontSize: 14,
+                                            fontSize: AppTypography.fontBody,
                                             fontWeight: FontWeight.w500,
                                             color: isDark
                                                 ? AppColors.textPrimary
@@ -454,7 +455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       Text(
                                         isArabic ? 'ج.م (EGP)' : 'EGP (ج.م)',
                                         style: const TextStyle(
-                                          fontSize: 13,
+                                          fontSize: AppTypography.fontBodySm,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.primaryLight,
                                         ),
@@ -477,7 +478,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Text(
                             isArabic ? 'التنبيهات' : 'NOTIFICATIONS',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTypography.fontCaptionSm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.8,
                               color: AppColors.textMuted,
@@ -525,7 +526,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Text(
                             isArabic ? 'البيانات والخصوصية' : 'DATA & PRIVACY',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTypography.fontCaptionSm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.8,
                               color: AppColors.textMuted,
@@ -622,7 +623,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 Text(
                                   l10n.logout,
                                   style: const TextStyle(
-                                    fontSize: 14.5,
+                                    fontSize: AppTypography.fontBodyLg,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.expenseSoft,
                                   ),
@@ -637,7 +638,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 : 'BudgetAI v1.0 · Your financial data stays private.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: AppTypography.fontCaption,
                               color: AppColors.textMuted,
                             ),
                           ),
@@ -686,7 +687,7 @@ class _LangSegment extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppTypography.fontBodySm,
               fontWeight: active ? FontWeight.w600 : FontWeight.w500,
               color: active
                   ? (isDark ? AppColors.textPrimary : AppColors.primaryDark)
@@ -734,7 +735,7 @@ class _InfoBannerNote extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppTypography.fontCaption,
                 height: 1.4,
                 color: AppColors.textSecondary,
               ),
@@ -777,7 +778,7 @@ class _NotificationToggleRow extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: AppTypography.fontBody,
                     fontWeight: FontWeight.w600,
                     color: isDark
                         ? AppColors.textPrimary
@@ -788,7 +789,7 @@ class _NotificationToggleRow extends StatelessWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTypography.fontCaption,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -834,7 +835,7 @@ class _SettingsLinkRow extends StatelessWidget {
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppTypography.fontBody,
                   fontWeight: FontWeight.w500,
                   color: isDark
                       ? AppColors.textPrimary
@@ -846,7 +847,7 @@ class _SettingsLinkRow extends StatelessWidget {
               Text(
                 trailingText!,
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppTypography.fontBodySm,
                   color: AppColors.textMuted,
                 ),
               ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/gradient_primary_button.dart';
 import '../data/mock_ocr_data.dart';
@@ -117,7 +118,7 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
                   isArabic ? 'مسودة آمنة' : 'DRAFT',
                   style: const TextStyle(
                     color: AppColors.warning,
-                    fontSize: 11,
+                    fontSize: AppTypography.fontCaptionSm,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -180,7 +181,7 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
                                     scanningText,
                                     style: const TextStyle(
                                       color: AppColors.primaryLight,
-                                      fontSize: 16,
+                                      fontSize: AppTypography.fontTitleSm,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -212,7 +213,7 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: textPrimary,
-                                      fontSize: 15,
+                                      fontSize: AppTypography.fontBodyLg,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -222,7 +223,7 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: textSecondary,
-                                      fontSize: 12.5,
+                                      fontSize: AppTypography.fontBodySm,
                                     ),
                                   ),
                                 ],

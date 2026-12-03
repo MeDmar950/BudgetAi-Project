@@ -1,32 +1,54 @@
-# BudgetAI — Egypt-First Personal Finance App
+# BudgetAI — Egypt-First Personal Finance App (Phase 2)
 
-BudgetAI is a smart personal finance application tailored for Egypt, supporting Arabic (RTL) and English (LTR), Egyptian Pound (EGP) as the default currency, and modern Material 3 dark aesthetics inspired by Figma.
+BudgetAI is a smart personal finance Flutter application tailored for Egypt, supporting **Arabic (RTL)** and **English (LTR)**, **Egyptian Pound (EGP)** integer minor units (`Money`), Dark & Light Material 3 themes inspired by our Figma Obsidian Glassmorphism design, and a clean repository architecture powered purely by local Dart mock data for Phase 2.
 
 ---
 
-## 🚀 Quick Start & Setup
+## 📱 App Screenshots
+
+| Onboarding | Login | Home Dashboard | Transactions | Budgets |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Onboarding](docs/screenshots/01_onboarding.png) | ![Login](docs/screenshots/02_login.png) | ![Dashboard](docs/screenshots/03_dashboard.png) | ![Transactions](docs/screenshots/04_transactions.png) | ![Budgets](docs/screenshots/05_budgets.png) |
+
+| Analytics | Settings | OCR Receipt Scanner | Recurring Bills | AI Assistant Chat |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Analytics](docs/screenshots/06_analytics.png) | ![Settings](docs/screenshots/07_settings.png) | ![OCR Scanner](docs/screenshots/08_ocr_scanner.png) | ![Recurring Bills](docs/screenshots/09_recurring_bills.png) | ![AI Chat](docs/screenshots/10_ai_chat.png) |
+
+---
+
+## ✨ Implemented Features (Phase 2 — Pure Mock Data UI)
+
+- **Design System & Custom Assets**: Centralized `AppColors`, `AppTypography`, `AppSpacing`, `AppTheme` (Dark & Light), Cairo fonts, custom app launcher icons, and reusable widgets (`GlassCard`, `GradientPrimaryButton`, `AppTextField`, `EmptyStateWidget`, `ErrorStateWidget`, `LoadingStateWidget`, `MoneyDisplay`).
+- **Full Navigation Shell (`go_router`)**: 5-tab floating glassmorphic bottom dock + deep-flow routes (`Splash`, `Onboarding`, `Login`, `Register`, `Forgot Password`, `Accounts List`, `Create Account`, `Add/Edit Transaction`, `Transaction Details`, `Create Budget`, `Quick Budgets`, `Bills Tracker`, `Recurring Bills`, `OCR Scanner`, `Draft Review`, `AI Assistant Chat`, `Import CSV`).
+- **Accounts & Dashboard**: `MockAccountsRepository` (CIB Bank, Cash, Vodafone Cash, InstaPay) with Add/Edit/Archive/Delete BottomSheet and deterministic total balance calculation.
+- **Transactions Ledger**: `MockTransactionsRepository` with live Search, Type Filters (`All / Income / Expense / Transfer`), `EmptyStateWidget`, Add/Edit screen enforcing distinct accounts on transfers, and Transaction Details screen.
+- **Budgets & Categories**: `MockBudgetsRepository`, `BudgetModel`, animated progress bars (`AnimatedContainer`) shifting green / yellow / red, and Add/Edit/Delete form sheet.
+- **Analytics & Cash Flow**: Live `BalanceCalculator` cash flow overview (strictly excluding internal transfers and drafts), custom spend trajectory curve, and dynamic category breakdown.
+- **OCR Receipt Scanner & Recurring Bills**: Simulated OCR receipt scanning -> isolated Draft Review & Confirm flow (`SnackBar`), plus Recurring Bills & Subscriptions list with Add Bill dialog.
+- **AI Financial Assistant**: Interactive advisory chat (`AiChatScreen`) with prominent non-authoritative disclaimer and guardrails refusing direct financial mutations.
+
+---
+
+## 🚀 Quick Start & How to Run
 
 ### Prerequisites
-- Flutter SDK **3.47.2+** (Dart 3.13+)
-- Android SDK 36.0+ / Java JDK 21+ (for Android builds)
-- Visual Studio / Chrome (for desktop / web development)
+- Flutter SDK **3.27+** (Dart 3.7+)
+- Chrome / Android Emulator / Windows Desktop
 
-### Setup Commands
+### Run Commands
 
 ```bash
 # 1. Clone and enter the repository
-cd BudgetAi
+git clone https://github.com/MeDmar950/BudgetAi-Project.git
+cd BudgetAi-Project
 
-# 2. Configure environment variables (client non-privileged config only)
-cp .env.example .env
-
-# 3. Fetch dependencies
+# 2. Fetch dependencies (pure Flutter UI packages, zero backend/API packages)
 flutter pub get
 
-# 4. Generate localization files (Arabic & English)
+# 3. Generate localization files (Arabic & English)
 flutter gen-l10n
 
-# 5. Run the application
+# 4. Run the application
 flutter run
 ```
 
@@ -34,51 +56,28 @@ flutter run
 
 ## 🧪 Testing & Code Quality
 
-BudgetAI enforces strict formatting, static analysis, and 100% pass rates on financial core tests.
-
 ```bash
-# Check code formatting
-dart format --output=none --set-exit-if-changed .
-
-# Run static analysis
+# Static analysis (0 warnings / 0 errors)
 flutter analyze
 
-# Execute test suite
-flutter test --coverage
+# Run full unit & widget test suite (110+ tests)
+flutter test
 ```
-
-Continuous integration runs on GitHub Actions via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ---
 
 ## 🏛️ Architecture & Principles
 
-BudgetAI follows a **Feature-First Clean Architecture** with strict layer separation:
-- `lib/core/`: Cross-cutting concerns including `Money`, design tokens, localization, and routing.
-- `lib/features/<feature>/`: Self-contained business domains (`accounts`, `transactions`, `budgets`, `analytics`, `ocr`, `ai_assistant`, `auth`).
-  - `domain/`: Pure business models, value objects, and repository interfaces.
-  - `data/`: DTOs, datasources, and repository implementations.
-  - `presentation/`: Screens, widgets, and state management.
-
-### Financial Correctness Invariants
-1. **Integer Minor Units (`Money`)**: Stored in piastres (1 EGP = 100 Piastres) to eliminate binary floating-point (`double`) precision loss. Allocations use Martin Fowler's proportional distribution algorithm.
-2. **Transfer Isolation**: Transfers move funds between accounts without inflating income or expense totals in cash flow reports.
-3. **Draft Isolation**: Scanned receipts from OCR or AI remain drafts until explicitly confirmed by the user. Drafts never alter live balances.
-4. **Non-Authoritative AI**: AI provides assistive insights only; it cannot execute transactions or modify ledgers directly.
-5. **Zero-Trust Backend Authorization**: Row-Level Security (RLS) is enforced in PostgreSQL on `auth.uid()`. Client-supplied owner IDs are never trusted.
+BudgetAI follows a **Feature-First Clean Architecture**:
+- `lib/core/`: `Money`, design tokens (`AppColors`, `AppTypography`, `AppSpacing`, `AppTheme`), Egyptian formatters, reusable widgets, and `go_router` navigation.
+- `lib/features/<feature>/`: Self-contained features (`accounts`, `transactions`, `budgets`, `analytics`, `ocr`, `recurring`, `ai_assistant`, `auth`, `settings`) split into `domain/`, `data/` (mock repositories ready to swap in Phase 3), and `presentation/`.
+- `lib/l10n/`: Arabic (`app_ar.arb`) and English (`app_en.arb`) localization bundles.
 
 ---
 
 ## 📚 Documentation Index
 
-- [Architecture Guide](docs/ARCHITECTURE.md): Comprehensive system design, folder structure, and dependency evaluation protocol.
-- [Decisions & Open Questions (ADRs)](docs/DECISIONS.md): Architectural decisions and unresolved product questions (offline-first sync, OCR provider, recurring schedules, AI privacy).
-- [10-Person Team Task Breakdown](docs/TEAM_TASK_BREAKDOWN.md): Issue, PR, and file ownership breakdown for all 10 contributors.
-
----
-
-## 🔒 Security & Secrets Hygiene
-
-- Never commit secrets, service-role keys, private AI API keys, or database credentials to version control.
-- Only non-privileged client identifiers belong in `.env.example`.
-- All privileged calls (AI inference, OCR processing, atomic transfers) must be executed through backend Edge Functions.
+- [Phase 2 Submission Document](docs/PHASE2_SUBMISSION.md): Complete Part 1 documentation (Phase 1 updates, `lib/` folder tree, screens mapping, and team distribution).
+- [Architecture Guide](docs/ARCHITECTURE.md): System architecture and layer boundaries.
+- [Data Contracts](docs/DATA_CONTRACTS.md): Domain models and financial invariants.
+- [Team Task Breakdown](docs/TEAM_TASK_BREAKDOWN.md): Contributor ownership matrix.

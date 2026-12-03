@@ -159,7 +159,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                         Text(
                           isArabic ? 'فترة الميزانية' : 'Budget period',
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: AppTypography.fontCaption,
                             fontWeight: FontWeight.w500,
                             color: AppColors.textSecondary,
                           ),
@@ -191,7 +191,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                                 child: Text(
                                   isArabic ? 'نوفمبر 2026' : 'November 2026',
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: AppTypography.fontBody,
                                     color: isDark
                                         ? AppColors.textPrimary
                                         : AppColors.lightTextPrimary,
@@ -212,7 +212,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                           Text(
                             isArabic ? 'الفئة' : 'CATEGORY',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTypography.fontCaptionSm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.8,
                               color: AppColors.textMuted,
@@ -261,7 +261,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                                       Text(
                                         isArabic ? cat.labelAr : cat.id,
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: AppTypography.fontCaption,
                                           fontWeight: FontWeight.w500,
                                           color: selected
                                               ? AppColors.primaryLight
@@ -291,7 +291,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                               Text(
                                 isArabic ? 'الحد الشهري' : 'MONTHLY LIMIT',
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppTypography.fontCaptionSm,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.9,
                                   color: AppColors.textMuted,
@@ -306,7 +306,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                                   Text(
                                     l10n.currencyEGP,
                                     style: const TextStyle(
-                                      fontSize: 16,
+                                      fontSize: AppTypography.fontTitleSm,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textMuted,
                                     ),
@@ -321,7 +321,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                                             decimal: true,
                                           ),
                                       style: AppTypography.mono(
-                                        fontSize: 34,
+                                        fontSize: AppTypography.fontDisplayLg,
                                         fontWeight: FontWeight.w700,
                                         color: isDark
                                             ? AppColors.textPrimary
@@ -361,7 +361,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                                             ? 'اقتراح: متوسط آخر 3 أشهر هو ${Money.fromMinorUnits(54000).format(localeCode)}'
                                             : 'Suggestion: 3-month average is ${Money.fromMinorUnits(54000).format(localeCode)}',
                                         style: const TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: AppTypography.fontCaption,
                                           color: AppColors.primaryLight,
                                         ),
                                       ),
@@ -446,7 +446,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                                       ? 'يُحسب استخدام الميزانية من معاملات المصروفات المؤكدة فقط.'
                                       : 'Budget usage is calculated from confirmed expense transactions only.',
                                   style: const TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: AppTypography.fontCaption,
                                     height: 1.45,
                                     color: AppColors.textSecondary,
                                   ),
@@ -475,7 +475,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                             child: Text(
                               l10n.cancel,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTypography.fontBody,
                                 fontWeight: FontWeight.w600,
                                 color: isDark
                                     ? AppColors.textPrimary
@@ -528,7 +528,7 @@ class _ModeTab extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppTypography.fontBodySm,
               fontWeight: active ? FontWeight.w600 : FontWeight.w500,
               color: active
                   ? (isDark ? AppColors.textPrimary : AppColors.primaryDark)
@@ -572,7 +572,7 @@ class _SwitchOptionRow extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: AppTypography.fontBody,
                     fontWeight: FontWeight.w600,
                     color: isDark
                         ? AppColors.textPrimary
@@ -583,7 +583,7 @@ class _SwitchOptionRow extends StatelessWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTypography.fontCaption,
                     color: AppColors.textMuted,
                   ),
                 ),

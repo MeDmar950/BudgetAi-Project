@@ -5,6 +5,7 @@ import '../../../core/localization/localization_extensions.dart';
 import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/glass_card.dart';
@@ -123,7 +124,7 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                               isArabic ? 'الإجمالي الشهري النشط' : 'Active Monthly Total',
                               style: TextStyle(
                                 color: textSecondary,
-                                fontSize: 12,
+                                fontSize: AppTypography.fontCaption,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -131,7 +132,7 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                               formattedTotal,
                               style: TextStyle(
                                 color: textPrimary,
-                                fontSize: 24,
+                                fontSize: AppTypography.fontHeadingLg,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
@@ -192,7 +193,7 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                             isArabic
                                 ? 'لا توجد فواتير متكررة بعد'
                                 : 'No recurring bills yet',
-                            style: TextStyle(color: textSecondary, fontSize: 15),
+                            style: TextStyle(color: textSecondary, fontSize: AppTypography.fontBodyLg),
                           ),
                         ],
                       ),
@@ -251,7 +252,7 @@ class _StatusPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: color,
-              fontSize: 11.5,
+              fontSize: AppTypography.fontCaption,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -331,7 +332,7 @@ class _RecurringBillTile extends StatelessWidget {
                       bill.name,
                       style: TextStyle(
                         color: textPrimary,
-                        fontSize: 14,
+                        fontSize: AppTypography.fontBody,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -351,7 +352,7 @@ class _RecurringBillTile extends StatelessWidget {
                             _localizedFrequency(isArabic, bill.frequency),
                             style: TextStyle(
                               color: textSecondary,
-                              fontSize: 10.5,
+                              fontSize: AppTypography.fontCaptionSm,
                             ),
                           ),
                         ),
@@ -367,7 +368,7 @@ class _RecurringBillTile extends StatelessWidget {
                             '$dueDayLabel ${bill.dayOfMonth}',
                             style: TextStyle(
                               color: textSecondary,
-                              fontSize: 11,
+                              fontSize: AppTypography.fontCaptionSm,
                             ),
                           ),
                         ],
@@ -383,7 +384,7 @@ class _RecurringBillTile extends StatelessWidget {
                     amountStr,
                     style: const TextStyle(
                       color: AppColors.expense,
-                      fontSize: 14,
+                      fontSize: AppTypography.fontBody,
                       fontWeight: FontWeight.w700,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
@@ -394,7 +395,7 @@ class _RecurringBillTile extends StatelessWidget {
                     child: Switch.adaptive(
                       value: bill.isActive,
                       onChanged: (_) => onToggle(),
-                      activeThumbColor: Colors.white,
+                      activeThumbColor: AppColors.white,
                       activeTrackColor: AppColors.primary,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),

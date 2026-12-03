@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../data/ai_client.dart';
@@ -38,7 +39,7 @@ class AiInsightBubble extends StatelessWidget {
             message.text,
             style: const TextStyle(
               color: AppColors.onPrimary,
-              fontSize: 13.5,
+              fontSize: AppTypography.fontBody,
               fontWeight: FontWeight.w600,
               height: 1.45,
             ),
@@ -78,7 +79,7 @@ class AiInsightBubble extends StatelessWidget {
                     'BudgetAI Assistant',
                     style: TextStyle(
                       color: textSecondary,
-                      fontSize: 11.5,
+                      fontSize: AppTypography.fontCaption,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -89,7 +90,7 @@ class AiInsightBubble extends StatelessWidget {
                 message.text,
                 style: TextStyle(
                   color: textPrimary,
-                  fontSize: 13.5,
+                  fontSize: AppTypography.fontBody,
                   height: 1.5,
                 ),
               ),
@@ -138,7 +139,7 @@ class _EmbeddedInsightCard extends StatelessWidget {
                   insight.title,
                   style: const TextStyle(
                     color: AppColors.mint,
-                    fontSize: 12,
+                    fontSize: AppTypography.fontCaption,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -150,7 +151,7 @@ class _EmbeddedInsightCard extends StatelessWidget {
             insight.message,
             style: TextStyle(
               color: textPrimary,
-              fontSize: 12,
+              fontSize: AppTypography.fontCaption,
               height: 1.4,
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_auth_repository.dart';
 import '../domain/auth_repository.dart';
@@ -118,7 +119,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ? 'أنشئ حسابك الجديد'
                                 : 'Create Your Account',
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: AppTypography.fontDisplaySm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: -0.56,
                               height: 1.21,
@@ -133,7 +134,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ? 'ابدأ إدارة أموالك بذكاء.'
                                 : 'Start managing your money intelligently.',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTypography.fontCaption,
                               letterSpacing: 0.12,
                               color: isDark
                                   ? AppColors.textSecondary
@@ -286,7 +287,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         child: Text.rich(
                                           TextSpan(
                                             style: TextStyle(
-                                              fontSize: 12,
+                                              fontSize: AppTypography.fontCaption,
                                               color: isDark
                                                   ? AppColors.textSecondary
                                                   : AppColors.lightTextSecondary,
@@ -336,7 +337,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               child: Text.rich(
                                 TextSpan(
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTypography.fontCaption,
                                     color: isDark
                                         ? AppColors.textSecondary
                                         : AppColors.lightTextSecondary,

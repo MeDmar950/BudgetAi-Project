@@ -215,7 +215,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             child: Text(
                                               '${accounts.length}',
                                               style: const TextStyle(
-                                                fontSize: 11,
+                                                fontSize: AppTypography.fontCaptionSm,
                                                 fontWeight: FontWeight.w700,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -239,7 +239,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             label: Text(
                                               l10n.add,
                                               style: const TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppTypography.fontCaption,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -260,7 +260,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             child: Text(
                                               isArabic ? 'عرض الكل' : 'Manage',
                                               style: const TextStyle(
-                                                fontSize: 12,
+                                                fontSize: AppTypography.fontCaption,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -338,7 +338,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                         child: Text(
                                           isArabic ? 'عرض الكل' : 'View All',
                                           style: const TextStyle(
-                                            fontSize: 12,
+                                            fontSize: AppTypography.fontCaption,
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.primaryLight,
                                           ),
@@ -560,7 +560,7 @@ class _QuickActionButton extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppTypography.fontCaptionSm,
               fontWeight: FontWeight.w600,
               color: isDark
                   ? AppColors.textPrimary
@@ -626,7 +626,7 @@ class _DashboardAccountCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppTypography.fontBody,
                     fontWeight: FontWeight.w600,
                     color: isDark
                         ? AppColors.textPrimary
@@ -648,7 +648,7 @@ class _DashboardAccountCard extends StatelessWidget {
                       child: Text(
                         account.type.label(isArabic),
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: AppTypography.fontMicro,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryLight,
                         ),
@@ -662,7 +662,7 @@ class _DashboardAccountCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTypography.fontCaptionSm,
                             color: AppColors.textMuted,
                           ),
                         ),
@@ -684,7 +684,7 @@ class _DashboardAccountCard extends StatelessWidget {
                     ? AppColors.textPrimary
                     : AppColors.lightTextPrimary,
                 style: AppTypography.mono(
-                  fontSize: 14.5,
+                  fontSize: AppTypography.fontBodyLg,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -701,7 +701,7 @@ class _DashboardAccountCard extends StatelessWidget {
                   Text(
                     isArabic ? 'تعديل' : 'Edit',
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: AppTypography.fontCaptionSm,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -774,7 +774,7 @@ class _DashboardTopBar extends StatelessWidget {
                     Text(
                       appTitle,
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: AppTypography.fontTitle,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.45,
                         height: 1.1,
@@ -789,7 +789,7 @@ class _DashboardTopBar extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTypography.fontCaption,
                         color: isDark
                             ? AppColors.textSecondary
                             : AppColors.lightTextSecondary,
@@ -881,7 +881,7 @@ class _HeroBalanceCard extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppTypography.fontCaptionSm,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.55,
                   color: isDark
@@ -910,7 +910,7 @@ class _HeroBalanceCard extends StatelessWidget {
                     Text(
                       deltaText,
                       style: AppTypography.mono(
-                        fontSize: 12,
+                        fontSize: AppTypography.fontCaption,
                         fontWeight: FontWeight.w600,
                         color: AppColors.mint,
                       ),
@@ -931,7 +931,7 @@ class _HeroBalanceCard extends StatelessWidget {
                 Text(
                   balanceValue,
                   style: TextStyle(
-                    fontSize: 32,
+                    fontSize: AppTypography.fontDisplay,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.8,
                     color: isDark
@@ -944,7 +944,7 @@ class _HeroBalanceCard extends StatelessWidget {
                 Text(
                   currencyCode,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTypography.fontCaption,
                     fontWeight: FontWeight.w500,
                     color: isDark
                         ? AppColors.textSecondary
@@ -1050,7 +1050,7 @@ class _CashflowMiniChip extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTypography.fontCaption,
                     color: isDark
                         ? AppColors.textSecondary
                         : AppColors.lightTextSecondary,
@@ -1072,7 +1072,7 @@ class _CashflowMiniChip extends StatelessWidget {
                   child: Text(
                     amount,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppTypography.fontTitleSm,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.18,
                       color: amountColor,
@@ -1085,7 +1085,7 @@ class _CashflowMiniChip extends StatelessWidget {
               Text(
                 delta,
                 style: AppTypography.mono(
-                  fontSize: 11,
+                  fontSize: AppTypography.fontCaptionSm,
                   fontWeight: FontWeight.w500,
                   color: deltaColor,
                 ),
@@ -1162,7 +1162,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
                             ? 'توصية المساعد الذكي'
                             : 'AI COPILOT RECOMMENDATION',
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTypography.fontCaptionSm,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.55,
                           color: AppColors.primaryLight,
@@ -1172,7 +1172,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
                     Text(
                       isArabic ? 'الآن' : 'Now',
                       style: AppTypography.mono(
-                        fontSize: 12,
+                        fontSize: AppTypography.fontCaption,
                         color: isDark
                             ? AppColors.textSecondary
                             : AppColors.lightTextSecondary,
@@ -1184,7 +1184,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
                 Text.rich(
                   TextSpan(
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppTypography.fontBody,
                       height: 1.45,
                       color: isDark
                           ? AppColors.textPrimary
@@ -1248,7 +1248,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
                       height: 32,
                       borderRadius: 999,
                       expand: false,
-                      fontSize: 12,
+                      fontSize: AppTypography.fontCaption,
                       foregroundColor: AppColors.onPrimaryLight,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       trailingIcon: const Icon(
@@ -1271,7 +1271,7 @@ class _AiCopilotRecommendationCard extends StatelessWidget {
                           child: Text(
                             isArabic ? 'تجاهل' : 'Dismiss',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTypography.fontCaption,
                               color: isDark
                                   ? AppColors.textSecondary
                                   : AppColors.lightTextSecondary,
@@ -1335,7 +1335,7 @@ class _FinancialHealthCard extends StatelessWidget {
                 child: Text(
                   isArabic ? 'ممتاز' : 'Optimal',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTypography.fontCaptionSm,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.44,
                     color: AppColors.mint,
@@ -1369,7 +1369,7 @@ class _FinancialHealthCard extends StatelessWidget {
                         Text(
                           '$score',
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: AppTypography.fontHeading,
                             fontWeight: FontWeight.w700,
                             height: 1.0,
                             color: isDark
@@ -1381,7 +1381,7 @@ class _FinancialHealthCard extends StatelessWidget {
                         Text(
                           '/ 100',
                           style: AppTypography.mono(
-                            fontSize: 12,
+                            fontSize: AppTypography.fontCaption,
                             color: isDark
                                 ? AppColors.textSecondary
                                 : AppColors.lightTextSecondary,
@@ -1478,7 +1478,7 @@ class _HealthVitalRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppTypography.fontCaption,
                 color: isDark
                     ? AppColors.textSecondary
                     : AppColors.lightTextSecondary,
@@ -1492,7 +1492,7 @@ class _HealthVitalRow extends StatelessWidget {
               Text(
                 value,
                 style: AppTypography.mono(
-                  fontSize: 12.5,
+                  fontSize: AppTypography.fontBodySm,
                   fontWeight: FontWeight.w600,
                   color: valueColor,
                 ),
@@ -1592,7 +1592,7 @@ class _MonthlyCapCard extends StatelessWidget {
                         ? 'متبقي 11 يوماً في الدورة'
                         : '11 days remaining in cycle',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppTypography.fontCaption,
                       color: isDark
                           ? AppColors.textSecondary
                           : AppColors.lightTextSecondary,
@@ -1612,7 +1612,7 @@ class _MonthlyCapCard extends StatelessWidget {
                       Text(
                         spentFormatted,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: AppTypography.fontTitle,
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? AppColors.textPrimary
@@ -1623,7 +1623,7 @@ class _MonthlyCapCard extends StatelessWidget {
                       Text(
                         ' / $limitFormatted',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTypography.fontCaption,
                           color: isDark
                               ? AppColors.textSecondary
                               : AppColors.lightTextSecondary,
@@ -1701,7 +1701,7 @@ class _MonthlyCapCard extends StatelessWidget {
               Text(
                 isArabic ? '71% مستخدم' : '71% Utilized',
                 style: AppTypography.mono(
-                  fontSize: 11,
+                  fontSize: AppTypography.fontCaptionSm,
                   color: isDark
                       ? AppColors.textSecondary
                       : AppColors.lightTextSecondary,
@@ -1711,7 +1711,7 @@ class _MonthlyCapCard extends StatelessWidget {
                 isArabic
                     ? 'فائض آمن $bufferFormatted'
                     : '$bufferFormatted Buffer Safe',
-                style: AppTypography.mono(fontSize: 11, color: AppColors.mint),
+                style: AppTypography.mono(fontSize: AppTypography.fontCaptionSm, color: AppColors.mint),
               ),
             ],
           ),
@@ -1794,7 +1794,7 @@ class _ActivityRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppTypography.fontBody,
                             fontWeight: FontWeight.w600,
                             color: isDark
                                 ? AppColors.textPrimary
@@ -1817,7 +1817,7 @@ class _ActivityRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: AppTypography.fontMicro,
                               color: isDark
                                   ? AppColors.textSecondary
                                   : AppColors.lightTextSecondary,
@@ -1832,7 +1832,7 @@ class _ActivityRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTypography.fontCaption,
                         color: isDark
                             ? AppColors.textSecondary
                             : AppColors.lightTextSecondary,
@@ -1852,7 +1852,7 @@ class _ActivityRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.mono(
-                        fontSize: 15,
+                        fontSize: AppTypography.fontBodyLg,
                         fontWeight: FontWeight.w700,
                         color: isIncome
                             ? AppColors.mint
@@ -1869,7 +1869,7 @@ class _ActivityRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.mono(
-                        fontSize: 11,
+                        fontSize: AppTypography.fontCaptionSm,
                         color: isIncome
                             ? AppColors.mint.withValues(alpha: 0.75)
                             : (isDark

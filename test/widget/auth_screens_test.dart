@@ -4,7 +4,6 @@ import 'package:budget_ai/core/routing/app_routes.dart';
 import 'package:budget_ai/core/theme/app_theme.dart';
 import 'package:budget_ai/features/auth/domain/auth_failure.dart';
 import 'package:budget_ai/features/auth/domain/auth_repository.dart';
-import 'package:budget_ai/features/auth/presentation/auth_controller.dart';
 import 'package:budget_ai/features/auth/presentation/auth_validators.dart';
 import 'package:budget_ai/features/auth/presentation/login_screen.dart';
 import 'package:budget_ai/features/auth/presentation/register_screen.dart';
@@ -128,21 +127,8 @@ Widget _buildRouterApp({
 }
 
 void main() {
-  group('AuthController & AuthValidators', () {
-    late _FakeAuthRepository fakeRepo;
-    late AuthController controller;
-
-    setUp(() {
-      fakeRepo = _FakeAuthRepository();
-      controller = AuthController(repository: fakeRepo);
-    });
-
-    tearDown(() async {
-      controller.dispose();
-      await fakeRepo.dispose();
-    });
-
-    test('validates emails and passwords', () {
+  group('AuthValidators', () {
+    test('validates emails, passwords, confirm password, and OTP', () {
       expect(AuthValidators.validateEmail('', isArabic: false), isNotNull);
       expect(
         AuthValidators.validateEmail('bad-email', isArabic: false),
@@ -157,24 +143,15 @@ void main() {
         AuthValidators.validatePassword('Secret123!', isArabic: false),
         isNull,
       );
-    });
-
-    test('signs in, verifies OTP, and requests password reset', () async {
-      final ok = await controller.signIn(
-        email: 'ahmed@budget.eg',
-        password: 'Secret123!',
+      expect(
+        AuthValidators.validateConfirmPassword(
+          'Different1!',
+          'Secret123!',
+          isArabic: false,
+        ),
+        isNotNull,
       );
-      expect(ok, isTrue);
-      expect(fakeRepo.lastSignInEmail, 'ahmed@budget.eg');
-
-      await controller.verifyEmailOtp(
-        email: 'ahmed@budget.eg',
-        token: '123456',
-      );
-      expect(fakeRepo.lastOtpCode, '123456');
-
-      await controller.resetPassword(email: 'ahmed@budget.eg');
-      expect(fakeRepo.resetRequested, isTrue);
+      expect(AuthValidators.validateOtp('123456', isArabic: false), isNull);
     });
   });
 

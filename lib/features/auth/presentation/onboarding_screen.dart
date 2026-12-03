@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 
 /// BudgetAI Onboarding matching Figma node `4003:2` with RTL/Arabic & EGP support.
@@ -106,7 +107,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Text(
                   isArabic ? 'تخطي' : 'Skip',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTypography.fontCaption,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primaryLight,
                   ),
@@ -201,7 +202,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 child: Text.rich(
                                   TextSpan(
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppTypography.fontCaption,
                                       color: isDark
                                           ? AppColors.textSecondary
                                           : AppColors.lightTextSecondary,
@@ -269,7 +270,7 @@ class _OnboardingSlideView extends StatelessWidget {
                   Text(
                     slide.periodLabel,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: AppTypography.fontCaptionSm,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -279,7 +280,7 @@ class _OnboardingSlideView extends StatelessWidget {
               Text(
                 slide.metricLabel,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: AppTypography.fontCaptionSm,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.0,
                   color: AppColors.textMuted,
@@ -294,7 +295,7 @@ class _OnboardingSlideView extends StatelessWidget {
                   Text(
                     slide.metricValue,
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: AppTypography.fontDisplaySm,
                       fontWeight: FontWeight.w700,
                       color: isDark
                           ? AppColors.textPrimary
@@ -315,7 +316,7 @@ class _OnboardingSlideView extends StatelessWidget {
                     child: Text(
                       slide.deltaLabel,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTypography.fontCaption,
                         fontWeight: FontWeight.w600,
                         color: AppColors.mint,
                       ),
@@ -389,7 +390,7 @@ class _OnboardingSlideView extends StatelessWidget {
                       child: Text(
                         slide.aiTip,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTypography.fontCaption,
                           height: 1.45,
                           color: isDark
                               ? AppColors.textSecondary
@@ -407,7 +408,7 @@ class _OnboardingSlideView extends StatelessWidget {
         Text(
           slide.title,
           style: TextStyle(
-            fontSize: 26,
+            fontSize: AppTypography.fontDisplaySm,
             fontWeight: FontWeight.w600,
             height: 1.24,
             letterSpacing: -0.5,
@@ -418,7 +419,7 @@ class _OnboardingSlideView extends StatelessWidget {
         Text(
           slide.subtitle,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppTypography.fontBody,
             height: 1.45,
             color: isDark
                 ? AppColors.textSecondary
@@ -510,7 +511,7 @@ class _FeatureBadge extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppTypography.fontCaption,
             fontWeight: FontWeight.w500,
             color: isDark
                 ? AppColors.textSecondary

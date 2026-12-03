@@ -77,7 +77,10 @@ void main() {
       expect(find.text('أحمد محمد'), findsOneWidget);
 
       // Toggle Light Mode
-      await tester.tap(find.byType(Switch));
+      final themeSwitch = find.byType(Switch);
+      await tester.ensureVisible(themeSwitch);
+      await tester.pumpAndSettle();
+      await tester.tap(themeSwitch);
       await tester.pumpAndSettle();
       expect(find.text('الوضع الفاتح'), findsOneWidget);
 

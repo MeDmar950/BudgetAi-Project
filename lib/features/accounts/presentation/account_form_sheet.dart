@@ -4,6 +4,7 @@ import '../../../core/localization/egyptian_number_formatter.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_accounts_repository.dart';
 import '../domain/account.dart';
@@ -253,7 +254,7 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
               Text(
                 l10n.accountType,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppTypography.fontCaption,
                   fontWeight: FontWeight.w500,
                   color: isDark
                       ? AppColors.textSecondary
@@ -287,7 +288,7 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
                           : (isDark ? AppColors.border : AppColors.lightBorder),
                     ),
                     labelStyle: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppTypography.fontCaption,
                       fontWeight: FontWeight.w600,
                       color: selected
                           ? AppColors.primaryLight
@@ -370,7 +371,7 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
                             ? 'تضمين في إجمالي الرصيد'
                             : 'Include in total balance',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppTypography.fontBody,
                           fontWeight: FontWeight.w500,
                           color: isDark
                               ? AppColors.textPrimary

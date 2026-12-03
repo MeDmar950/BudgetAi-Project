@@ -181,7 +181,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                       Text(
                                         l10n.analytics,
                                         style: TextStyle(
-                                          fontSize: 28,
+                                          fontSize: AppTypography.fontDisplaySm,
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: -0.5,
                                           color: isDark
@@ -195,7 +195,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                             ? 'توقعات الإنفاق والمستشار المالي الذكي'
                                             : 'Predictive spend trajectory & AI advisor',
                                         style: TextStyle(
-                                          fontSize: 12.5,
+                                          fontSize: AppTypography.fontBodySm,
                                           color: isDark
                                               ? AppColors.textSecondary
                                               : AppColors.lightTextSecondary,
@@ -245,7 +245,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                 ? 'صافي: ${cashFlow.netSavings.format(localeCode)}'
                                                 : 'Net: ${cashFlow.netSavings.format(localeCode)}',
                                             style: AppTypography.mono(
-                                              fontSize: 12.5,
+                                              fontSize: AppTypography.fontBodySm,
                                               fontWeight: FontWeight.w700,
                                               color:
                                                   cashFlow.netSavings.isNegative
@@ -279,7 +279,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                               Text(
                                                 isArabic ? 'الدخل' : 'INCOME',
                                                 style: const TextStyle(
-                                                  fontSize: 10.5,
+                                                  fontSize: AppTypography.fontCaptionSm,
                                                   color: AppColors.textMuted,
                                                 ),
                                               ),
@@ -288,7 +288,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                 child: Text(
                                                   '+${cashFlow.totalIncome.format(localeCode)}',
                                                   style: AppTypography.mono(
-                                                    fontSize: 15,
+                                                    fontSize: AppTypography.fontBodyLg,
                                                     fontWeight: FontWeight.w700,
                                                     color: AppColors.mint,
                                                   ),
@@ -322,7 +322,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                     ? 'المصروفات'
                                                     : 'EXPENSES',
                                                 style: const TextStyle(
-                                                  fontSize: 10.5,
+                                                  fontSize: AppTypography.fontCaptionSm,
                                                   color: AppColors.textMuted,
                                                 ),
                                               ),
@@ -331,7 +331,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                 child: Text(
                                                   '-${cashFlow.totalExpense.format(localeCode)}',
                                                   style: AppTypography.mono(
-                                                    fontSize: 15,
+                                                    fontSize: AppTypography.fontBodyLg,
                                                     fontWeight: FontWeight.w700,
                                                     color:
                                                         AppColors.expenseSoft,
@@ -387,7 +387,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                       timeframes[i],
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTypography.fontCaption,
                                         fontWeight: active
                                             ? FontWeight.w600
                                             : FontWeight.w500,
@@ -428,7 +428,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                               ? 'الإنفاق المتوقع بنهاية الفترة'
                                               : 'PROJECTED PERIOD SPEND',
                                           style: const TextStyle(
-                                            fontSize: 10.5,
+                                            fontSize: AppTypography.fontCaptionSm,
                                             fontWeight: FontWeight.w600,
                                             letterSpacing: 0.7,
                                             color: AppColors.textMuted,
@@ -446,7 +446,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                     _timeframeIndex],
                                               ).format(localeCode),
                                               style: AppTypography.mono(
-                                                fontSize: 24,
+                                                fontSize: AppTypography.fontHeadingLg,
                                                 fontWeight: FontWeight.w700,
                                                 color: isDark
                                                     ? AppColors.textPrimary
@@ -457,7 +457,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                             Text(
                                               _deltaByFrame[_timeframeIndex],
                                               style: AppTypography.mono(
-                                                fontSize: 12.5,
+                                                fontSize: AppTypography.fontBodySm,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.mint,
                                               ),
@@ -479,7 +479,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     child: Text(
                                       '92% AI',
                                       style: AppTypography.mono(
-                                        fontSize: 11,
+                                        fontSize: AppTypography.fontCaptionSm,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.primaryLight,
                                       ),
@@ -520,7 +520,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                             ? 'نطاق الثقة ±145 ج.م · ضمن السقف الشهري الآمن'
                                             : 'Confidence band ±EGP 145 · Safely under monthly cap',
                                         style: const TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: AppTypography.fontCaption,
                                           color: AppColors.textSecondary,
                                         ),
                                       ),
@@ -619,7 +619,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                               ? 'توزيع المصروفات والادخار لهذا الشهر'
                                               : 'Verified distribution excluding internal transfers',
                                           style: const TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: AppTypography.fontCaption,
                                             color: AppColors.textMuted,
                                           ),
                                         ),
@@ -632,7 +632,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     child: Text(
                                       isArabic ? 'الميزانيات' : 'Budgets',
                                       style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTypography.fontCaption,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.primaryLight,
                                       ),
@@ -737,7 +737,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontSize: 15,
+                                                    fontSize: AppTypography.fontBodyLg,
                                                     fontWeight: FontWeight.w700,
                                                     color: isDark
                                                         ? AppColors.textPrimary
@@ -766,7 +766,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                       ? 'إرشادي'
                                                       : 'Assistive',
                                                   style: const TextStyle(
-                                                    fontSize: 10,
+                                                    fontSize: AppTypography.fontMicro,
                                                     fontWeight: FontWeight.w600,
                                                     color: AppColors.mint,
                                                   ),
@@ -780,7 +780,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: 11,
+                                              fontSize: AppTypography.fontCaptionSm,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -808,7 +808,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                         ? 'توصية التدفق النقدي: نقل 450 ج.م من فائض الطعام غير المستخدم إلى خزنة الادخار يرفع معدل ادخارك إلى 47% هذا الشهر.'
                                         : 'Cash Flow Recommendation: Moving EGP 450 from your unused dining buffer to Savings Vault lifts your monthly savings rate to 47%.',
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppTypography.fontBodySm,
                                       height: 1.45,
                                       color: isDark
                                           ? AppColors.textPrimary
@@ -825,7 +825,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                             ? 'مراجعة التوصية'
                                             : 'Review Suggestion',
                                         height: 40,
-                                        fontSize: 13,
+                                        fontSize: AppTypography.fontBodySm,
                                         foregroundColor:
                                             AppColors.onPrimaryLight,
                                         onPressed: () => context.push(
@@ -886,7 +886,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                               ? 'تنبيه انحراف أسبوعي'
                                               : 'Weekly Anomaly Alert',
                                           style: TextStyle(
-                                            fontSize: 14,
+                                            fontSize: AppTypography.fontBody,
                                             fontWeight: FontWeight.w600,
                                             color: isDark
                                                 ? AppColors.textPrimary
@@ -907,7 +907,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                           child: Text(
                                             '+24%',
                                             style: AppTypography.mono(
-                                              fontSize: 11,
+                                              fontSize: AppTypography.fontCaptionSm,
                                               fontWeight: FontWeight.w700,
                                               color: AppColors.warning,
                                             ),
@@ -921,7 +921,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                           ? 'مصاريف الكافيهات والمطاعم ارتفعت بنسبة 24% مقارنة بمتوسط آخر 4 أسابيع.'
                                           : 'Dining & coffee spend rose 24% above your 4-week rolling baseline.',
                                       style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: AppTypography.fontCaption,
                                         height: 1.4,
                                         color: AppColors.textSecondary,
                                       ),
@@ -958,7 +958,7 @@ class _AxisLabel extends StatelessWidget {
     return Text(
       text,
       style: TextStyle(
-        fontSize: 10.5,
+        fontSize: AppTypography.fontCaptionSm,
         fontWeight: highlight ? FontWeight.w600 : FontWeight.w400,
         color: highlight ? AppColors.primaryLight : AppColors.textMuted,
       ),
@@ -988,7 +988,7 @@ class _ChartLegendItem extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppTypography.fontCaptionSm, color: AppColors.textMuted),
         ),
       ],
     );
@@ -1029,7 +1029,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
               Text(
                 isArabic ? cat.nameAr : cat.nameEn,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppTypography.fontBody,
                   fontWeight: FontWeight.w600,
                   color: isDark
                       ? AppColors.textPrimary
@@ -1060,7 +1060,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
             Text(
               Money.fromMinorUnits(cat.minorUnits).format(localeCode),
               style: AppTypography.mono(
-                fontSize: 13.5,
+                fontSize: AppTypography.fontBody,
                 fontWeight: FontWeight.w700,
                 color: isDark
                     ? AppColors.textPrimary
@@ -1071,7 +1071,7 @@ class _CategoryBreakdownRow extends StatelessWidget {
             Text(
               '${(cat.share * 100).round()}%',
               style: AppTypography.mono(
-                fontSize: 11,
+                fontSize: AppTypography.fontCaptionSm,
                 color: AppColors.textMuted,
               ),
             ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_auth_repository.dart';
 import '../domain/auth_repository.dart';
@@ -107,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Text(
                             isArabic ? 'مرحباً بعودتك!' : 'Welcome Back!',
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: AppTypography.fontDisplaySm,
                               fontWeight: FontWeight.w600,
                               letterSpacing: -0.56,
                               height: 1.21,
@@ -122,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ? 'أدِر أموالك بذكاء أكبر مع BudgetAI.'
                                 : 'Manage your finances smarter with BudgetAI.',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTypography.fontCaption,
                               letterSpacing: 0.12,
                               color: isDark
                                   ? AppColors.textSecondary
@@ -232,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 ? 'تذكرني'
                                                 : 'Remember Me',
                                             style: TextStyle(
-                                              fontSize: 12,
+                                              fontSize: AppTypography.fontCaption,
                                               color: isDark
                                                   ? AppColors.textSecondary
                                                   : AppColors.lightTextSecondary,
@@ -248,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       child: Text(
                                         l10n.forgotPassword,
                                         style: const TextStyle(
-                                          fontSize: 12,
+                                          fontSize: AppTypography.fontCaption,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.primaryLight,
                                         ),
@@ -281,7 +282,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             ? 'أو المتابعة باستخدام'
                                             : 'or continue with',
                                         style: const TextStyle(
-                                          fontSize: 11,
+                                          fontSize: AppTypography.fontCaptionSm,
                                           color: AppColors.textMuted,
                                         ),
                                       ),
@@ -324,9 +325,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                           const Text(
                                             'G',
                                             style: TextStyle(
-                                              fontSize: 20,
+                                              fontSize: AppTypography.fontHeadingSm,
                                               fontWeight: FontWeight.w700,
-                                              color: Color(0xFF4285F4),
+                                              color: AppColors.googleBlue,
                                             ),
                                           ),
                                           const SizedBox(width: 8),
@@ -335,7 +336,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 ? 'المتابعة بحساب Google'
                                                 : 'Sign in with Google',
                                             style: TextStyle(
-                                              fontSize: 14,
+                                              fontSize: AppTypography.fontBody,
                                               fontWeight: FontWeight.w600,
                                               color: isDark
                                                   ? AppColors.textPrimary
@@ -357,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Text.rich(
                                 TextSpan(
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTypography.fontCaption,
                                     color: isDark
                                         ? AppColors.textSecondary
                                         : AppColors.lightTextSecondary,
