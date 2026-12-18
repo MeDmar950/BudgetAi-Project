@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/localization/egyptian_number_formatter.dart';
 import '../../../core/localization/l10n_extension.dart';
@@ -7,15 +8,16 @@ import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
-import '../data/mock_accounts_repository.dart';
 import '../domain/account.dart';
 import 'account_type_ui.dart';
+import 'accounts_controller.dart';
 
 /// BudgetAI Create/Edit Account screen matching Figma node `4024:2`.
 class CreateAccountScreen extends StatefulWidget {
-  const CreateAccountScreen({super.key, this.existing});
+  const CreateAccountScreen({super.key, this.existing, this.controller});
 
   final Account? existing;
+  final AccountsController? controller;
 
   @override
   State<CreateAccountScreen> createState() => _CreateAccountScreenState();
@@ -27,6 +29,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   final _balanceController = TextEditingController(text: '8420.00');
   AccountType _selectedType = AccountType.bank;
   bool _includeInTotal = true;
+  bool _isSaving = false;
+  String? _saveError;
+
+  AccountsController get _controller =>
+      widget.controller ?? context.read<AccountsController>();
 
   static const _types = <AccountType>[
     AccountType.bank,
@@ -68,33 +75,45 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     }
   }
 
-  void _saveAccount() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _saveAccount() async {
+    if (_isSaving || !_formKey.currentState!.validate()) return;
     final name = _nameController.text.trim();
     final balance =
         _tryParseMoney(_balanceController.text) ?? const Money.zero();
-    final repo = MockAccountsRepository.instance;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
-    final Account saved;
-    if (_isEdit) {
-      saved = repo.updateAccount(
-        widget.existing!.copyWith(
-          name: name,
-          nameAr: name,
-          type: _selectedType,
-          initialBalance: balance,
-          includeInTotal: _includeInTotal,
-        ),
-      );
-    } else {
-      saved = repo.addAccount(
-        name: name,
-        nameAr: name,
-        type: _selectedType,
-        initialBalance: balance,
-        includeInTotal: _includeInTotal,
-      );
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+
+    final saved = _isEdit
+        ? await _controller.updateAccount(
+            widget.existing!.copyWith(
+              name: name,
+              nameAr: name,
+              type: _selectedType,
+              initialBalance: balance,
+              includeInTotal: _includeInTotal,
+            ),
+          )
+        : await _controller.addAccount(
+            name: name,
+            nameAr: name,
+            type: _selectedType,
+            initialBalance: balance,
+            includeInTotal: _includeInTotal,
+          );
+
+    if (!mounted) return;
+    if (saved == null) {
+      setState(() {
+        _isSaving = false;
+        _saveError = isArabic
+            ? 'تعذر حفظ الحساب. حاول مرة أخرى.'
+            : 'Could not save the account. Please try again.';
+      });
+      return;
     }
 
     ScaffoldMessenger.of(context)
@@ -113,6 +132,72 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     context.pop(saved);
   }
 
+  Future<void> _toggleArchive() async {
+    final existing = widget.existing;
+    if (existing == null || _isSaving) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    final updated = existing.isArchived
+        ? await _controller.unarchiveAccount(existing.id)
+        : await _controller.archiveAccount(existing.id);
+    if (!mounted) return;
+    if (updated == null) {
+      setState(() {
+        _isSaving = false;
+        _saveError = isArabic
+            ? 'تعذر تحديث حالة الأرشفة. حاول مرة أخرى.'
+            : 'Could not update archive status. Please try again.';
+      });
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          updated.isArchived
+              ? (isArabic
+                    ? 'تمت أرشفة الحساب بنجاح'
+                    : 'Account archived successfully')
+              : (isArabic
+                    ? 'تم إلغاء أرشفة الحساب بنجاح'
+                    : 'Account unarchived successfully'),
+        ),
+      ),
+    );
+    context.pop(updated);
+  }
+
+  Future<void> _deleteAccount() async {
+    final existing = widget.existing;
+    if (existing == null || _isSaving) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    final deleted = await _controller.deleteAccount(existing.id);
+    if (!mounted) return;
+    if (!deleted) {
+      setState(() {
+        _isSaving = false;
+        _saveError = isArabic
+            ? 'تعذر حذف الحساب. حاول مرة أخرى.'
+            : 'Could not delete the account. Please try again.';
+      });
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic ? 'تم حذف الحساب بنجاح' : 'Account deleted successfully',
+        ),
+      ),
+    );
+    context.pop(existing);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -128,7 +213,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
           children: [
             FigmaSubHeader(
               title: _isEdit ? l10n.editAccount : l10n.addAccount,
-              onBack: () => context.pop(),
+              onBack: _isSaving ? () {} : () => context.pop(),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -246,8 +331,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                         ],
                                       )
                                     : null,
-                                onTap: () =>
-                                    setState(() => _selectedType = type),
+                                onTap: _isSaving
+                                    ? null
+                                    : () =>
+                                          setState(() => _selectedType = type),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -389,8 +476,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                   value: _includeInTotal,
                                   activeThumbColor: AppColors.primaryDark,
                                   activeTrackColor: AppColors.primary,
-                                  onChanged: (val) =>
-                                      setState(() => _includeInTotal = val),
+                                  onChanged: _isSaving
+                                      ? null
+                                      : (val) => setState(
+                                          () => _includeInTotal = val,
+                                        ),
                                 ),
                               ],
                             ),
@@ -440,6 +530,17 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               ],
                             ),
                           ),
+                          if (_saveError != null) ...[
+                            const SizedBox(height: 14),
+                            Text(
+                              _saveError!,
+                              key: const Key('create_account_error'),
+                              style: const TextStyle(
+                                color: AppColors.error,
+                                fontSize: AppTypography.fontCaption,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 20),
 
                           GradientPrimaryButton(
@@ -449,13 +550,48 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               size: 18,
                               color: AppColors.onPrimary,
                             ),
-                            onPressed: _saveAccount,
+                            isLoading: _isSaving,
+                            onPressed: _isSaving ? null : _saveAccount,
                           ),
+                          if (_isEdit) ...[
+                            const SizedBox(height: 10),
+                            TextButton.icon(
+                              key: const Key('create_account_archive_btn'),
+                              onPressed: _isSaving ? null : _toggleArchive,
+                              icon: Icon(
+                                widget.existing!.isArchived
+                                    ? Icons.unarchive_outlined
+                                    : Icons.archive_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                widget.existing!.isArchived
+                                    ? (isArabic
+                                          ? 'إلغاء الأرشفة'
+                                          : 'Unarchive Account')
+                                    : (isArabic
+                                          ? 'أرشفة الحساب'
+                                          : 'Archive Account'),
+                              ),
+                            ),
+                            TextButton.icon(
+                              key: const Key('create_account_delete_btn'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.error,
+                              ),
+                              onPressed: _isSaving ? null : _deleteAccount,
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                              ),
+                              label: Text(l10n.deleteAccount),
+                            ),
+                          ],
                           const SizedBox(height: 12),
 
                           GlassCard(
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            onTap: () => context.pop(),
+                            onTap: _isSaving ? null : () => context.pop(),
                             child: Center(
                               child: Text(
                                 isArabic ? 'تخطي الآن' : 'Skip for now',

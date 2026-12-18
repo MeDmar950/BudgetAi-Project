@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/localization/egyptian_number_formatter.dart';
 import '../../../core/localization/l10n_extension.dart';
@@ -6,12 +7,13 @@ import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
-import '../data/mock_accounts_repository.dart';
+
 import '../domain/account.dart';
 import 'account_type_ui.dart';
+import 'accounts_controller.dart';
 
 /// Action performed by [AccountFormSheet].
-enum AccountFormAction { added, updated, deleted }
+enum AccountFormAction { added, updated, deleted, archived, unarchived }
 
 /// Result returned when [AccountFormSheet] completes.
 final class AccountFormResult {
@@ -22,16 +24,16 @@ final class AccountFormResult {
 }
 
 /// Opens a modal bottom sheet to add or edit an [Account] and shows a [SnackBar]
-/// confirmation after updating [MockAccountsRepository].
+/// confirmation after saving through [AccountsController].
 Future<AccountFormResult?> showAccountFormSheet(
   BuildContext context, {
   Account? existing,
-  MockAccountsRepository? repository,
+  AccountsController? controller,
 }) async {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
   final messenger = ScaffoldMessenger.of(context);
-  final repo = repository ?? MockAccountsRepository.instance;
+  final accountsController = controller ?? context.read<AccountsController>();
 
   final result = await showModalBottomSheet<AccountFormResult>(
     context: context,
@@ -41,7 +43,8 @@ Future<AccountFormResult?> showAccountFormSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => AccountFormSheet(existing: existing, repository: repo),
+    builder: (_) =>
+        AccountFormSheet(existing: existing, controller: accountsController),
   );
 
   if (result == null) return null;
@@ -57,6 +60,12 @@ Future<AccountFormResult?> showAccountFormSheet(
           : 'Account "${result.account?.name ?? ''}" updated successfully',
     AccountFormAction.deleted =>
       isArabic ? 'تم حذف الحساب بنجاح' : 'Account deleted successfully',
+    AccountFormAction.archived =>
+      isArabic ? 'تمت أرشفة الحساب بنجاح' : 'Account archived successfully',
+    AccountFormAction.unarchived =>
+      isArabic
+          ? 'تم إلغاء أرشفة الحساب بنجاح'
+          : 'Account unarchived successfully',
   };
 
   messenger
@@ -68,10 +77,10 @@ Future<AccountFormResult?> showAccountFormSheet(
 
 /// Bottom sheet form for adding a new account or editing an [existing] one.
 class AccountFormSheet extends StatefulWidget {
-  const AccountFormSheet({super.key, this.existing, this.repository});
+  const AccountFormSheet({super.key, this.existing, this.controller});
 
   final Account? existing;
-  final MockAccountsRepository? repository;
+  final AccountsController? controller;
 
   @override
   State<AccountFormSheet> createState() => _AccountFormSheetState();
@@ -88,8 +97,11 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
 
   bool get _isEdit => widget.existing != null;
 
-  MockAccountsRepository get _repo =>
-      widget.repository ?? MockAccountsRepository.instance;
+  AccountsController get _controller =>
+      widget.controller ?? context.read<AccountsController>();
+
+  bool _isSaving = false;
+  String? _saveError;
 
   @override
   void initState() {
@@ -157,14 +169,21 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
     return null;
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submit() async {
+    if (_isSaving || !_formKey.currentState!.validate()) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final name = _nameController.text.trim();
     final balance = _tryParseMoney(_balanceController.text)!;
     final subtitle = _subtitleController.text.trim();
 
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+
+    final Account? saved;
     if (_isEdit) {
-      final updated = _repo.updateAccount(
+      saved = await _controller.updateAccount(
         widget.existing!.copyWith(
           name: name,
           nameAr: name,
@@ -175,32 +194,91 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
           includeInTotal: _includeInTotal,
         ),
       );
-      Navigator.of(context).pop(
-        AccountFormResult(action: AccountFormAction.updated, account: updated),
+    } else {
+      saved = await _controller.addAccount(
+        name: name,
+        nameAr: name,
+        type: _selectedType,
+        initialBalance: balance,
+        subtitle: subtitle.isEmpty ? null : subtitle,
+        subtitleAr: subtitle.isEmpty ? null : subtitle,
+        includeInTotal: _includeInTotal,
       );
+    }
+
+    if (!mounted) return;
+    if (saved == null) {
+      setState(() {
+        _isSaving = false;
+        _saveError = isArabic
+            ? 'تعذر حفظ الحساب. حاول مرة أخرى.'
+            : 'Could not save the account. Please try again.';
+      });
       return;
     }
 
-    final created = _repo.addAccount(
-      name: name,
-      nameAr: name,
-      type: _selectedType,
-      initialBalance: balance,
-      subtitle: subtitle.isEmpty ? null : subtitle,
-      subtitleAr: subtitle.isEmpty ? null : subtitle,
-      includeInTotal: _includeInTotal,
+    Navigator.of(context).pop(
+      AccountFormResult(
+        action: _isEdit ? AccountFormAction.updated : AccountFormAction.added,
+        account: saved,
+      ),
     );
-    Navigator.of(
-      context,
-    ).pop(AccountFormResult(action: AccountFormAction.added, account: created));
   }
 
-  void _delete() {
+  Future<void> _delete() async {
     final existing = widget.existing;
-    if (existing == null) return;
-    _repo.deleteAccount(existing.id);
+    if (existing == null || _isSaving) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    final deleted = await _controller.deleteAccount(existing.id);
+    if (!mounted) return;
+    if (!deleted) {
+      setState(() {
+        _isSaving = false;
+        _saveError = isArabic
+            ? 'تعذر حذف الحساب. حاول مرة أخرى.'
+            : 'Could not delete the account. Please try again.';
+      });
+      return;
+    }
     Navigator.of(context).pop(
       AccountFormResult(action: AccountFormAction.deleted, account: existing),
+    );
+  }
+
+  Future<void> _toggleArchive() async {
+    final existing = widget.existing;
+    if (existing == null || _isSaving) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    final updated = existing.isArchived
+        ? await _controller.unarchiveAccount(existing.id)
+        : await _controller.archiveAccount(existing.id);
+    if (!mounted) return;
+    if (updated == null) {
+      setState(() {
+        _isSaving = false;
+        _saveError = isArabic
+            ? 'تعذر تحديث حالة الأرشفة. حاول مرة أخرى.'
+            : 'Could not update archive status. Please try again.';
+      });
+      return;
+    }
+    Navigator.of(context).pop(
+      AccountFormResult(
+        action: updated.isArchived
+            ? AccountFormAction.archived
+            : AccountFormAction.unarchived,
+        account: updated,
+      ),
     );
   }
 
@@ -240,7 +318,9 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
                   ),
                   IconButton(
                     tooltip: l10n.close,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _isSaving
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     icon: Icon(
                       Icons.close_rounded,
                       color: isDark
@@ -269,7 +349,9 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
                   final selected = type == _selectedType;
                   return ChoiceChip(
                     selected: selected,
-                    onSelected: (_) => setState(() => _selectedType = type),
+                    onSelected: _isSaving
+                        ? null
+                        : (_) => setState(() => _selectedType = type),
                     avatar: Icon(
                       type.icon,
                       size: 16,
@@ -383,12 +465,24 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
                       value: _includeInTotal,
                       activeThumbColor: AppColors.primaryDark,
                       activeTrackColor: AppColors.primary,
-                      onChanged: (value) =>
-                          setState(() => _includeInTotal = value),
+                      onChanged: _isSaving
+                          ? null
+                          : (value) => setState(() => _includeInTotal = value),
                     ),
                   ],
                 ),
               ),
+              if (_saveError != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  _saveError!,
+                  key: const Key('account_form_error'),
+                  style: const TextStyle(
+                    color: AppColors.error,
+                    fontSize: AppTypography.fontCaption,
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               GradientPrimaryButton(
                 key: const Key('account_form_submit_btn'),
@@ -400,14 +494,30 @@ class _AccountFormSheetState extends State<AccountFormSheet> {
                   size: 18,
                   color: AppColors.onPrimary,
                 ),
-                onPressed: _submit,
+                isLoading: _isSaving,
+                onPressed: _isSaving ? null : _submit,
               ),
               if (_isEdit) ...[
                 const SizedBox(height: 10),
                 TextButton.icon(
+                  key: const Key('account_form_archive_btn'),
+                  onPressed: _isSaving ? null : _toggleArchive,
+                  icon: Icon(
+                    widget.existing!.isArchived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    widget.existing!.isArchived
+                        ? (isArabic ? 'إلغاء الأرشفة' : 'Unarchive Account')
+                        : (isArabic ? 'أرشفة الحساب' : 'Archive Account'),
+                  ),
+                ),
+                TextButton.icon(
                   key: const Key('account_form_delete_btn'),
                   style: TextButton.styleFrom(foregroundColor: AppColors.error),
-                  onPressed: _delete,
+                  onPressed: _isSaving ? null : _delete,
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
                   label: Text(l10n.deleteAccount),
                 ),

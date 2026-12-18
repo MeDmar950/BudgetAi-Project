@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/money/money.dart';
@@ -8,20 +9,20 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../transactions/data/mock_transactions_repository.dart';
 import '../../transactions/domain/transaction.dart';
-import '../data/mock_accounts_repository.dart';
 import '../domain/account.dart';
 import 'account_form_sheet.dart';
 import 'account_type_ui.dart';
+import 'accounts_controller.dart';
 
 /// BudgetAI Accounts List screen matching Figma node `4023:281`.
 class AccountsListScreen extends StatefulWidget {
   const AccountsListScreen({
     super.key,
-    this.accountsRepository,
+    this.accountsController,
     this.transactionsRepository,
   });
 
-  final MockAccountsRepository? accountsRepository;
+  final AccountsController? accountsController;
   final MockTransactionsRepository? transactionsRepository;
 
   @override
@@ -31,17 +32,17 @@ class AccountsListScreen extends StatefulWidget {
 class _AccountsListScreenState extends State<AccountsListScreen> {
   bool _showArchived = false;
 
-  MockAccountsRepository get _accountsRepo =>
-      widget.accountsRepository ?? MockAccountsRepository.instance;
-
   MockTransactionsRepository get _transactionsRepo =>
       widget.transactionsRepository ?? MockTransactionsRepository.instance;
 
-  Future<void> _openForm([Account? existing]) async {
+  Future<void> _openForm(
+    AccountsController controller, [
+    Account? existing,
+  ]) async {
     await showAccountFormSheet(
       context,
       existing: existing,
-      repository: _accountsRepo,
+      controller: controller,
     );
   }
 
@@ -51,6 +52,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final localeCode = isArabic ? 'ar' : 'en';
+    final accountsController =
+        widget.accountsController ?? context.watch<AccountsController>();
 
     return Scaffold(
       backgroundColor: isDark
@@ -86,8 +89,29 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
             ),
             Expanded(
               child: ListenableBuilder(
-                listenable: _accountsRepo,
+                listenable: accountsController,
                 builder: (context, _) {
+                  if (accountsController.isLoading &&
+                      !accountsController.isLoaded) {
+                    return LoadingStateWidget(
+                      message: isArabic
+                          ? 'جارٍ تحميل الحسابات...'
+                          : 'Loading accounts...',
+                    );
+                  }
+                  if (accountsController.hasError &&
+                      !accountsController.isLoaded) {
+                    return ErrorStateWidget(
+                      title: isArabic
+                          ? 'تعذر تحميل الحسابات'
+                          : 'Could not load accounts',
+                      message: isArabic
+                          ? 'حدث خطأ أثناء قراءة بيانات الحسابات المحفوظة.'
+                          : 'Something went wrong while reading saved accounts.',
+                      retryLabel: isArabic ? 'إعادة المحاولة' : 'Retry',
+                      onRetry: accountsController.load,
+                    );
+                  }
                   return StreamBuilder<List<Transaction>>(
                     initialData: _transactionsRepo.getCurrentTransactions(
                       ownerId: 'mock-user',
@@ -98,10 +122,10 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                     builder: (context, txSnapshot) {
                       final transactions =
                           txSnapshot.data ?? const <Transaction>[];
-                      final accounts = _accountsRepo.getAccounts();
-                      final archivedAccounts = _accountsRepo
-                          .getArchivedAccounts();
-                      final totalBalance = _accountsRepo.totalBalance(
+                      final accounts = accountsController.accounts;
+                      final archivedAccounts =
+                          accountsController.archivedAccounts;
+                      final totalBalance = accountsController.totalBalance(
                         transactions,
                       );
 
@@ -169,7 +193,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                           Text(
                                             totalBalance.format(localeCode),
                                             style: TextStyle(
-                                              fontSize: AppTypography.fontDisplay,
+                                              fontSize:
+                                                  AppTypography.fontDisplay,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: -0.6,
                                               color: isDark
@@ -195,7 +220,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                   ? '${accounts.length} نشطة'
                                                   : '${accounts.length} active',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -223,7 +249,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                   ? 'الرصيد الحالي عبر الحسابات النشطة (الرصيد الافتتاحي + المعاملات). يختلف عن صافي الدخل الشهري.'
                                                   : 'Current balance across active accounts (opening balance + transactions). Not the same as monthly income minus expenses.',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 height: 1.45,
                                                 color: AppColors.textMuted,
                                               ),
@@ -268,7 +295,7 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                     itemCount: accounts.length,
                                     itemBuilder: (context, index) {
                                       final account = accounts[index];
-                                      final balance = _accountsRepo
+                                      final balance = accountsController
                                           .balanceForAccount(
                                             account,
                                             transactions,
@@ -282,7 +309,10 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                           balance: balance,
                                           isArabic: isArabic,
                                           localeCode: localeCode,
-                                          onTap: () => _openForm(account),
+                                          onTap: () => _openForm(
+                                            accountsController,
+                                            account,
+                                          ),
                                         ),
                                       );
                                     },
@@ -330,7 +360,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         ? 'الحسابات المؤرشفة (${archivedAccounts.length})'
                                                         : 'Archived accounts (${archivedAccounts.length})',
                                                     style: TextStyle(
-                                                      fontSize: AppTypography.fontBody,
+                                                      fontSize: AppTypography
+                                                          .fontBody,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                       color: isDark
@@ -346,7 +377,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         ? 'لا تزال مضمّنة في التقارير التاريخية'
                                                         : 'Still included in historical reports',
                                                     style: const TextStyle(
-                                                      fontSize: AppTypography.fontCaption,
+                                                      fontSize: AppTypography
+                                                          .fontCaption,
                                                       color:
                                                           AppColors.textMuted,
                                                     ),
@@ -376,33 +408,48 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                   const EdgeInsets.symmetric(
                                                     vertical: 6,
                                                   ),
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment
-                                                        .spaceBetween,
-                                                children: [
-                                                  Flexible(
-                                                    child: Text(
-                                                      archived.localizedName(
-                                                        isArabic,
-                                                      ),
-                                                      style: const TextStyle(
-                                                        fontSize: AppTypography.fontBodySm,
-                                                        color: AppColors
-                                                            .textSecondary,
+                                              child: GestureDetector(
+                                                behavior:
+                                                    HitTestBehavior.opaque,
+                                                onTap: () => _openForm(
+                                                  accountsController,
+                                                  archived,
+                                                ),
+                                                child: Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment
+                                                          .spaceBetween,
+                                                  children: [
+                                                    Flexible(
+                                                      child: Text(
+                                                        archived.localizedName(
+                                                          isArabic,
+                                                        ),
+                                                        style: const TextStyle(
+                                                          fontSize:
+                                                              AppTypography
+                                                                  .fontBodySm,
+                                                          color: AppColors
+                                                              .textSecondary,
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                  Text(
-                                                    archived.initialBalance
-                                                        .format(localeCode),
-                                                    style: AppTypography.mono(
-                                                      fontSize: AppTypography.fontBodySm,
-                                                      color:
-                                                          AppColors.textMuted,
+                                                    Text(
+                                                      accountsController
+                                                          .balanceForAccount(
+                                                            archived,
+                                                            transactions,
+                                                          )
+                                                          .format(localeCode),
+                                                      style: AppTypography.mono(
+                                                        fontSize: AppTypography
+                                                            .fontBodySm,
+                                                        color:
+                                                            AppColors.textMuted,
+                                                      ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                         ],
@@ -420,7 +467,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                     size: 20,
                                     color: AppColors.onPrimary,
                                   ),
-                                  onPressed: () => _openForm(),
+                                  onPressed: () =>
+                                      _openForm(accountsController),
                                 ),
                               ],
                             ),

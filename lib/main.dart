@@ -1,10 +1,14 @@
 import 'package:budget_ai/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/routing/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'features/accounts/data/accounts_repository.dart';
+import 'features/accounts/data/accounts_storage.dart';
+import 'features/accounts/presentation/accounts_controller.dart';
 import 'features/auth/data/mock_auth_repository.dart';
 
 void main() {
@@ -13,9 +17,16 @@ void main() {
 }
 
 class BudgetAiApp extends StatefulWidget {
-  const BudgetAiApp({super.key, this.initialLocation = AppRoutes.splash});
+  const BudgetAiApp({
+    super.key,
+    this.initialLocation = AppRoutes.splash,
+    this.accountsController,
+  });
 
   final String initialLocation;
+
+  /// Optional injection seam for tests and previews.
+  final AccountsController? accountsController;
 
   @override
   State<BudgetAiApp> createState() => _BudgetAiAppState();
@@ -25,12 +36,21 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
   Locale _locale = const Locale('ar'); // Default to Egypt-first Arabic (RTL)
   ThemeMode _themeMode = ThemeMode.dark;
   late final MockAuthRepository _authRepository;
+  late final AccountsController _accountsController;
+  late final bool _ownsAccountsController;
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
     _authRepository = MockAuthRepository();
+    _ownsAccountsController = widget.accountsController == null;
+    _accountsController =
+        widget.accountsController ??
+        AccountsController(
+          AccountsRepository(storage: SharedPreferencesAccountsStorage()),
+        );
+    _accountsController.load();
     _router = createAppRouter(
       onToggleLanguage: _toggleLocale,
       getLocale: () => _locale,
@@ -44,6 +64,9 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
   @override
   void dispose() {
     _authRepository.dispose();
+    if (_ownsAccountsController) {
+      _accountsController.dispose();
+    }
     _router.dispose();
     super.dispose();
   }
@@ -66,16 +89,19 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'BudgetAI',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: _themeMode,
-      locale: _locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      routerConfig: _router,
+    return ChangeNotifierProvider<AccountsController>.value(
+      value: _accountsController,
+      child: MaterialApp.router(
+        title: 'BudgetAI',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: _themeMode,
+        locale: _locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        routerConfig: _router,
+      ),
     );
   }
 }
