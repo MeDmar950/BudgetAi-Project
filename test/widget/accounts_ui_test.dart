@@ -1,18 +1,41 @@
 import 'package:budget_ai/core/theme/app_theme.dart';
-import 'package:budget_ai/features/accounts/data/mock_accounts_repository.dart';
+import 'package:budget_ai/features/accounts/data/accounts_repository.dart';
+import 'package:budget_ai/features/accounts/data/accounts_storage.dart';
+import 'package:budget_ai/features/accounts/presentation/accounts_controller.dart';
+import 'package:budget_ai/features/accounts/presentation/accounts_list_screen.dart';
+import 'package:budget_ai/features/accounts/presentation/create_account_screen.dart';
 import 'package:budget_ai/features/accounts/presentation/accounts_screen.dart';
 import 'package:budget_ai/features/transactions/data/mock_transactions_repository.dart';
 import 'package:budget_ai/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
-Widget _wrap(Widget child, {Locale locale = const Locale('ar')}) {
-  return MaterialApp(
+Future<AccountsController> _loadedController() async {
+  final controller = AccountsController(
+    AccountsRepository(storage: InMemoryAccountsStorage()),
+  );
+  await controller.load();
+  return controller;
+}
+
+Widget _wrap(
+  Widget child, {
+  Locale locale = const Locale('ar'),
+  AccountsController? controller,
+}) {
+  final app = MaterialApp(
     locale: locale,
     theme: AppTheme.darkTheme,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: child,
+  );
+  if (controller == null) return app;
+  return ChangeNotifierProvider<AccountsController>.value(
+    value: controller,
+    child: app,
   );
 }
 
@@ -21,15 +44,15 @@ void main() {
     testWidgets(
       'renders total balance, quick actions, ListView.builder accounts, and recent transactions',
       (tester) async {
-        final accountsRepo = MockAccountsRepository.seeded();
-        addTearDown(accountsRepo.dispose);
+        final accountsController = await _loadedController();
+        addTearDown(accountsController.dispose);
 
         await tester.pumpWidget(
           _wrap(
             AccountsScreen(
               onToggleLanguage: () {},
               currentLocale: const Locale('ar'),
-              accountsRepository: accountsRepo,
+              accountsController: accountsController,
               transactionsRepository: MockTransactionsRepository.instance,
             ),
           ),
@@ -70,15 +93,15 @@ void main() {
     testWidgets(
       'validates Add Account form, updates state, and shows SnackBar',
       (tester) async {
-        final accountsRepo = MockAccountsRepository.seeded();
-        addTearDown(accountsRepo.dispose);
+        final accountsController = await _loadedController();
+        addTearDown(accountsController.dispose);
 
         await tester.pumpWidget(
           _wrap(
             AccountsScreen(
               onToggleLanguage: () {},
               currentLocale: const Locale('en'),
-              accountsRepository: accountsRepo,
+              accountsController: accountsController,
               transactionsRepository: MockTransactionsRepository.instance,
             ),
             locale: const Locale('en'),
@@ -126,15 +149,15 @@ void main() {
     testWidgets('edits and deletes an account via BottomSheet with SnackBar', (
       tester,
     ) async {
-      final accountsRepo = MockAccountsRepository.seeded();
-      addTearDown(accountsRepo.dispose);
+      final accountsController = await _loadedController();
+      addTearDown(accountsController.dispose);
 
       await tester.pumpWidget(
         _wrap(
           AccountsScreen(
             onToggleLanguage: () {},
             currentLocale: const Locale('en'),
-            accountsRepository: accountsRepo,
+            accountsController: accountsController,
             transactionsRepository: MockTransactionsRepository.instance,
           ),
           locale: const Locale('en'),
@@ -180,6 +203,65 @@ void main() {
 
       expect(find.text('Account deleted successfully'), findsOneWidget);
       expect(find.text('Home Cash Box'), findsNothing);
+    });
+    testWidgets('accounts list and create screen use saved controller data', (
+      tester,
+    ) async {
+      final accountsController = await _loadedController();
+      addTearDown(accountsController.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/accounts',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => const Scaffold(body: Text('Home')),
+          ),
+          GoRoute(
+            path: '/accounts',
+            builder: (context, state) => const AccountsListScreen(),
+          ),
+          GoRoute(
+            path: '/create-account',
+            builder: (context, state) => const CreateAccountScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AccountsController>.value(
+          value: accountsController,
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('accounts_list_view')), findsOneWidget);
+      expect(find.text('CIB Bank'), findsOneWidget);
+      expect(find.text('4 active'), findsOneWidget);
+
+      router.push('/create-account');
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, 'Banque Misr');
+      await tester.enterText(fields.at(1), '1250.25');
+      await tester.ensureVisible(find.text('Save Account'));
+      await tester.tap(find.text('Save Account'));
+      await tester.pumpAndSettle();
+
+      expect(
+        accountsController.accounts.any(
+          (account) => account.name == 'Banque Misr',
+        ),
+        isTrue,
+      );
     });
   });
 }

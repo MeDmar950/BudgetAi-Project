@@ -2,8 +2,13 @@ import 'package:budget_ai/core/routing/app_routes.dart';
 import 'package:budget_ai/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   group('Phase 2 Core Flows: Splash, Onboarding, Mock Auth & Settings', () {
     testWidgets('Splash navigates to Onboarding and Skip goes to Login', (
       tester,
