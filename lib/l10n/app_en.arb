@@ -488,5 +488,115 @@
   "justNow": "Just now",
   "@justNow": {
     "description": "Relative time just now"
+  },
+
+  "ocrScannerTitle": "Receipt Scanner",
+  "@ocrScannerTitle": {
+    "description": "OCR scanner screen title"
+  },
+  "ocrScanReceipt": "Scan Receipt",
+  "@ocrScanReceipt": {
+    "description": "Button to start receipt scan"
+  },
+  "ocrScanning": "Scanning...",
+  "@ocrScanning": {
+    "description": "Scanning in progress label"
+  },
+  "ocrPlaceReceipt": "Place the receipt inside the frame",
+  "@ocrPlaceReceipt": {
+    "description": "Instruction to place receipt for scanning"
+  },
+  "ocrRawText": "Scanned Text",
+  "@ocrRawText": {
+    "description": "Section header for raw OCR text"
+  },
+  "ocrExtractedText": "Extracted Receipt Data",
+  "@ocrExtractedText": {
+    "description": "Label for extracted OCR text"
+  },
+  "ocrMerchant": "Merchant",
+  "@ocrMerchant": {
+    "description": "Merchant name label"
+  },
+  "ocrDraftReview": "Review Draft",
+  "@ocrDraftReview": {
+    "description": "Draft review screen title"
+  },
+  "ocrConfirmDraft": "Confirm & Save",
+  "@ocrConfirmDraft": {
+    "description": "Confirm draft button"
+  },
+  "ocrDiscardDraft": "Discard Draft",
+  "@ocrDiscardDraft": {
+    "description": "Discard draft button"
+  },
+  "ocrDraftConfirmed": "Receipt confirmed and saved",
+  "@ocrDraftConfirmed": {
+    "description": "Snackbar message on successful confirmation"
+  },
+  "ocrDraftDiscarded": "Draft discarded",
+  "@ocrDraftDiscarded": {
+    "description": "Snackbar message when draft is discarded"
+  },
+
+  "recurringBills": "Recurring Bills",
+  "@recurringBills": {
+    "description": "Recurring bills screen title"
+  },
+  "recurringAddBill": "Add Bill",
+  "@recurringAddBill": {
+    "description": "Add recurring bill button"
+  },
+  "recurringBillName": "Bill Name",
+  "@recurringBillName": {
+    "description": "Bill name field label"
+  },
+  "recurringBillNameHint": "e.g., Rent, Netflix",
+  "@recurringBillNameHint": {
+    "description": "Bill name field placeholder"
+  },
+  "recurringFrequency": "Frequency",
+  "@recurringFrequency": {
+    "description": "Bill frequency label"
+  },
+  "recurringMonthly": "Monthly",
+  "@recurringMonthly": {
+    "description": "Monthly frequency"
+  },
+  "recurringQuarterly": "Quarterly",
+  "@recurringQuarterly": {
+    "description": "Quarterly frequency"
+  },
+  "recurringYearly": "Yearly",
+  "@recurringYearly": {
+    "description": "Yearly frequency"
+  },
+  "recurringDayOfMonth": "Due Day",
+  "@recurringDayOfMonth": {
+    "description": "Day of month selector label"
+  },
+  "recurringDueDay": "Day",
+  "@recurringDueDay": {
+    "description": "Due day label"
+  },
+  "recurringMonthlyTotal": "Monthly Total",
+  "@recurringMonthlyTotal": {
+    "description": "Monthly total label in summary"
+  },
+  "recurringActive": "Active",
+  "@recurringActive": {
+    "description": "Active bills count"
+  },
+  "recurringPaused": "Paused",
+  "@recurringPaused": {
+    "description": "Paused bills count"
+  },
+  "recurringNoBills": "No recurring bills yet",
+  "@recurringNoBills": {
+    "description": "Empty state for recurring bills"
+  },
+  "recurringBillAdded": "Bill added",
+  "@recurringBillAdded": {
+    "description": "Snackbar when bill is added"
   }
 }

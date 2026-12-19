@@ -3,7 +3,7 @@ import 'package:budget_ai/features/ocr/domain/receipt_draft.dart';
 
 /// Mock OCR scan results simulating a real receipt scanner.
 ///
-/// These are used to demonstrate the OCR -> Draft -> Confirm flow
+/// These are used to demonstrate the OCR → Draft → Confirm flow
 /// without requiring a real camera or ML model.
 abstract final class MockOcrData {
   static final List<ReceiptDraft> mockReceipts = [
@@ -28,7 +28,7 @@ abstract final class MockOcrData {
       ownerId: 'demo-user',
       rawOcrText:
           'أوبر مصر\n'
-          'رحلة: المعادي -> وسط البلد\n'
+          'رحلة: المعادي → وسط البلد\n'
           'التاريخ: 2026/11/27\n'
           'المبلغ: 48.00 ج.م',
       extractedAmount: Money.parse('48.00'),

@@ -4,7 +4,7 @@ import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// AppTheme builds the Material 3 Dark (Figma Obsidian Glassmorphism) & Light themes.
+/// AppTheme builds Material 3 Dark and Light themes matching the BudgetAI Figma design system.
 abstract final class AppTheme {
   static ThemeData get darkTheme {
     final colorScheme = const ColorScheme.dark().copyWith(
@@ -12,10 +12,10 @@ abstract final class AppTheme {
       onPrimary: AppColors.onPrimary,
       primaryContainer: AppColors.primaryContainer,
       secondary: AppColors.mint,
-      onSecondary: AppColors.background,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       error: AppColors.error,
+      outline: AppColors.border,
     );
 
     return ThemeData(
@@ -29,28 +29,27 @@ abstract final class AppTheme {
         color: AppColors.surfaceCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          side: const BorderSide(color: AppColors.glassBorder, width: 1),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          side: const BorderSide(color: AppColors.border, width: 1),
         ),
         margin: EdgeInsets.zero,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xCC0F131C),
+        backgroundColor: AppColors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: 'Cairo',
           color: AppColors.textPrimary,
-          fontSize: 18,
+          fontSize: 20,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.45,
         ),
         iconTheme: IconThemeData(color: AppColors.textPrimary),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.primaryLight,
+        selectedItemColor: AppColors.primary,
         unselectedItemColor: AppColors.textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
@@ -66,12 +65,20 @@ abstract final class AppTheme {
           fontFamily: 'Cairo',
           color: AppColors.textPrimary,
           fontSize: 13,
+          fontWeight: FontWeight.w500,
         ),
+        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           side: const BorderSide(color: AppColors.border),
         ),
-        behavior: SnackBarBehavior.floating,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          side: const BorderSide(color: AppColors.border),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -83,7 +90,7 @@ abstract final class AppTheme {
           ),
           textStyle: const TextStyle(
             fontFamily: 'Cairo',
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
           padding: const EdgeInsets.symmetric(
@@ -99,11 +106,12 @@ abstract final class AppTheme {
     final colorScheme = const ColorScheme.light().copyWith(
       primary: AppColors.primaryDark,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFFE6E7FF),
+      primaryContainer: const Color(0xFFE5E6FF),
       secondary: AppColors.mint,
       surface: AppColors.lightSurface,
       onSurface: AppColors.lightTextPrimary,
       error: AppColors.error,
+      outline: AppColors.lightBorder,
     );
 
     return ThemeData(
@@ -117,7 +125,7 @@ abstract final class AppTheme {
         color: AppColors.lightSurfaceCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           side: const BorderSide(color: AppColors.lightBorder, width: 1),
         ),
         margin: EdgeInsets.zero,
@@ -130,7 +138,7 @@ abstract final class AppTheme {
         titleTextStyle: TextStyle(
           fontFamily: 'Cairo',
           color: AppColors.lightTextPrimary,
-          fontSize: 18,
+          fontSize: 20,
           fontWeight: FontWeight.w700,
         ),
         iconTheme: IconThemeData(color: AppColors.lightTextPrimary),
@@ -139,6 +147,13 @@ abstract final class AppTheme {
         color: AppColors.lightBorder,
         thickness: 1,
         space: 1,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.lightSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          side: const BorderSide(color: AppColors.lightBorder),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -150,7 +165,7 @@ abstract final class AppTheme {
           ),
           textStyle: const TextStyle(
             fontFamily: 'Cairo',
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
           padding: const EdgeInsets.symmetric(

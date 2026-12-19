@@ -1,486 +1,434 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_categories.dart';
 import '../../../core/localization/l10n_extension.dart';
-import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/state/budget_ai_controller.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/widgets.dart';
+import '../../../core/widgets/figma_components.dart';
 
-/// BudgetAI Budgets Overview screen matching Figma node `4024:80`.
-class BudgetsScreen extends StatefulWidget {
+/// Budgets screen matching BudgetAI Figma Image 11.
+class BudgetsScreen extends StatelessWidget {
   const BudgetsScreen({super.key});
-
-  @override
-  State<BudgetsScreen> createState() => _BudgetsScreenState();
-}
-
-class _BudgetsScreenState extends State<BudgetsScreen> {
-  int _monthOffset = 0;
-
-  static const _monthsEn = ['October 2026', 'November 2026', 'December 2026'];
-  static const _monthsAr = ['أكتوبر 2026', 'نوفمبر 2026', 'ديسمبر 2026'];
-
-  final List<_CategoryBudgetItem> _budgets = [
-    const _CategoryBudgetItem(
-      nameEn: 'Housing',
-      nameAr: 'سكن وفواتير',
-      spentMinor: 145000,
-      limitMinor: 160000,
-      icon: Icons.home_outlined,
-    ),
-    const _CategoryBudgetItem(
-      nameEn: 'Dining & Drinks',
-      nameAr: 'طعام ومشروبات',
-      spentMinor: 62000,
-      limitMinor: 60000,
-      icon: Icons.local_cafe_outlined,
-    ),
-    const _CategoryBudgetItem(
-      nameEn: 'Tech & Utilities',
-      nameAr: 'تكنولوجيا ومرافق',
-      spentMinor: 38000,
-      limitMinor: 50000,
-      icon: Icons.bolt_rounded,
-    ),
-    const _CategoryBudgetItem(
-      nameEn: 'Entertainment',
-      nameAr: 'ترفيه وخروج',
-      spentMinor: 24000,
-      limitMinor: 40000,
-      icon: Icons.sports_esports_outlined,
-    ),
-    const _CategoryBudgetItem(
-      nameEn: 'Transport',
-      nameAr: 'مواصلات',
-      spentMinor: 49000,
-      limitMinor: 70000,
-      icon: Icons.directions_car_outlined,
-    ),
-  ];
-
-  Future<void> _openCreateBudget() async {
-    final result = await context.push<Map<String, dynamic>>(
-      AppRoutes.createBudget,
-    );
-    if (result == null || !mounted) return;
-    final nameEn = result['nameEn'] as String? ?? '';
-    final nameAr = result['nameAr'] as String? ?? nameEn;
-    final limitMinor = result['limitMinor'] as int? ?? 0;
-    if (nameEn.isEmpty || limitMinor <= 0) return;
-
-    setState(() {
-      _budgets.add(
-        _CategoryBudgetItem(
-          nameEn: nameEn,
-          nameAr: nameAr,
-          spentMinor: 0,
-          limitMinor: limitMinor,
-          icon: Icons.pie_chart_outline_rounded,
-        ),
-      );
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final localeCode = isArabic ? 'ar' : 'en';
+    final controller = BudgetAiScope.of(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
 
-    final monthIdx = (_monthOffset + 1).clamp(0, 2);
-    final monthLabel = isArabic ? _monthsAr[monthIdx] : _monthsEn[monthIdx];
+    final month = controller.selectedMonth;
+    final overallBudget = controller.overallBudgetForMonth(
+      month.year,
+      month.month,
+    );
+    final overallUsage = overallBudget != null
+        ? controller.budgetUsage(overallBudget)
+        : null;
+    final categoryBudgets = controller.categoryBudgetsForMonth(
+      month.year,
+      month.month,
+    );
 
-    const overallLimitMinor = 450000;
-    const overallSpentMinor = 318000;
-    const overallRemainingMinor = overallLimitMinor - overallSpentMinor;
-    const usedRatio = overallSpentMinor / overallLimitMinor;
+    final monthLabel = _formatMonthYear(month, isArabic);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
       body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            FigmaTabHeader(
-              subtitle: l10n.budgets,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: isArabic
-                        ? 'الفواتير والأقساط'
-                        : 'Bills & Installments',
-                    onPressed: () => context.push(AppRoutes.billsTracker),
-                    icon: const Icon(
-                      Icons.calendar_month_outlined,
-                      size: 21,
-                      color: AppColors.primaryLight,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: BudgetAiHeader(
+                subtitle: l10n.budgets,
+                onNotificationsTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        isArabic
+                            ? 'تنبيهات الميزانية مفعلة عند 80% من الحد'
+                            : 'Budget threshold alerts active at 80% usage',
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            isArabic
-                                ? 'تنبيه: فئة الطعام والمشروبات تجاوزت الحد'
-                                : 'Alert: Dining & Drinks exceeded its monthly cap',
-                          ),
-                        ),
-                      );
-                    },
-                    icon: Icon(
-                      Icons.notifications_none_rounded,
-                      size: 21,
-                      color: isDark
-                          ? AppColors.textPrimary
-                          : AppColors.lightTextPrimary,
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 448),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          l10n.budgets,
-                          style: TextStyle(
-                            fontSize: AppTypography.fontDisplaySm,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                            color: isDark
-                                ? AppColors.textPrimary
-                                : AppColors.lightTextPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          isArabic
-                              ? 'تحكّم في سقف مصاريفك الشهرية لكل فئة بوضوح.'
-                              : 'Track monthly limits and stay ahead of every category.',
-                          style: TextStyle(
-                            fontSize: AppTypography.fontBodySm,
-                            color: isDark
-                                ? AppColors.textSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Month Selector Bar
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _RoundStepButton(
-                              icon: Icons.chevron_left_rounded,
-                              onTap: () => setState(
-                                () =>
-                                    _monthOffset = (_monthOffset - 1).clamp(-1, 1),
-                              ),
-                            ),
-                            Text(
-                              monthLabel,
-                              style: TextStyle(
-                                fontSize: AppTypography.fontBodyLg,
-                                fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? AppColors.textPrimary
-                                    : AppColors.lightTextPrimary,
-                              ),
-                            ),
-                            _RoundStepButton(
-                              icon: Icons.chevron_right_rounded,
-                              onTap: () => setState(
-                                () =>
-                                    _monthOffset = (_monthOffset + 1).clamp(-1, 1),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Overall Monthly Budget Hero Card
-                        GlassCard(
-                          padding: const EdgeInsets.all(17),
-                          showTopAmbientGlow: true,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      isArabic
-                                          ? 'الميزانية الشهرية الإجمالية'
-                                          : 'OVERALL MONTHLY BUDGET',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: AppTypography.fontCaptionSm,
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: 0.7,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.mintContainer,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: AppColors.mintBorder,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.check_rounded,
-                                          size: 12,
-                                          color: AppColors.mint,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          isArabic ? 'في المسار' : 'On track',
-                                          style: const TextStyle(
-                                            fontSize: AppTypography.fontCaptionSm,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.mint,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                Money.fromMinorUnits(overallLimitMinor).format(
-                                  localeCode,
-                                ),
-                                style: TextStyle(
-                                  fontSize: AppTypography.fontDisplay,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.6,
-                                  color: isDark
-                                      ? AppColors.textPrimary
-                                      : AppColors.lightTextPrimary,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value: usedRatio,
-                                  minHeight: 7,
-                                  backgroundColor: isDark
-                                      ? AppColors.inputSurface
-                                      : AppColors.lightBorder,
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                        AppColors.primary,
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  _BudgetMetricCol(
-                                    label: l10n.spent,
-                                    value: Money.fromMinorUnits(
-                                      overallSpentMinor,
-                                    ).format(localeCode),
-                                    align: CrossAxisAlignment.start,
-                                  ),
-                                  _BudgetMetricCol(
-                                    label: l10n.remaining,
-                                    value: Money.fromMinorUnits(
-                                      overallRemainingMinor,
-                                    ).format(localeCode),
-                                    valueColor: AppColors.mint,
-                                    align: CrossAxisAlignment.center,
-                                  ),
-                                  _BudgetMetricCol(
-                                    label: isArabic ? 'المستخدم' : 'Used',
-                                    value: '${(usedRatio * 100).round()}%',
-                                    align: CrossAxisAlignment.end,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                isArabic
-                                    ? 'متبقي 11 يوماً في هذه الدورة الشهرية'
-                                    : '11 days remaining in this cycle',
-                                style: const TextStyle(
-                                  fontSize: AppTypography.fontCaption,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Quick entry to Bills & Installments Tracker
-                        GlassCard(
-                          padding: const EdgeInsets.all(14),
-                          borderColor: AppColors.aiCardBorder,
-                          onTap: () => context.push(AppRoutes.billsTracker),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.primaryContainer,
-                                ),
-                                child: const Icon(
-                                  Icons.event_repeat_rounded,
-                                  size: 19,
-                                  color: AppColors.primaryLight,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      isArabic
-                                          ? 'متابعة الفواتير والأقساط'
-                                          : 'Bills & Installments Tracker',
-                                      style: TextStyle(
-                                        fontSize: AppTypography.fontBody,
-                                        fontWeight: FontWeight.w600,
-                                        color: isDark
-                                            ? AppColors.textPrimary
-                                            : AppColors.lightTextPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      isArabic
-                                          ? '4 التزامات ثابتة · اشتراكان غير مستخدمين'
-                                          : '4 fixed bills · 2 zombie subscriptions detected',
-                                      style: const TextStyle(
-                                        fontSize: AppTypography.fontCaption,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppColors.primaryLight,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Category Budgets Header
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              isArabic ? 'ميزانيات الفئات' : 'CATEGORY BUDGETS',
-                              style: const TextStyle(
-                                fontSize: AppTypography.fontCaptionSm,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.8,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                            Text(
-                              isArabic
-                                  ? '${_budgets.length} نشطة'
-                                  : '${_budgets.length} active',
-                              style: const TextStyle(
-                                fontSize: AppTypography.fontCaption,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primaryLight,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        for (final item in _budgets) ...[
-                          _CategoryBudgetCard(
-                            item: item,
-                            isArabic: isArabic,
-                            localeCode: localeCode,
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-
-                        const SizedBox(height: 4),
-                        Row(
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              sliver: SliverList.list(
+                children: [
+                  // Top Quick Switcher matching Log Expense / Manage Budgets flow
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Padding(
-                              padding: EdgeInsets.only(top: 1),
-                              child: Icon(
-                                Icons.info_outline_rounded,
-                                size: 14,
-                                color: AppColors.textMuted,
+                            Text(
+                              l10n.budgets,
+                              style: TextStyle(
+                                color: textPrimary,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w700,
+                                height: 1.15,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                isArabic
-                                    ? 'تُحتسب المصروفات المؤكدة فقط ضمن الميزانيات. التحويلات والدخل مستثناة.'
-                                    : 'Only confirmed expenses count toward budgets. Internal transfers and income are excluded.',
-                                style: const TextStyle(
-                                  fontSize: AppTypography.fontCaption,
-                                  height: 1.4,
-                                  color: AppColors.textMuted,
-                                ),
+                            const SizedBox(height: 3),
+                            Text(
+                              isArabic
+                                  ? 'الحدود الشهرية ومظاريف الفئات.'
+                                  : 'Monthly limits and category envelopes.',
+                              style: TextStyle(
+                                color: textSecondary,
+                                fontSize: 12.5,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 18),
-
-                        GradientPrimaryButton(
-                          label: isArabic ? 'إنشاء ميزانية' : 'Create Budget',
-                          leadingIcon: const Icon(
-                            Icons.add_rounded,
-                            size: 20,
-                            color: AppColors.onPrimary,
-                          ),
-                          onPressed: _openCreateBudget,
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.push(AppRoutes.addTransaction),
+                        icon: const Icon(
+                          Icons.add_circle_outline_rounded,
+                          size: 16,
+                          color: AppColors.primaryLight,
                         ),
-                      ],
-                    ),
+                        label: Text(
+                          isArabic ? 'تسجيل مصروف' : 'Log Expense',
+                          style: const TextStyle(
+                            color: AppColors.primaryLight,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 14),
+
+                  // Month selector < November 2026 >
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _CircleChevronButton(
+                        icon: Icons.chevron_left_rounded,
+                        onTap: () => controller.shiftSelectedMonth(-1),
+                      ),
+                      Text(
+                        monthLabel,
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      _CircleChevronButton(
+                        icon: Icons.chevron_right_rounded,
+                        onTap: () => controller.shiftSelectedMonth(1),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // OVERALL MONTHLY BUDGET Card
+                  if (overallUsage != null) ...[
+                    FigmaCard(
+                      onTap: () => context.push(
+                        AppRoutes.createBudget,
+                        extra: overallUsage.budget,
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isArabic
+                                    ? 'إجمالي الميزانية الشهرية'
+                                    : 'OVERALL MONTHLY BUDGET',
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              StatusPill(
+                                label: overallUsage.isOverBudget
+                                    ? l10n.overBudget
+                                    : (isArabic ? 'على المسار' : 'On track'),
+                                icon: overallUsage.isOverBudget
+                                    ? Icons.warning_amber_rounded
+                                    : Icons.check_rounded,
+                                color: overallUsage.isOverBudget
+                                    ? AppColors.expense
+                                    : AppColors.mint,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            controller.formatMoney(
+                              overallUsage.budget.limit,
+                              isArabic: isArabic,
+                            ),
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: overallUsage.ratio.clamp(0.0, 1.0),
+                              minHeight: 7,
+                              backgroundColor: AppColors.adaptiveElevated(
+                                context,
+                              ),
+                              color: overallUsage.isOverBudget
+                                  ? AppColors.expense
+                                  : AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _OverallStat(
+                                label: l10n.spent,
+                                value: controller.formatMoney(
+                                  overallUsage.spent,
+                                  isArabic: isArabic,
+                                  showDecimals: false,
+                                ),
+                                valueColor: textPrimary,
+                              ),
+                              _OverallStat(
+                                label: l10n.remaining,
+                                value: controller.formatMoney(
+                                  overallUsage.remaining.abs(),
+                                  isArabic: isArabic,
+                                  showDecimals: false,
+                                ),
+                                valueColor: overallUsage.isOverBudget
+                                    ? AppColors.expense
+                                    : AppColors.mint,
+                                alignCenter: true,
+                              ),
+                              _OverallStat(
+                                label: isArabic ? 'المستخدم' : 'Used',
+                                value: '${overallUsage.percentage}%',
+                                valueColor: textPrimary,
+                                alignEnd: true,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            isArabic
+                                ? 'متبقي 11 يوماً في هذه الدورة'
+                                : '11 days remaining in this cycle',
+                            style: TextStyle(
+                              color: textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
+
+                  // CATEGORY BUDGETS Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isArabic ? 'ميزانيات الفئات' : 'CATEGORY BUDGETS',
+                        style: TextStyle(
+                          color: textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                      Text(
+                        isArabic
+                            ? '${categoryBudgets.length} نشطة'
+                            : '${categoryBudgets.length} active',
+                        style: TextStyle(color: textSecondary, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Category Budget Cards
+                  ...categoryBudgets.map((b) {
+                    final usage = controller.budgetUsage(b);
+                    final cat = b.category ?? 'Other';
+                    final statusColor = usage.isOverBudget
+                        ? AppColors.expense
+                        : (usage.isNearLimit ? AppColors.warning : AppColors.mint);
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: FigmaCard(
+                        onTap: () =>
+                            context.push(AppRoutes.createBudget, extra: b),
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.adaptiveElevated(context),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AppColors.adaptiveBorder(context),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    AppCategories.iconFor(cat),
+                                    size: 17,
+                                    color: AppCategories.colorFor(cat),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    AppCategories.localizedLabel(
+                                      cat,
+                                      isArabic: isArabic,
+                                    ),
+                                    style: TextStyle(
+                                      color: textPrimary,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                RichText(
+                                  text: TextSpan(
+                                    text: controller.formatMoney(
+                                      usage.spent,
+                                      isArabic: isArabic,
+                                      showDecimals: false,
+                                    ),
+                                    style: TextStyle(
+                                      color: usage.isOverBudget
+                                          ? AppColors.expense
+                                          : (usage.isNearLimit
+                                                ? AppColors.warning
+                                                : textPrimary),
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text:
+                                            ' / ${controller.formatMoney(b.limit, isArabic: isArabic, showDecimals: false)}',
+                                        style: TextStyle(
+                                          color: textSecondary,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: usage.ratio.clamp(0.0, 1.0),
+                                minHeight: 5,
+                                backgroundColor: AppColors.adaptiveElevated(
+                                  context,
+                                ),
+                                color: statusColor,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      usage.isOverBudget || usage.isNearLimit
+                                          ? Icons.warning_amber_rounded
+                                          : Icons.check_rounded,
+                                      size: 13.5,
+                                      color: statusColor,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      usage.isOverBudget
+                                          ? (isArabic
+                                                ? 'تجاوز بمقدار ${controller.formatMoney(usage.remaining.abs(), isArabic: isArabic, showDecimals: false)}'
+                                                : 'Over budget by ${controller.formatMoney(usage.remaining.abs(), isArabic: isArabic, showDecimals: false)}')
+                                          : (usage.isNearLimit
+                                                ? (isArabic
+                                                      ? 'قريب من الحد'
+                                                      : 'Near limit')
+                                                : (isArabic
+                                                      ? 'على المسار'
+                                                      : 'On track')),
+                                      style: TextStyle(
+                                        color: statusColor,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  '${usage.percentage}%',
+                                  style: TextStyle(
+                                    color: textSecondary,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+
+                  const SizedBox(height: 4),
+                  InfoBanner(
+                    message: isArabic
+                        ? 'تُحتسب المصروفات فقط ضمن الميزانيات. يتم استبعاد الدخل والتحويلات.'
+                        : 'Only expenses count toward budgets. Income and transfers are excluded.',
+                  ),
+                  const SizedBox(height: 14),
+
+                  FigmaGlowButton(
+                    label: isArabic ? '+ إنشاء ميزانية' : '+ Create Budget',
+                    onPressed: () => context.push(AppRoutes.createBudget),
+                  ),
+                ],
               ),
             ),
           ],
@@ -488,226 +436,110 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
       ),
     );
   }
+
+  String _formatMonthYear(DateTime dt, bool isArabic) {
+    const enMonths = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    const arMonths = [
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ];
+    final name = isArabic ? arMonths[dt.month - 1] : enMonths[dt.month - 1];
+    return '$name ${dt.year}';
+  }
 }
 
-class _RoundStepButton extends StatelessWidget {
-  const _RoundStepButton({required this.icon, required this.onTap});
+class _CircleChevronButton extends StatelessWidget {
+  const _CircleChevronButton({required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: isDark ? AppColors.surfaceElevated : AppColors.lightSurface,
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isDark ? AppColors.border : AppColors.lightBorder,
-            ),
-          ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
-          ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.adaptiveCard(context),
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.adaptiveBorder(context)),
+        ),
+        child: Icon(
+          icon,
+          color: AppColors.adaptiveTextPrimary(context),
+          size: 20,
         ),
       ),
     );
   }
 }
 
-class _BudgetMetricCol extends StatelessWidget {
-  const _BudgetMetricCol({
+class _OverallStat extends StatelessWidget {
+  const _OverallStat({
     required this.label,
     required this.value,
-    this.valueColor,
-    required this.align,
+    required this.valueColor,
+    this.alignCenter = false,
+    this.alignEnd = false,
   });
 
   final String label;
   final String value;
-  final Color? valueColor;
-  final CrossAxisAlignment align;
+  final Color valueColor;
+  final bool alignCenter;
+  final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
-      crossAxisAlignment: align,
+      crossAxisAlignment: alignCenter
+          ? CrossAxisAlignment.center
+          : (alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start),
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: AppTypography.fontCaptionSm, color: AppColors.textMuted),
+          style: TextStyle(
+            color: AppColors.adaptiveTextSecondary(context),
+            fontSize: 11,
+          ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 2),
         Text(
           value,
-          style: AppTypography.mono(
-            fontSize: AppTypography.fontBody,
+          style: TextStyle(
+            color: valueColor,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
-            color:
-                valueColor ??
-                (isDark ? AppColors.textPrimary : AppColors.lightTextPrimary),
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
     );
   }
-}
-
-class _CategoryBudgetCard extends StatelessWidget {
-  const _CategoryBudgetCard({
-    required this.item,
-    required this.isArabic,
-    required this.localeCode,
-  });
-
-  final _CategoryBudgetItem item;
-  final bool isArabic;
-  final String localeCode;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ratio = item.limitMinor == 0 ? 0.0 : item.spentMinor / item.limitMinor;
-    final pct = (ratio * 100).round();
-    final isOver = item.spentMinor > item.limitMinor;
-    final isNear = !isOver && ratio >= 0.85;
-
-    final statusColor = isOver
-        ? AppColors.expense
-        : (isNear ? AppColors.warning : AppColors.mint);
-
-    final statusIcon = (isOver || isNear)
-        ? Icons.warning_amber_rounded
-        : Icons.check_circle_outline_rounded;
-
-    final overDiff = Money.fromMinorUnits(
-      (item.spentMinor - item.limitMinor).abs(),
-    ).format(localeCode);
-
-    final statusText = isOver
-        ? (isArabic ? 'تجاوز الحد بمقدار $overDiff' : 'Over budget by $overDiff')
-        : (isNear
-              ? (isArabic ? 'قريب من الحد الأقصى' : 'Near limit')
-              : (isArabic ? 'في المسار' : 'On track'));
-
-    return GlassCard(
-      padding: const EdgeInsets.all(15),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark
-                      ? AppColors.surfaceElevated
-                      : AppColors.lightBackground,
-                  border: Border.all(
-                    color: isDark ? AppColors.border : AppColors.lightBorder,
-                  ),
-                ),
-                child: Icon(item.icon, size: 17, color: AppColors.primaryLight),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  isArabic ? item.nameAr : item.nameEn,
-                  style: TextStyle(
-                    fontSize: AppTypography.fontBody,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.textPrimary
-                        : AppColors.lightTextPrimary,
-                  ),
-                ),
-              ),
-              Text(
-                Money.fromMinorUnits(item.spentMinor).format(localeCode),
-                style: AppTypography.mono(
-                  fontSize: AppTypography.fontBody,
-                  fontWeight: FontWeight.w700,
-                  color: isDark
-                      ? AppColors.textPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-              ),
-              Text(
-                ' / ${Money.fromMinorUnits(item.limitMinor).format(localeCode)}',
-                style: AppTypography.mono(
-                  fontSize: AppTypography.fontCaption,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 11),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: ratio.clamp(0.0, 1.0),
-              minHeight: 6,
-              backgroundColor: isDark
-                  ? AppColors.inputSurface
-                  : AppColors.lightBorder,
-              valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(statusIcon, size: 14, color: statusColor),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  statusText,
-                  style: TextStyle(
-                    fontSize: AppTypography.fontCaption,
-                    fontWeight: FontWeight.w500,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-              Text(
-                '$pct%',
-                style: AppTypography.mono(
-                  fontSize: AppTypography.fontCaption,
-                  fontWeight: FontWeight.w600,
-                  color: statusColor,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-final class _CategoryBudgetItem {
-  const _CategoryBudgetItem({
-    required this.nameEn,
-    required this.nameAr,
-    required this.spentMinor,
-    required this.limitMinor,
-    required this.icon,
-  });
-
-  final String nameEn;
-  final String nameAr;
-  final int spentMinor;
-  final int limitMinor;
-  final IconData icon;
 }

@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_assets.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_auth_repository.dart';
-import '../domain/auth_repository.dart';
 
-/// BudgetAI Sign Up screen matching Figma node `2004:460`.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, this.authRepository});
 
-  final AuthRepository? authRepository;
+  final MockAuthRepository? authRepository;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -27,10 +25,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
-  bool _acceptedTerms = false;
+  bool _agreedToTerms = false;
   bool _isSubmitting = false;
 
-  late final AuthRepository _repo;
+  late final MockAuthRepository _repo;
   bool _ownsRepo = false;
 
   @override
@@ -50,29 +48,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    final repo = _repo;
-    if (_ownsRepo && repo is MockAuthRepository) {
-      repo.dispose();
-    }
+    if (_ownsRepo) _repo.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     if (!_formKey.currentState!.validate()) return;
-    if (!_acceptedTerms) {
+    if (!_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             isArabic
                 ? 'يرجى الموافقة على الشروط والأحكام أولاً'
-                : 'Please agree to the Terms & Conditions to continue',
+                : 'Please agree to the Terms & Conditions first',
           ),
         ),
       );
       return;
     }
-
     setState(() => _isSubmitting = true);
 
     await _repo.signUpWithEmail(
@@ -88,295 +82,331 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(l10n.welcomeToApp)));
-    context.go(AppRoutes.accounts);
+    context.go(AppRoutes.addAccount, extra: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
       body: SafeArea(
-        child: Column(
-          children: [
-            const FigmaBrandHeader(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 36, 16, 32),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Form(
-                      key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Top BudgetAI Header
+                    Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.primary.withAlpha(110),
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.asset(
+                            AppAssets.logo,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.auto_awesome,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          l10n.appTitle,
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    Text(
+                      isArabic ? 'أنشئ حسابك' : 'Create Your Account',
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      isArabic
+                          ? 'ابدأ بإدارة أموالك بذكاء ووضوح.'
+                          : 'Start managing your money intelligently.',
+                      style: TextStyle(color: textSecondary, fontSize: 14),
+                    ),
+                    const SizedBox(height: 22),
+
+                    // Form Card matching Figma Image 6
+                    FigmaCard(
+                      padding: const EdgeInsets.all(18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            isArabic
-                                ? 'أنشئ حسابك الجديد'
-                                : 'Create Your Account',
-                            style: TextStyle(
-                              fontSize: AppTypography.fontDisplaySm,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.56,
-                              height: 1.21,
-                              color: isDark
-                                  ? AppColors.textPrimary
-                                  : AppColors.lightTextPrimary,
-                            ),
+                          _FieldLabel(
+                            label: isArabic ? 'الاسم الكامل' : 'Full Name',
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            isArabic
-                                ? 'ابدأ إدارة أموالك بذكاء.'
-                                : 'Start managing your money intelligently.',
-                            style: TextStyle(
-                              fontSize: AppTypography.fontCaption,
-                              letterSpacing: 0.12,
-                              color: isDark
-                                  ? AppColors.textSecondary
-                                  : AppColors.lightTextSecondary,
-                            ),
+                          const SizedBox(height: 6),
+                          AppTextField(
+                            controller: _nameController,
+                            hintText: isArabic
+                                ? 'أدخل اسمك الكامل'
+                                : 'Enter your full name',
+                            validator: (value) {
+                              if ((value?.trim() ?? '').isEmpty) {
+                                return l10n.fieldRequired;
+                              }
+                              return null;
+                            },
                           ),
-                          const SizedBox(height: 24),
-                          GlassCard(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                FigmaInputField(
-                                  controller: _nameController,
-                                  label: isArabic ? 'الاسم الكامل' : 'Full Name',
-                                  hintText: isArabic
-                                      ? 'أدخل اسمك الكامل'
-                                      : 'Enter your full name',
-                                  textInputAction: TextInputAction.next,
-                                  validator: (value) {
-                                    if ((value?.trim() ?? '').isEmpty) {
-                                      return l10n.fieldRequired;
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 16),
-                                FigmaInputField(
-                                  controller: _emailController,
-                                  label: isArabic
-                                      ? 'البريد الإلكتروني'
-                                      : 'Email Address',
-                                  hintText: isArabic
-                                      ? 'أدخل بريدك الإلكتروني'
-                                      : 'Enter your email address',
-                                  keyboardType: TextInputType.emailAddress,
-                                  textInputAction: TextInputAction.next,
-                                  validator: (value) {
-                                    final text = value?.trim() ?? '';
-                                    if (text.isEmpty) return l10n.fieldRequired;
-                                    if (!text.contains('@') ||
-                                        !text.contains('.')) {
-                                      return l10n.invalidEmail;
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 16),
-                                FigmaInputField(
-                                  controller: _passwordController,
-                                  label: l10n.password,
-                                  hintText: isArabic
-                                      ? 'أنشئ كلمة مرور قوية'
-                                      : 'Create a password',
-                                  obscureText: _obscurePassword,
-                                  textInputAction: TextInputAction.next,
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      size: 18,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    onPressed: () => setState(
-                                      () => _obscurePassword = !_obscurePassword,
-                                    ),
-                                  ),
-                                  validator: (value) {
-                                    final text = value ?? '';
-                                    if (text.isEmpty) return l10n.fieldRequired;
-                                    if (text.length < 6) {
-                                      return l10n.invalidPassword;
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 16),
-                                FigmaInputField(
-                                  controller: _confirmPasswordController,
-                                  label: l10n.confirmPassword,
-                                  hintText: isArabic
-                                      ? 'أعد كتابة كلمة المرور'
-                                      : 'Confirm your password',
-                                  obscureText: _obscureConfirm,
-                                  textInputAction: TextInputAction.done,
-                                  onFieldSubmitted: (_) => _submit(),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscureConfirm
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      size: 18,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    onPressed: () => setState(
-                                      () => _obscureConfirm = !_obscureConfirm,
-                                    ),
-                                  ),
-                                  validator: (value) {
-                                    if ((value ?? '').isEmpty) {
-                                      return l10n.fieldRequired;
-                                    }
-                                    if (value != _passwordController.text) {
-                                      return l10n.passwordsDoNotMatch;
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 20),
-                                GestureDetector(
-                                  onTap: () => setState(
-                                    () => _acceptedTerms = !_acceptedTerms,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 160,
-                                        ),
-                                        width: 18,
-                                        height: 18,
-                                        decoration: BoxDecoration(
-                                          color: _acceptedTerms
-                                              ? AppColors.mint.withValues(
-                                                  alpha: 0.15,
-                                                )
-                                              : AppColors.inputSurface,
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                          border: Border.all(
-                                            color: _acceptedTerms
-                                                ? AppColors.mint.withValues(
-                                                    alpha: 0.35,
-                                                  )
-                                                : AppColors.border,
-                                          ),
-                                        ),
-                                        child: _acceptedTerms
-                                            ? const Icon(
-                                                Icons.check_rounded,
-                                                size: 13,
-                                                color: AppColors.mint,
-                                              )
-                                            : null,
+                          const SizedBox(height: 14),
+
+                          _FieldLabel(
+                            label: isArabic
+                                ? 'البريد الإلكتروني'
+                                : 'Email Address',
+                          ),
+                          const SizedBox(height: 6),
+                          AppTextField(
+                            controller: _emailController,
+                            hintText: isArabic
+                                ? 'أدخل بريدك الإلكتروني'
+                                : 'Enter your email address',
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (value) {
+                              final text = value?.trim() ?? '';
+                              if (text.isEmpty) return l10n.fieldRequired;
+                              if (!text.contains('@') || !text.contains('.')) {
+                                return l10n.invalidEmail;
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+
+                          _FieldLabel(label: l10n.password),
+                          const SizedBox(height: 6),
+                          AppTextField(
+                            controller: _passwordController,
+                            hintText: isArabic
+                                ? 'أنشئ كلمة مرور'
+                                : 'Create a password',
+                            obscureText: _obscurePassword,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: textSecondary,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                            ),
+                            validator: (value) {
+                              final text = value ?? '';
+                              if (text.isEmpty) return l10n.fieldRequired;
+                              if (text.length < 6) return l10n.invalidPassword;
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+
+                          _FieldLabel(label: l10n.confirmPassword),
+                          const SizedBox(height: 6),
+                          AppTextField(
+                            controller: _confirmPasswordController,
+                            hintText: isArabic
+                                ? 'تأكيد كلمة المرور'
+                                : 'Confirm your password',
+                            obscureText: _obscureConfirm,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscureConfirm
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: textSecondary,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(
+                                () => _obscureConfirm = !_obscureConfirm,
+                              ),
+                            ),
+                            validator: (value) {
+                              if ((value ?? '').isEmpty) {
+                                return l10n.fieldRequired;
+                              }
+                              if (value != _passwordController.text) {
+                                return l10n.passwordsDoNotMatch;
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Terms checkbox
+                          InkWell(
+                            onTap: () => setState(
+                              () => _agreedToTerms = !_agreedToTerms,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: Checkbox(
+                                      value: _agreedToTerms,
+                                      onChanged: (v) => setState(
+                                        () => _agreedToTerms = v ?? false,
                                       ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text.rich(
+                                      activeColor: AppColors.primary,
+                                      side: BorderSide(
+                                        color: AppColors.adaptiveBorder(context),
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: RichText(
+                                      text: TextSpan(
+                                        text: isArabic
+                                            ? 'أوافق على '
+                                            : 'I agree to the ',
+                                        style: TextStyle(
+                                          color: textSecondary,
+                                          fontSize: 12.5,
+                                        ),
+                                        children: [
                                           TextSpan(
-                                            style: TextStyle(
-                                              fontSize: AppTypography.fontCaption,
-                                              color: isDark
-                                                  ? AppColors.textSecondary
-                                                  : AppColors.lightTextSecondary,
+                                            text: isArabic
+                                                ? 'الشروط والأحكام'
+                                                : 'Terms & Conditions',
+                                            style: const TextStyle(
+                                              color: AppColors.primaryLight,
+                                              fontWeight: FontWeight.w600,
                                             ),
-                                            children: [
-                                              TextSpan(
-                                                text: isArabic
-                                                    ? 'أوافق على '
-                                                    : 'I agree to the ',
-                                              ),
-                                              TextSpan(
-                                                text: isArabic
-                                                    ? 'الشروط والأحكام'
-                                                    : 'Terms & Conditions',
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w600,
-                                                  color: AppColors.primaryLight,
-                                                ),
-                                              ),
-                                            ],
                                           ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                GradientPrimaryButton(
-                                  key: const Key('register_submit_button'),
-                                  label: l10n.createAccount,
-                                  isLoading: _isSubmitting,
-                                  onPressed: _submit,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          Center(
-                            child: GestureDetector(
-                              onTap: () {
-                                if (context.canPop()) {
-                                  context.pop();
-                                } else {
-                                  context.go(AppRoutes.login);
-                                }
-                              },
-                              child: Text.rich(
-                                TextSpan(
-                                  style: TextStyle(
-                                    fontSize: AppTypography.fontCaption,
-                                    color: isDark
-                                        ? AppColors.textSecondary
-                                        : AppColors.lightTextSecondary,
-                                  ),
-                                  children: [
-                                    TextSpan(
-                                      text: isArabic
-                                          ? 'لديك حساب بالفعل؟ '
-                                          : 'Already have an account? ',
-                                    ),
-                                    TextSpan(
-                                      text: isArabic
-                                          ? 'تسجيل الدخول'
-                                          : 'Login',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.primaryLight,
+                                        ],
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          FigmaPrivacyFooter(
-                            text: isArabic
-                                ? 'بياناتك المالية تبقى خاصة وآمنة.'
-                                : 'Your financial data stays private.',
+                          const SizedBox(height: 18),
+
+                          FigmaGlowButton(
+                            label: isArabic ? 'إنشاء الحساب' : 'Create Account',
+                            isLoading: _isSubmitting,
+                            onPressed: _submit,
                           ),
                         ],
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 20),
+
+                    Center(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(AppRoutes.login);
+                          }
+                        },
+                        child: RichText(
+                          text: TextSpan(
+                            text: isArabic
+                                ? 'لديك حساب بالفعل؟ '
+                                : 'Already have an account? ',
+                            style: TextStyle(color: textSecondary, fontSize: 13),
+                            children: [
+                              TextSpan(
+                                text: isArabic ? 'تسجيل الدخول' : 'Login',
+                                style: const TextStyle(
+                                  color: AppColors.primaryLight,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 14,
+                          color: AppColors.mint,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          isArabic
+                              ? 'بياناتك المالية تبقى خاصة وآمنة.'
+                              : 'Your financial data stays private.',
+                          style: TextStyle(
+                            color: AppColors.adaptiveTextMuted(context),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        color: AppColors.adaptiveTextSecondary(context),
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
       ),
     );
   }

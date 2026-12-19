@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('BudgetAiApp renders Figma dashboard and can toggle locale', (
+  testWidgets('BudgetAiApp renders Home Dashboard and can toggle locale', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -12,19 +12,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Verify Arabic default Figma Dashboard strings are rendered
+    // Verify Arabic default strings on Home Dashboard
     expect(find.text('BudgetAI'), findsOneWidget);
-    expect(find.text('إجمالي صافي الرصيد'), findsOneWidget);
+    expect(find.text('إجمالي الرصيد الصافي'), findsOneWidget);
     expect(find.text('الدخل الشهري'), findsOneWidget);
     expect(find.text('المصروف الشهري'), findsOneWidget);
 
-    // Switch language to English via top bar toggle
-    final switchLangButton = find.byKey(const Key('dashboard_lang_toggle'));
-    expect(switchLangButton, findsOneWidget);
-    await tester.tap(switchLangButton);
+    // Switch language to English via header globe button
+    final switchLangBtn = find.byIcon(Icons.language);
+    expect(switchLangBtn, findsOneWidget);
+    await tester.tap(switchLangBtn);
     await tester.pumpAndSettle();
 
-    // Verify English Figma Dashboard strings are rendered
+    // Verify English strings are rendered
     expect(find.text('TOTAL NET BALANCE'), findsOneWidget);
     expect(find.text('Monthly In'), findsOneWidget);
     expect(find.text('Monthly Out'), findsOneWidget);

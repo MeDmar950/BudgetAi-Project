@@ -1,30 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/l10n_extension.dart';
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/state/budget_ai_controller.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_text_field.dart';
-import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/figma_components.dart';
+import '../data/in_memory_recurring_bills_repository.dart';
 import '../data/mock_recurring_data.dart';
 import '../domain/recurring_bill.dart';
 
-String _localizedFrequency(bool isArabic, BillFrequency frequency) {
+String _localizedFrequency(dynamic l10n, BillFrequency frequency) {
   switch (frequency) {
     case BillFrequency.monthly:
-      return isArabic ? 'شهري' : 'Monthly';
+      return l10n.recurringMonthly as String;
     case BillFrequency.quarterly:
-      return isArabic ? 'ربع سنوي' : 'Quarterly';
+      return l10n.recurringQuarterly as String;
     case BillFrequency.yearly:
-      return isArabic ? 'سنوي' : 'Yearly';
+      return l10n.recurringYearly as String;
   }
 }
 
-/// Recurring Bills & Subscriptions screen displaying rent, internet,
-/// installments, and subscriptions with an Add Bill dialog.
+/// Recurring Bills & Subscriptions screen backed by [RecurringBillsRepository].
+///
+/// Supports full CRUD (add, edit, delete), active/paused toggle, and an
+/// idempotent **Mark as Paid** action that posts one real expense transaction
+/// per billing cycle with zero duplicates.
 class RecurringBillsScreen extends StatefulWidget {
   const RecurringBillsScreen({super.key});
 
@@ -33,84 +38,283 @@ class RecurringBillsScreen extends StatefulWidget {
 }
 
 class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
-  late List<RecurringBill> _bills;
+  InMemoryRecurringBillsRepository? _standaloneRepo;
+  List<RecurringBill> _standaloneBills = const [];
 
   @override
   void initState() {
     super.initState();
-    _bills = List<RecurringBill>.from(MockRecurringData.mockBills);
+    _standaloneRepo = InMemoryRecurringBillsRepository(
+      initialBills: MockRecurringData.mockBills,
+    );
+    _standaloneBills = List.from(MockRecurringData.mockBills);
+  }
+
+  @override
+  void dispose() {
+    _standaloneRepo?.dispose();
+    super.dispose();
   }
 
   Future<void> _showAddBillDialog() async {
+    final controller = BudgetAiScope.maybeOf(context);
     final result = await showDialog<RecurringBill>(
       context: context,
-      builder: (context) => const _AddRecurringBillDialog(),
+      builder: (context) => _RecurringBillFormDialog(controller: controller),
     );
-    if (result != null && mounted) {
-      setState(() => _bills.insert(0, result));
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    if (result == null || !mounted) return;
+
+    if (controller != null) {
+      await controller.addRecurringBillAsync(result);
+    } else {
+      await _standaloneRepo!.addBill(result);
+      final refreshed = await _standaloneRepo!.getBills(
+        ownerId: result.ownerId,
+      );
+      if (mounted) {
+        setState(() => _standaloneBills = refreshed);
+      }
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${context.l10n.recurringBillAdded}: ${result.name}'),
+        backgroundColor: AppColors.primaryDark,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showEditBillDialog(RecurringBill bill) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final controller = BudgetAiScope.maybeOf(context);
+    final result = await showDialog<RecurringBill>(
+      context: context,
+      builder: (context) => _RecurringBillFormDialog(
+        existingBill: bill,
+        controller: controller,
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    if (controller != null) {
+      await controller.updateRecurringBill(result);
+    } else {
+      await _standaloneRepo!.updateBill(result);
+      final refreshed = await _standaloneRepo!.getBills(ownerId: bill.ownerId);
+      if (mounted) {
+        setState(() => _standaloneBills = refreshed);
+      }
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic
+              ? 'تم تحديث الفاتورة: ${result.name}'
+              : 'Bill updated: ${result.name}',
+        ),
+        backgroundColor: AppColors.primaryDark,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteBill(RecurringBill bill) async {
+    final l10n = context.l10n;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isArabic ? 'حذف الفاتورة المتكررة' : 'Delete Recurring Bill'),
+        content: Text(
+          isArabic
+              ? 'هل أنت متأكد من حذف "${bill.name}"؟ لن تتأثر المصروفات المسجلة مسبقاً.'
+              : 'Delete "${bill.name}"? Previously recorded expense transactions will remain intact.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              l10n.delete,
+              style: const TextStyle(color: AppColors.expense),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final controller = BudgetAiScope.maybeOf(context);
+    if (controller != null) {
+      await controller.deleteRecurringBill(bill.id);
+    } else {
+      await _standaloneRepo!.deleteBill(id: bill.id, ownerId: bill.ownerId);
+      final refreshed = await _standaloneRepo!.getBills(ownerId: bill.ownerId);
+      if (mounted) {
+        setState(() => _standaloneBills = refreshed);
+      }
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic
+              ? 'تم حذف الفاتورة: ${bill.name}'
+              : 'Bill deleted: ${bill.name}',
+        ),
+        backgroundColor: AppColors.expense,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _markBillAsPaid(RecurringBill bill) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final controller = BudgetAiScope.maybeOf(context);
+
+    if (controller != null) {
+      final result = await controller.markRecurringBillAsPaid(
+        billId: bill.id,
+        accountId: bill.accountId,
+      );
+      if (!mounted) return;
+
+      if (result.alreadyPaid) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isArabic
+                  ? 'تم دفع "${bill.name}" بالفعل في هذه الدورة (${result.cycleKey})'
+                  : '"${bill.name}" is already paid for cycle ${result.cycleKey}',
+            ),
+          ),
+        );
+        return;
+      }
+
+      final amountStr = controller.formatMoney(
+        bill.amount,
+        isArabic: isArabic,
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${isArabic ? 'تمت إضافة الفاتورة' : 'Recurring bill added'}: ${result.name}',
+            isArabic
+                ? 'تم تسجيل دفع "${bill.name}" ($amountStr) كمصروف فعلي للدورة ${result.cycleKey}'
+                : 'Recorded expense for "${bill.name}" ($amountStr) · Cycle ${result.cycleKey}',
           ),
           backgroundColor: AppColors.primaryDark,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+      );
+    } else {
+      final result = await _standaloneRepo!.markAsPaid(
+        billId: bill.id,
+        ownerId: bill.ownerId,
+        accountId: bill.accountId ?? 'default-account',
+      );
+      final refreshed = await _standaloneRepo!.getBills(ownerId: bill.ownerId);
+      if (!mounted) return;
+      setState(() => _standaloneBills = refreshed);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.alreadyPaid
+                ? (isArabic
+                      ? 'تم دفع هذه الفاتورة بالفعل في هذه الدورة'
+                      : 'Already paid for this cycle')
+                : (isArabic
+                      ? 'تم تسجيل الدفع: ${bill.name}'
+                      : 'Marked as paid: ${bill.name}'),
           ),
         ),
       );
     }
   }
 
+  Future<void> _toggleBill(RecurringBill bill) async {
+    final controller = BudgetAiScope.maybeOf(context);
+    if (controller != null) {
+      controller.toggleRecurringBill(bill.id);
+    } else {
+      final updated = bill.copyWith(isActive: !bill.isActive);
+      await _standaloneRepo!.updateBill(updated);
+      final refreshed = await _standaloneRepo!.getBills(ownerId: bill.ownerId);
+      if (mounted) {
+        setState(() => _standaloneBills = refreshed);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final textPrimary = isDark ? AppColors.textPrimary : AppColors.lightTextPrimary;
-    final textSecondary = isDark ? AppColors.textSecondary : AppColors.lightTextSecondary;
+    final controller = BudgetAiScope.maybeOf(context);
+    final bills = controller?.recurringBills ?? _standaloneBills;
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final now = DateTime.now();
 
-    final activeBills = _bills.where((b) => b.isActive);
+    final activeBills = bills.where((b) => b.isActive);
+    final paidThisCycleCount = bills
+        .where((b) => b.isPaidForCycle(now))
+        .length;
     final monthlyTotal = activeBills
         .where((b) => b.frequency == BillFrequency.monthly)
         .fold<int>(0, (sum, b) => sum + b.amount.minorUnits);
 
-    final formattedTotal = context.formatMoney(
-      Money.fromMinorUnits(monthlyTotal),
-    );
+    final formattedTotal = controller != null
+        ? controller.formatMoney(
+            Money.fromMinorUnits(monthlyTotal),
+            isArabic: isArabic,
+          )
+        : context.formatMoney(Money.fromMinorUnits(monthlyTotal));
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.accounts);
-            }
-          },
-        ),
-        title: Text(
-          isArabic ? 'الفواتير والاشتراكات المتكررة' : 'Recurring Bills & Subscriptions',
-        ),
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddBillDialog,
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
         icon: const Icon(Icons.add),
-        label: Text(isArabic ? 'إضافة فاتورة' : 'Add Bill'),
+        label: Text(l10n.recurringAddBill),
       ),
       body: SafeArea(
         child: Column(
           children: [
+            FigmaSubHeader(
+              title: l10n.recurringBills,
+              onBack: () {
+                final router = GoRouter.maybeOf(context);
+                if (router != null) {
+                  if (router.canPop()) {
+                    router.pop();
+                  } else {
+                    router.go(AppRoutes.accounts);
+                  }
+                } else {
+                  Navigator.of(context).maybePop();
+                }
+              },
+            ),
+
             // Summary Header Card
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-              child: GlassCard(
-                borderColor: AppColors.primary.withValues(alpha: 0.35),
+              child: FigmaCard(
+                borderColor: AppColors.primary.withAlpha(90),
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
@@ -121,10 +325,10 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isArabic ? 'الإجمالي الشهري النشط' : 'Active Monthly Total',
+                              l10n.recurringMonthlyTotal,
                               style: TextStyle(
                                 color: textSecondary,
-                                fontSize: AppTypography.fontCaption,
+                                fontSize: 12,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -132,7 +336,7 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                               formattedTotal,
                               style: TextStyle(
                                 color: textPrimary,
-                                fontSize: AppTypography.fontHeadingLg,
+                                fontSize: 24,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
@@ -156,18 +360,27 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
-                        _StatusPill(
-                          label:
-                              '${activeBills.length} ${isArabic ? 'نشط' : 'Active'}',
+                        StatusPill(
+                          label: '${activeBills.length} ${l10n.recurringActive}',
                           color: AppColors.mint,
+                          leadingDot: true,
                         ),
-                        const SizedBox(width: 8),
-                        _StatusPill(
+                        StatusPill(
                           label:
-                              '${_bills.where((b) => !b.isActive).length} ${isArabic ? 'متوقف' : 'Paused'}',
+                              '${bills.where((b) => !b.isActive).length} ${l10n.recurringPaused}',
                           color: textSecondary,
+                          leadingDot: true,
+                        ),
+                        StatusPill(
+                          icon: Icons.check_circle_outline_rounded,
+                          label: isArabic
+                              ? '$paidThisCycleCount مدفوعة'
+                              : '$paidThisCycleCount paid',
+                          color: AppColors.primaryLight,
                         ),
                       ],
                     ),
@@ -178,7 +391,7 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
 
             // Bills List
             Expanded(
-              child: _bills.isEmpty
+              child: bills.isEmpty
                   ? Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -190,29 +403,27 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            isArabic
-                                ? 'لا توجد فواتير متكررة بعد'
-                                : 'No recurring bills yet',
-                            style: TextStyle(color: textSecondary, fontSize: AppTypography.fontBodyLg),
+                            l10n.recurringNoBills,
+                            style: TextStyle(color: textSecondary, fontSize: 15),
                           ),
                         ],
                       ),
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-                      itemCount: _bills.length,
+                      itemCount: bills.length,
                       itemBuilder: (context, index) {
-                        final bill = _bills[index];
+                        final bill = bills[index];
                         return _RecurringBillTile(
                           bill: bill,
+                          controller: controller,
                           isArabic: isArabic,
-                          onToggle: () {
-                            setState(() {
-                              _bills[index] = bill.copyWith(
-                                isActive: !bill.isActive,
-                              );
-                            });
-                          },
+                          isPaidThisCycle: bill.isPaidForCycle(now),
+                          cycleKey: bill.cycleKeyFor(now),
+                          onToggle: () => _toggleBill(bill),
+                          onMarkPaid: () => _markBillAsPaid(bill),
+                          onEdit: () => _showEditBillDialog(bill),
+                          onDelete: () => _confirmDeleteBill(bill),
                         );
                       },
                     ),
@@ -224,53 +435,27 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _StatusPill({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: AppTypography.fontCaption,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _RecurringBillTile extends StatelessWidget {
   final RecurringBill bill;
+  final BudgetAiController? controller;
   final bool isArabic;
+  final bool isPaidThisCycle;
+  final String cycleKey;
   final VoidCallback onToggle;
+  final VoidCallback onMarkPaid;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   const _RecurringBillTile({
     required this.bill,
+    required this.controller,
     required this.isArabic,
+    required this.isPaidThisCycle,
+    required this.cycleKey,
     required this.onToggle,
+    required this.onMarkPaid,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   static const Map<String, IconData> _categoryIcons = {
@@ -288,117 +473,208 @@ class _RecurringBillTile extends StatelessWidget {
     'Transportation': AppColors.warning,
     'Entertainment': AppColors.primaryLight,
     'Health & Medical': AppColors.expense,
-    'Education': AppColors.primary,
+    'Education': AppColors.cyan,
     'Food & Dining': AppColors.mint,
     'Other': AppColors.textMuted,
   };
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
     final color = _categoryColors[bill.category] ?? AppColors.primaryLight;
     final icon = _categoryIcons[bill.category] ?? Icons.category_outlined;
-    final textPrimary = isDark ? AppColors.textPrimary : AppColors.lightTextPrimary;
-    final textSecondary = isDark ? AppColors.textSecondary : AppColors.lightTextSecondary;
-    final badgeBg = isDark ? AppColors.surfaceElevated : AppColors.lightBackground;
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
 
-    final amountStr = context.formatMoney(bill.amount);
-    final dueDayLabel = isArabic ? 'يوم' : 'Day';
+    final amountStr = controller != null
+        ? controller!.formatMoney(bill.amount, isArabic: isArabic)
+        : context.formatMoney(bill.amount);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: GlassCard(
+      child: FigmaCard(
         padding: const EdgeInsets.all(14),
         child: Opacity(
-          opacity: bill.isActive ? 1.0 : 0.5,
-          child: Row(
+          opacity: bill.isActive ? 1.0 : 0.6,
+          child: Column(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: color.withValues(alpha: 0.3)),
-                ),
-                child: Icon(icon, color: color, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      bill.name,
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: AppTypography.fontBody,
-                        fontWeight: FontWeight.w600,
-                      ),
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: color.withAlpha(28),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: color.withAlpha(70)),
                     ),
-                    const SizedBox(height: 4),
-                    Row(
+                    child: Icon(icon, color: color, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: badgeBg,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            _localizedFrequency(isArabic, bill.frequency),
-                            style: TextStyle(
-                              color: textSecondary,
-                              fontSize: AppTypography.fontCaptionSm,
-                            ),
+                        Text(
+                          bill.name,
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (bill.nextDueDate != null) ...[
-                          const SizedBox(width: 8),
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 12,
-                            color: textSecondary,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            '$dueDayLabel ${bill.dayOfMonth}',
-                            style: TextStyle(
-                              color: textSecondary,
-                              fontSize: AppTypography.fontCaptionSm,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.adaptiveElevated(context),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                _localizedFrequency(l10n, bill.frequency),
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 10.5,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                            if (bill.nextDueDate != null) ...[
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.calendar_today_outlined,
+                                size: 12,
+                                color: textSecondary,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${l10n.recurringDueDay} ${bill.dayOfMonth}',
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    amountStr,
-                    style: const TextStyle(
-                      color: AppColors.expense,
-                      fontSize: AppTypography.fontBody,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
                   ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 24,
-                    child: Switch.adaptive(
-                      value: bill.isActive,
-                      onChanged: (_) => onToggle(),
-                      activeThumbColor: AppColors.white,
-                      activeTrackColor: AppColors.primary,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        amountStr,
+                        style: const TextStyle(
+                          color: AppColors.expense,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        height: 24,
+                        child: Switch.adaptive(
+                          value: bill.isActive,
+                          onChanged: (_) => onToggle(),
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: AppColors.primary,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Divider(
+                height: 1,
+                color: AppColors.adaptiveBorder(context),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  // Mark as Paid / Paid badge
+                  if (isPaidThisCycle)
+                    StatusPill(
+                      icon: Icons.check_circle_rounded,
+                      label: isArabic
+                          ? 'مدفوعة ($cycleKey)'
+                          : 'Paid ($cycleKey)',
+                      color: AppColors.mint,
+                      fontSize: 11,
+                    )
+                  else
+                    InkWell(
+                      onTap: bill.isActive ? onMarkPaid : null,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: bill.isActive
+                              ? AppColors.primaryContainer
+                              : AppColors.adaptiveElevated(context),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: bill.isActive
+                                ? AppColors.primary.withAlpha(140)
+                                : AppColors.adaptiveBorder(context),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 14,
+                              color: bill.isActive
+                                  ? AppColors.primaryLight
+                                  : textSecondary,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              isArabic ? 'تحديد كمدفوع' : 'Mark as Paid',
+                              style: TextStyle(
+                                color: bill.isActive
+                                    ? AppColors.primaryLight
+                                    : textSecondary,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: l10n.edit,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: textSecondary,
+                    ),
+                    onPressed: onEdit,
+                  ),
+                  IconButton(
+                    tooltip: l10n.delete,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.expense,
+                    ),
+                    onPressed: onDelete,
                   ),
                 ],
               ),
@@ -410,22 +686,29 @@ class _RecurringBillTile extends StatelessWidget {
   }
 }
 
-class _AddRecurringBillDialog extends StatefulWidget {
-  const _AddRecurringBillDialog();
+class _RecurringBillFormDialog extends StatefulWidget {
+  const _RecurringBillFormDialog({
+    this.existingBill,
+    this.controller,
+  });
+
+  final RecurringBill? existingBill;
+  final BudgetAiController? controller;
 
   @override
-  State<_AddRecurringBillDialog> createState() =>
-      _AddRecurringBillDialogState();
+  State<_RecurringBillFormDialog> createState() =>
+      _RecurringBillFormDialogState();
 }
 
-class _AddRecurringBillDialogState extends State<_AddRecurringBillDialog> {
+class _RecurringBillFormDialogState extends State<_RecurringBillFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _amountController = TextEditingController();
+  late final TextEditingController _nameController;
+  late final TextEditingController _amountController;
 
-  String _selectedCategory = 'Housing & Utilities';
-  BillFrequency _selectedFrequency = BillFrequency.monthly;
-  int _dayOfMonth = 1;
+  late String _selectedCategory;
+  late BillFrequency _selectedFrequency;
+  late int _dayOfMonth;
+  String? _selectedAccountId;
 
   static const List<String> _categories = [
     'Housing & Utilities',
@@ -436,6 +719,24 @@ class _AddRecurringBillDialogState extends State<_AddRecurringBillDialog> {
     'Food & Dining',
     'Other',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingBill;
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _amountController = TextEditingController(
+      text: existing != null ? existing.amount.toDecimalString() : '',
+    );
+    _selectedCategory =
+        existing != null && _categories.contains(existing.category)
+        ? existing.category
+        : 'Housing & Utilities';
+    _selectedFrequency = existing?.frequency ?? BillFrequency.monthly;
+    _dayOfMonth = existing?.dayOfMonth ?? 1;
+    _selectedAccountId =
+        existing?.accountId ?? widget.controller?.activeAccounts.firstOrNull?.id;
+  }
 
   @override
   void dispose() {
@@ -450,251 +751,317 @@ class _AddRecurringBillDialogState extends State<_AddRecurringBillDialog> {
     final normalizedAmount = _amountController.text
         .trim()
         .toWesternArabicDigits();
-    final bill = RecurringBill(
-      id: 'rec-${DateTime.now().millisecondsSinceEpoch}',
-      name: _nameController.text.trim(),
-      amount: Money.parse(normalizedAmount),
-      category: _selectedCategory,
-      frequency: _selectedFrequency,
+    final existing = widget.existingBill;
+    final nextDue = RecurringBill.computeUpcomingDueDate(
       dayOfMonth: _dayOfMonth,
-      isActive: true,
-      nextDueDate: _computeNextDueDate(),
+      frequency: _selectedFrequency,
     );
+
+    final bill = existing != null
+        ? existing.copyWith(
+            name: _nameController.text.trim(),
+            amount: Money.parse(normalizedAmount),
+            category: _selectedCategory,
+            accountId: _selectedAccountId,
+            frequency: _selectedFrequency,
+            dayOfMonth: _dayOfMonth,
+            nextDueDate: nextDue,
+          )
+        : RecurringBill(
+            id: 'rec-${DateTime.now().millisecondsSinceEpoch}',
+            ownerId: widget.controller?.ownerId ?? 'demo-user-001',
+            name: _nameController.text.trim(),
+            amount: Money.parse(normalizedAmount),
+            category: _selectedCategory,
+            accountId: _selectedAccountId,
+            frequency: _selectedFrequency,
+            dayOfMonth: _dayOfMonth,
+            isActive: true,
+            nextDueDate: nextDue,
+          );
 
     Navigator.of(context).pop(bill);
   }
 
-  DateTime _computeNextDueDate() {
-    final now = DateTime.now();
-    var next = DateTime(now.year, now.month, _dayOfMonth);
-    if (next.isBefore(now) || next.isAtSameMomentAs(now)) {
-      next = DateTime(now.year, now.month + 1, _dayOfMonth);
-    }
-    return next;
-  }
-
-  String _catLabel(bool isArabic, String key) {
-    if (!isArabic) return key;
+  String _catLabel(dynamic l10n, String key) {
     switch (key) {
       case 'Housing & Utilities':
-        return 'سكن وفواتير';
+        return l10n.categoryHousing as String;
       case 'Transportation':
-        return 'مواصلات';
+        return l10n.categoryTransportation as String;
       case 'Entertainment':
-        return 'ترفيه';
+        return l10n.categoryEntertainment as String;
       case 'Health & Medical':
-        return 'صحة وعلاج';
+        return l10n.categoryHealth as String;
       case 'Education':
-        return 'تعليم';
+        return l10n.categoryEducation as String;
       case 'Food & Dining':
-        return 'طعام ومطاعم';
+        return l10n.categoryFood as String;
       default:
-        return 'أخرى';
+        return l10n.categoryOther as String;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final theme = Theme.of(context);
+    final isEditing = widget.existingBill != null;
+    final accounts = widget.controller?.activeAccounts ?? const [];
 
-    final cardColor = isDark ? AppColors.surfaceCard : AppColors.lightSurfaceCard;
-    final surfaceColor = isDark ? AppColors.surface : AppColors.lightSurface;
-    final borderColor = isDark ? AppColors.border : AppColors.lightBorder;
-    final dueDayLabel = isArabic ? 'يوم' : 'Day';
+    final maxDialogHeight =
+        (MediaQuery.sizeOf(context).height * 0.86).clamp(360.0, 620.0);
 
     return Dialog(
-      backgroundColor: cardColor,
+      backgroundColor: AppColors.adaptiveCard(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: borderColor),
+        side: BorderSide(color: AppColors.adaptiveBorder(context)),
       ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      shape: BoxShape.circle,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 440,
+          maxHeight: maxDialogHeight,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: AppColors.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isEditing ? Icons.edit_outlined : Icons.repeat,
+                        color: AppColors.primaryLight,
+                        size: 20,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.repeat,
-                      color: AppColors.primaryLight,
-                      size: 20,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        isEditing
+                            ? (isArabic ? 'تعديل الفاتورة' : 'Edit Bill')
+                            : l10n.recurringAddBill,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    isArabic ? 'إضافة فاتورة متكررة' : 'Add Recurring Bill',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              AppTextField(
-                controller: _nameController,
-                labelText: isArabic ? 'اسم الفاتورة' : 'Bill Name',
-                hintText: isArabic
-                    ? 'مثال: إيجار، إنترنت WE، قسط...'
-                    : 'e.g., Rent, Internet, Installment...',
-                prefixIcon: const Icon(Icons.description_outlined),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? (isArabic ? 'هذا الحقل مطلوب' : 'This field is required')
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: _amountController,
-                labelText: isArabic ? 'المبلغ' : 'Amount',
-                hintText: '0.00',
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+                  ],
                 ),
-                prefixIcon: const Icon(Icons.payments_outlined),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return isArabic ? 'هذا الحقل مطلوب' : 'This field is required';
-                  }
-                  try {
-                    final amount = Money.parse(
-                      value.trim().toWesternArabicDigits(),
-                    );
-                    if (!amount.isPositive) {
-                      return isArabic
-                          ? 'يجب أن يكون المبلغ أكبر من صفر'
-                          : 'Amount must be greater than zero';
-                    }
-                  } on FormatException {
-                    return isArabic ? 'مبلغ غير صالح' : 'Invalid amount';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isArabic ? 'الفئة' : 'Category',
-                style: theme.textTheme.labelMedium,
-              ),
-              const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: borderColor),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedCategory,
-                    isExpanded: true,
-                    dropdownColor: cardColor,
-                    items: _categories
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(_catLabel(isArabic, c)),
+                const SizedBox(height: 14),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppTextField(
+                          controller: _nameController,
+                          labelText: l10n.recurringBillName,
+                          hintText: l10n.recurringBillNameHint,
+                          prefixIcon: const Icon(Icons.description_outlined),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? l10n.fieldRequired
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        AppTextField(
+                          controller: _amountController,
+                          labelText: l10n.amount,
+                          hintText: '0.00',
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _selectedCategory = v);
-                    },
+                          prefixIcon: const Icon(Icons.payments_outlined),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return l10n.fieldRequired;
+                            }
+                            try {
+                              final amount = Money.parse(
+                                value.trim().toWesternArabicDigits(),
+                              );
+                              if (!amount.isPositive) {
+                                return l10n.amountMustBePositive;
+                              }
+                            } on FormatException {
+                              return l10n.invalidAmount;
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        Text(l10n.category, style: theme.textTheme.labelMedium),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: AppColors.adaptiveSurface(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.adaptiveBorder(context),
+                            ),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: _selectedCategory,
+                              isExpanded: true,
+                              dropdownColor: AppColors.adaptiveCard(context),
+                              items: _categories
+                                  .map(
+                                    (c) => DropdownMenuItem(
+                                      value: c,
+                                      child: Text(_catLabel(l10n, c)),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => _selectedCategory = v);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                        if (accounts.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            isArabic ? 'حساب الدفع' : 'Payment Account',
+                            style: theme.textTheme.labelMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: AppColors.adaptiveSurface(context),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.adaptiveBorder(context),
+                              ),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedAccountId ?? accounts.first.id,
+                                isExpanded: true,
+                                dropdownColor: AppColors.adaptiveCard(context),
+                                items: accounts
+                                    .map(
+                                      (acc) => DropdownMenuItem(
+                                        value: acc.id,
+                                        child: Text(acc.name),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setState(() => _selectedAccountId = v);
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.recurringFrequency,
+                          style: theme.textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        SegmentedButton<BillFrequency>(
+                          segments: [
+                            ButtonSegment(
+                              value: BillFrequency.monthly,
+                              label: Text(l10n.recurringMonthly),
+                            ),
+                            ButtonSegment(
+                              value: BillFrequency.quarterly,
+                              label: Text(l10n.recurringQuarterly),
+                            ),
+                            ButtonSegment(
+                              value: BillFrequency.yearly,
+                              label: Text(l10n.recurringYearly),
+                            ),
+                          ],
+                          selected: {_selectedFrequency},
+                          onSelectionChanged: (sel) {
+                            setState(() => _selectedFrequency = sel.first);
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.recurringDayOfMonth,
+                          style: theme.textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: AppColors.adaptiveSurface(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.adaptiveBorder(context),
+                            ),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<int>(
+                              value: _dayOfMonth,
+                              isExpanded: true,
+                              dropdownColor: AppColors.adaptiveCard(context),
+                              items: List.generate(
+                                28,
+                                (i) => DropdownMenuItem(
+                                  value: i + 1,
+                                  child: Text('${l10n.recurringDueDay} ${i + 1}'),
+                                ),
+                              ),
+                              onChanged: (v) {
+                                if (v != null) setState(() => _dayOfMonth = v);
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isArabic ? 'التكرار' : 'Frequency',
-                style: theme.textTheme.labelMedium,
-              ),
-              const SizedBox(height: 6),
-              SegmentedButton<BillFrequency>(
-                segments: [
-                  ButtonSegment(
-                    value: BillFrequency.monthly,
-                    label: Text(isArabic ? 'شهري' : 'Monthly'),
-                  ),
-                  ButtonSegment(
-                    value: BillFrequency.quarterly,
-                    label: Text(isArabic ? 'ربع سنوي' : 'Quarterly'),
-                  ),
-                  ButtonSegment(
-                    value: BillFrequency.yearly,
-                    label: Text(isArabic ? 'سنوي' : 'Yearly'),
-                  ),
-                ],
-                selected: {_selectedFrequency},
-                onSelectionChanged: (sel) {
-                  setState(() => _selectedFrequency = sel.first);
-                },
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isArabic ? 'يوم الاستحقاق' : 'Due Day of Month',
-                style: theme.textTheme.labelMedium,
-              ),
-              const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: borderColor),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<int>(
-                    value: _dayOfMonth,
-                    isExpanded: true,
-                    dropdownColor: cardColor,
-                    items: List.generate(
-                      28,
-                      (i) => DropdownMenuItem(
-                        value: i + 1,
-                        child: Text('$dueDayLabel ${i + 1}'),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(l10n.cancel),
                       ),
                     ),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _dayOfMonth = v);
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _submit,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.onPrimary,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _submit,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.onPrimary,
+                        ),
+                        child: Text(isEditing ? l10n.save : l10n.add),
                       ),
-                      child: Text(isArabic ? 'إضافة' : 'Add'),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

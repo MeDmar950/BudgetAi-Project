@@ -16,6 +16,11 @@ final class Transaction {
   final String description;
   final DateTime dateTime;
   final bool isDraft; // True for OCR or AI drafts awaiting user review
+  final String merchant;
+  final bool aiVerified;
+  final String? receiptAttachment;
+  final bool isRecurring;
+  final bool taxDeductible;
 
   Transaction({
     required this.id,
@@ -28,6 +33,11 @@ final class Transaction {
     this.description = '',
     required this.dateTime,
     this.isDraft = false,
+    this.merchant = '',
+    this.aiVerified = false,
+    this.receiptAttachment,
+    this.isRecurring = false,
+    this.taxDeductible = false,
   }) {
     if (!amount.isPositive) {
       throw ArgumentError('Transaction amount must be strictly positive');
@@ -52,6 +62,13 @@ final class Transaction {
     }
   }
 
+  /// Display title preferring merchant, then description, then category.
+  String get displayTitle {
+    if (merchant.trim().isNotEmpty) return merchant;
+    if (description.trim().isNotEmpty) return description;
+    return category;
+  }
+
   Transaction copyWith({
     String? id,
     String? ownerId,
@@ -59,10 +76,16 @@ final class Transaction {
     TransactionType? type,
     String? accountId,
     String? destinationAccountId,
+    bool clearDestinationAccountId = false,
     String? category,
     String? description,
     DateTime? dateTime,
     bool? isDraft,
+    String? merchant,
+    bool? aiVerified,
+    String? receiptAttachment,
+    bool? isRecurring,
+    bool? taxDeductible,
   }) {
     return Transaction(
       id: id ?? this.id,
@@ -70,11 +93,18 @@ final class Transaction {
       amount: amount ?? this.amount,
       type: type ?? this.type,
       accountId: accountId ?? this.accountId,
-      destinationAccountId: destinationAccountId ?? this.destinationAccountId,
+      destinationAccountId: clearDestinationAccountId
+          ? null
+          : (destinationAccountId ?? this.destinationAccountId),
       category: category ?? this.category,
       description: description ?? this.description,
       dateTime: dateTime ?? this.dateTime,
       isDraft: isDraft ?? this.isDraft,
+      merchant: merchant ?? this.merchant,
+      aiVerified: aiVerified ?? this.aiVerified,
+      receiptAttachment: receiptAttachment ?? this.receiptAttachment,
+      isRecurring: isRecurring ?? this.isRecurring,
+      taxDeductible: taxDeductible ?? this.taxDeductible,
     );
   }
 

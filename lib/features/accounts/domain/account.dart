@@ -1,73 +1,49 @@
 import 'package:budget_ai/core/money/money.dart';
 
-/// Supported financial account channels in Egypt and BudgetAI.
-enum AccountType { bank, cash, vodafoneCash, instaPay, savings, other }
+/// Account classification matching the Add Account & Accounts screens.
+enum AccountType { cash, checking, savings, other }
 
-/// Represents a user financial account (e.g. CIB Bank, Cash, Vodafone Cash, InstaPay).
+/// Represents a user financial account (e.g. Checking, Savings Vault, Cash Wallet, Emergency Fund).
 final class Account {
   final String id;
   final String name;
-  final String? nameAr;
-  final AccountType type;
   final Money initialBalance;
-  final String? subtitle;
-  final String? subtitleAr;
+  final DateTime createdAt;
+  final AccountType type;
+  final String? last4;
   final bool includeInTotal;
   final bool isArchived;
-  final DateTime createdAt;
 
   const Account({
     required this.id,
     required this.name,
-    this.nameAr,
-    this.type = AccountType.bank,
     required this.initialBalance,
-    this.subtitle,
-    this.subtitleAr,
+    required this.createdAt,
+    this.type = AccountType.checking,
+    this.last4,
     this.includeInTotal = true,
     this.isArchived = false,
-    required this.createdAt,
   });
-
-  /// Returns the localized display name based on active locale.
-  String localizedName(bool isArabic) {
-    if (isArabic && nameAr != null && nameAr!.trim().isNotEmpty) {
-      return nameAr!;
-    }
-    return name;
-  }
-
-  /// Returns the localized subtitle/identifier (e.g. masked card or handle).
-  String? localizedSubtitle(bool isArabic) {
-    if (isArabic && subtitleAr != null && subtitleAr!.trim().isNotEmpty) {
-      return subtitleAr;
-    }
-    return subtitle;
-  }
 
   Account copyWith({
     String? id,
     String? name,
-    String? nameAr,
-    AccountType? type,
     Money? initialBalance,
-    String? subtitle,
-    String? subtitleAr,
+    DateTime? createdAt,
+    AccountType? type,
+    String? last4,
     bool? includeInTotal,
     bool? isArchived,
-    DateTime? createdAt,
   }) {
     return Account(
       id: id ?? this.id,
       name: name ?? this.name,
-      nameAr: nameAr ?? this.nameAr,
-      type: type ?? this.type,
       initialBalance: initialBalance ?? this.initialBalance,
-      subtitle: subtitle ?? this.subtitle,
-      subtitleAr: subtitleAr ?? this.subtitleAr,
+      createdAt: createdAt ?? this.createdAt,
+      type: type ?? this.type,
+      last4: last4 ?? this.last4,
       includeInTotal: includeInTotal ?? this.includeInTotal,
       isArchived: isArchived ?? this.isArchived,
-      createdAt: createdAt ?? this.createdAt,
     );
   }
 

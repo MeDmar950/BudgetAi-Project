@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/routing/app_routes.dart';
+import 'core/state/budget_ai_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/mock_auth_repository.dart';
 
@@ -25,12 +26,14 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
   Locale _locale = const Locale('ar'); // Default to Egypt-first Arabic (RTL)
   ThemeMode _themeMode = ThemeMode.dark;
   late final MockAuthRepository _authRepository;
+  late final BudgetAiController _controller;
   late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
     _authRepository = MockAuthRepository();
+    _controller = BudgetAiController();
     _router = createAppRouter(
       onToggleLanguage: _toggleLocale,
       getLocale: () => _locale,
@@ -44,6 +47,7 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
   @override
   void dispose() {
     _authRepository.dispose();
+    _controller.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -66,16 +70,19 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'BudgetAI',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: _themeMode,
-      locale: _locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      routerConfig: _router,
+    return BudgetAiScope(
+      controller: _controller,
+      child: MaterialApp.router(
+        title: 'BudgetAI',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: _themeMode,
+        locale: _locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        routerConfig: _router,
+      ),
     );
   }
 }
