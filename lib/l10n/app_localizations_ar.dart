@@ -370,4 +370,85 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get justNow => 'الآن';
+
+  @override
+  String get ocrScannerTitle => 'ماسح الفواتير';
+
+  @override
+  String get ocrScanReceipt => 'مسح فاتورة';
+
+  @override
+  String get ocrScanning => 'جاري المسح...';
+
+  @override
+  String get ocrPlaceReceipt => 'ضع الفاتورة داخل الإطار';
+
+  @override
+  String get ocrRawText => 'النص الممسوح';
+
+  @override
+  String get ocrExtractedText => 'بيانات الفاتورة المستخرجة';
+
+  @override
+  String get ocrMerchant => 'التاجر';
+
+  @override
+  String get ocrDraftReview => 'مراجعة المسودة';
+
+  @override
+  String get ocrConfirmDraft => 'تأكيد وحفظ';
+
+  @override
+  String get ocrDiscardDraft => 'تجاهل المسودة';
+
+  @override
+  String get ocrDraftConfirmed => 'تم تأكيد الفاتورة وحفظها';
+
+  @override
+  String get ocrDraftDiscarded => 'تم تجاهل المسودة';
+
+  @override
+  String get recurringBills => 'الفواتير المتكررة';
+
+  @override
+  String get recurringAddBill => 'إضافة فاتورة';
+
+  @override
+  String get recurringBillName => 'اسم الفاتورة';
+
+  @override
+  String get recurringBillNameHint => 'مثال: إيجار، نتفليكس';
+
+  @override
+  String get recurringFrequency => 'التكرار';
+
+  @override
+  String get recurringMonthly => 'شهري';
+
+  @override
+  String get recurringQuarterly => 'ربع سنوي';
+
+  @override
+  String get recurringYearly => 'سنوي';
+
+  @override
+  String get recurringDayOfMonth => 'يوم الاستحقاق';
+
+  @override
+  String get recurringDueDay => 'يوم';
+
+  @override
+  String get recurringMonthlyTotal => 'الإجمالي الشهري';
+
+  @override
+  String get recurringActive => 'نشط';
+
+  @override
+  String get recurringPaused => 'متوقف';
+
+  @override
+  String get recurringNoBills => 'لا توجد فواتير متكررة بعد';
+
+  @override
+  String get recurringBillAdded => 'تمت إضافة الفاتورة';
 }

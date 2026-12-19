@@ -1,65 +1,628 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_categories.dart';
 import '../../../core/localization/l10n_extension.dart';
-import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/state/budget_ai_controller.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/widgets.dart';
-import '../data/mock_transactions_repository.dart';
-import '../domain/balance_calculator.dart';
+import '../../../core/widgets/figma_components.dart';
 import '../domain/transaction.dart';
 
-class LedgerTransactionView {
-  const LedgerTransactionView({
-    required this.id,
-    required this.groupKey,
-    required this.merchantEn,
-    required this.merchantAr,
-    required this.categoryEn,
-    required this.categoryAr,
-    required this.accountEn,
-    required this.accountAr,
-    required this.timeEn,
-    required this.timeAr,
-    required this.dateFullEn,
-    required this.dateFullAr,
-    required this.minorUnits,
-    required this.kind,
-    required this.icon,
-    this.noteEn = 'Weekly purchase',
-    this.noteAr = 'مشتريات أسبوعية',
-    this.receiptFile = 'receipt_nov6.jpg',
-    this.aiVerified = true,
+enum _TxTypeFilter { all, income, expense }
+
+/// Transactions ledger screen matching BudgetAI Figma Image 14.
+class TransactionsScreen extends StatefulWidget {
+  const TransactionsScreen({
+    super.key,
+    this.initialCategoryFilter,
+    this.initialAccountFilter,
   });
 
-  final String id;
-  final String groupKey;
-  final String merchantEn;
-  final String merchantAr;
-  final String categoryEn;
-  final String categoryAr;
-  final String accountEn;
-  final String accountAr;
-  final String timeEn;
-  final String timeAr;
-  final String dateFullEn;
-  final String dateFullAr;
-  final int minorUnits;
-  final String kind;
-  final IconData icon;
-  final String noteEn;
-  final String noteAr;
-  final String receiptFile;
-  final bool aiVerified;
+  final String? initialCategoryFilter;
+  final String? initialAccountFilter;
+
+  @override
+  State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
-class _FilterPillChip extends StatelessWidget {
-  const _FilterPillChip({
+class _TransactionsScreenState extends State<TransactionsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  _TxTypeFilter _typeFilter = _TxTypeFilter.all;
+  String? _categoryFilter;
+  String? _accountFilter;
+
+  @override
+  void initState() {
+    super.initState();
+    _categoryFilter = widget.initialCategoryFilter;
+    _accountFilter = widget.initialAccountFilter;
+  }
+
+  @override
+  void didUpdateWidget(covariant TransactionsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialCategoryFilter != oldWidget.initialCategoryFilter &&
+        widget.initialCategoryFilter != null) {
+      _categoryFilter = widget.initialCategoryFilter;
+    }
+    if (widget.initialAccountFilter != oldWidget.initialAccountFilter &&
+        widget.initialAccountFilter != null) {
+      _accountFilter = widget.initialAccountFilter;
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final controller = BudgetAiScope.of(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+
+    final month = controller.selectedMonth;
+    final monthTx = controller.transactionsForMonth(month.year, month.month);
+    final query = _searchController.text.trim().toLowerCase();
+
+    final filtered = monthTx.where((tx) {
+      if (_typeFilter == _TxTypeFilter.income &&
+          tx.type != TransactionType.income) {
+        return false;
+      }
+      if (_typeFilter == _TxTypeFilter.expense &&
+          tx.type != TransactionType.expense) {
+        return false;
+      }
+      if (_categoryFilter != null && tx.category != _categoryFilter) {
+        return false;
+      }
+      if (_accountFilter != null &&
+          tx.accountId != _accountFilter &&
+          tx.destinationAccountId != _accountFilter) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final hay =
+            '${tx.displayTitle} ${tx.category} ${tx.description}'.toLowerCase();
+        if (!hay.contains(query)) return false;
+      }
+      return true;
+    }).toList();
+
+    final cashFlow = controller.cashFlowForMonth(month.year, month.month);
+
+    // Group filtered transactions by day label
+    final grouped = <String, List<Transaction>>{};
+    for (final tx in filtered) {
+      final label = _dateSectionLabel(tx.dateTime, isArabic);
+      grouped.putIfAbsent(label, () => []).add(tx);
+    }
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => context.push(AppRoutes.addTransaction),
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        child: const Icon(Icons.add_rounded),
+      ),
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: BudgetAiHeader(
+                subtitle: l10n.transactions,
+                extraAction: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.ocrScannerTitle,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.document_scanner_outlined,
+                        color: textSecondary,
+                        size: 20,
+                      ),
+                      onPressed: () => context.push(AppRoutes.ocrScan),
+                    ),
+                    IconButton(
+                      tooltip: l10n.recurringBills,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.repeat_rounded,
+                        color: textSecondary,
+                        size: 20,
+                      ),
+                      onPressed: () => context.push(AppRoutes.recurringBills),
+                    ),
+                  ],
+                ),
+                onNotificationsTap: () {},
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+              sliver: SliverList.list(
+                children: [
+                  Text(
+                    l10n.transactions,
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    isArabic
+                        ? 'ابحث وصفّ وراجع كل دخل ومصروف.'
+                        : 'Search, filter and review every income and expense.',
+                    style: TextStyle(color: textSecondary, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Search bar + Reset filter button
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (_) => setState(() {}),
+                          style: TextStyle(color: textPrimary, fontSize: 14),
+                          decoration: InputDecoration(
+                            hintText: isArabic
+                                ? 'ابحث في المعاملات'
+                                : 'Search transactions',
+                            hintStyle: TextStyle(
+                              color: AppColors.adaptiveTextMuted(context),
+                              fontSize: 13.5,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.search_rounded,
+                              color: textSecondary,
+                              size: 20,
+                            ),
+                            filled: true,
+                            fillColor: AppColors.adaptiveCard(context),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 11,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: AppColors.adaptiveBorder(context),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () {
+                          setState(() {
+                            _typeFilter = _TxTypeFilter.all;
+                            _categoryFilter = null;
+                            _accountFilter = null;
+                            _searchController.clear();
+                          });
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.adaptiveCard(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: (_categoryFilter != null ||
+                                      _accountFilter != null)
+                                  ? AppColors.primary
+                                  : AppColors.adaptiveBorder(context),
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.filter_list_rounded,
+                            color: (_categoryFilter != null ||
+                                    _accountFilter != null)
+                                ? AppColors.primaryLight
+                                : textPrimary,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Filter Chips Row: Month | Category | Account
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _FilterChipPill(
+                          icon: Icons.calendar_today_outlined,
+                          label: _shortMonth(month, isArabic),
+                          active: false,
+                          onTap: () => controller.shiftSelectedMonth(-1),
+                        ),
+                        const SizedBox(width: 8),
+                        _FilterChipPill(
+                          label: _categoryFilter != null
+                              ? AppCategories.localizedLabel(
+                                  _categoryFilter!,
+                                  isArabic: isArabic,
+                                )
+                              : l10n.category,
+                          active: _categoryFilter != null,
+                          onTap: () => _pickCategoryFilter(isArabic),
+                        ),
+                        const SizedBox(width: 8),
+                        _FilterChipPill(
+                          label: _accountFilter != null
+                              ? (controller.accountById(_accountFilter!)?.name ??
+                                    l10n.accounts)
+                              : (isArabic ? 'الحساب' : 'Account'),
+                          active: _accountFilter != null,
+                          onTap: () => _pickAccountFilter(controller, isArabic),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Segmented Control: All | Income | Expense
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.adaptiveCard(context),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        _SegmentPill(
+                          label: isArabic ? 'الكل' : 'All',
+                          selected: _typeFilter == _TxTypeFilter.all,
+                          onTap: () =>
+                              setState(() => _typeFilter = _TxTypeFilter.all),
+                        ),
+                        _SegmentPill(
+                          label: l10n.income,
+                          selected: _typeFilter == _TxTypeFilter.income,
+                          onTap: () => setState(
+                            () => _typeFilter = _TxTypeFilter.income,
+                          ),
+                        ),
+                        _SegmentPill(
+                          label: l10n.expense,
+                          selected: _typeFilter == _TxTypeFilter.expense,
+                          onTap: () => setState(
+                            () => _typeFilter = _TxTypeFilter.expense,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Income & Expenses Summary Pair
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FigmaCard(
+                          padding: const EdgeInsets.all(13),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isArabic ? 'الدخل' : 'INCOME',
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                controller.formatMoney(
+                                  cashFlow.totalIncome,
+                                  isArabic: isArabic,
+                                  showPlusSign: true,
+                                ),
+                                style: const TextStyle(
+                                  color: AppColors.mint,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FigmaCard(
+                          padding: const EdgeInsets.all(13),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isArabic ? 'المصروفات' : 'EXPENSES',
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                controller.formatMoney(
+                                  -cashFlow.totalExpense,
+                                  isArabic: isArabic,
+                                ),
+                                style: const TextStyle(
+                                  color: AppColors.expense,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  InfoBanner(
+                    message: isArabic
+                        ? 'التحويلات بين حساباتك لا تُحتسب كدخل أو مصروف.'
+                        : 'Transfers between your accounts are not counted as income or expenses.',
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (grouped.isEmpty)
+                    FigmaCard(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.receipt_long_outlined,
+                            size: 40,
+                            color: textSecondary,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            l10n.noTransactionsYet,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ...grouped.entries.map((entry) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.key,
+                              style: TextStyle(
+                                color: textSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            FigmaCard(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Column(
+                                children: [
+                                  for (
+                                    var i = 0;
+                                    i < entry.value.length;
+                                    i++
+                                  ) ...[
+                                    _LedgerRow(
+                                      tx: entry.value[i],
+                                      controller: controller,
+                                      isArabic: isArabic,
+                                      onTap: () => context.push(
+                                        AppRoutes.transactionDetails,
+                                        extra: entry.value[i],
+                                      ),
+                                    ),
+                                    if (i < entry.value.length - 1)
+                                      Divider(
+                                        height: 1,
+                                        indent: 62,
+                                        color: AppColors.adaptiveBorder(
+                                          context,
+                                        ),
+                                      ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickCategoryFilter(bool isArabic) async {
+    final cats = <String?>[null, ...AppCategories.expenseCategories];
+    final picked = await showModalBottomSheet<String?>(
+      context: context,
+      backgroundColor: AppColors.adaptiveCard(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: cats.map((cat) {
+          return ListTile(
+            title: Text(
+              cat == null
+                  ? (isArabic ? 'كل الفئات' : 'All Categories')
+                  : AppCategories.localizedLabel(cat, isArabic: isArabic),
+              style: TextStyle(
+                color: AppColors.adaptiveTextPrimary(context),
+              ),
+            ),
+            trailing: _categoryFilter == cat
+                ? const Icon(Icons.check, color: AppColors.primary)
+                : null,
+            onTap: () => Navigator.of(ctx).pop(cat ?? '__ALL__'),
+          );
+        }).toList(),
+      ),
+    );
+    if (picked == null) return;
+    setState(() {
+      _categoryFilter = picked == '__ALL__' ? null : picked;
+    });
+  }
+
+  Future<void> _pickAccountFilter(
+    BudgetAiController controller,
+    bool isArabic,
+  ) async {
+    final picked = await showModalBottomSheet<String?>(
+      context: context,
+      backgroundColor: AppColors.adaptiveCard(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: [
+          ListTile(
+            title: Text(
+              isArabic ? 'كل الحسابات' : 'All Accounts',
+              style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+            ),
+            trailing: _accountFilter == null
+                ? const Icon(Icons.check, color: AppColors.primary)
+                : null,
+            onTap: () => Navigator.of(ctx).pop('__ALL__'),
+          ),
+          ...controller.accounts.map((acc) {
+            return ListTile(
+              title: Text(
+                acc.name,
+                style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
+              ),
+              trailing: _accountFilter == acc.id
+                  ? const Icon(Icons.check, color: AppColors.primary)
+                  : null,
+              onTap: () => Navigator.of(ctx).pop(acc.id),
+            );
+          }),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    setState(() {
+      _accountFilter = picked == '__ALL__' ? null : picked;
+    });
+  }
+
+  String _dateSectionLabel(DateTime dt, bool isArabic) {
+    final now = DateTime.now();
+    final day = DateTime(dt.year, dt.month, dt.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return isArabic ? 'اليوم' : 'TODAY';
+    if (diff == 1) return isArabic ? 'أمس' : 'YESTERDAY';
+    const months = [
+      'JAN',
+      'FEB',
+      'MAR',
+      'APR',
+      'MAY',
+      'JUN',
+      'JUL',
+      'AUG',
+      'SEP',
+      'OCT',
+      'NOV',
+      'DEC',
+    ];
+    return '${months[dt.month - 1]} ${dt.day}';
+  }
+
+  String _shortMonth(DateTime dt, bool isArabic) {
+    const en = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    const ar = [
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ];
+    return '${isArabic ? ar[dt.month - 1] : en[dt.month - 1]} ${dt.year}';
+  }
+}
+
+class _FilterChipPill extends StatelessWidget {
+  const _FilterChipPill({
     this.icon,
     required this.label,
-    this.active = false,
+    required this.active,
     required this.onTap,
   });
 
@@ -70,46 +633,46 @@ class _FilterPillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: active
               ? AppColors.primaryContainer
-              : (isDark ? AppColors.surface : AppColors.lightSurface),
+              : AppColors.adaptiveCard(context),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: active
                 ? AppColors.primary
-                : (isDark ? AppColors.border : AppColors.lightBorder),
+                : AppColors.adaptiveBorder(context),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 13, color: AppColors.textSecondary),
+              Icon(
+                icon,
+                size: 13,
+                color: AppColors.adaptiveTextSecondary(context),
+              ),
               const SizedBox(width: 6),
             ],
             Text(
               label,
               style: TextStyle(
-                fontSize: AppTypography.fontCaption,
+                color: AppColors.adaptiveTextPrimary(context),
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: active
-                    ? AppColors.primaryLight
-                    : (isDark
-                          ? AppColors.textPrimary
-                          : AppColors.lightTextPrimary),
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(
+            Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 15,
-              color: AppColors.textMuted,
+              color: AppColors.adaptiveTextSecondary(context),
             ),
           ],
         ),
@@ -118,43 +681,39 @@ class _FilterPillChip extends StatelessWidget {
   }
 }
 
-class _SegmentTab extends StatelessWidget {
-  const _SegmentTab({
+class _SegmentPill extends StatelessWidget {
+  const _SegmentPill({
     required this.label,
-    required this.active,
+    required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final bool active;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+        child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: active
-                ? (isDark
-                      ? AppColors.surfaceElevated
-                      : AppColors.primaryContainer)
+            color: selected
+                ? AppColors.adaptiveElevated(context)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
+          alignment: Alignment.center,
           child: Text(
             label,
-            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: AppTypography.fontBodySm,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active
-                  ? (isDark ? AppColors.textPrimary : AppColors.primaryDark)
-                  : AppColors.textMuted,
+              color: selected
+                  ? AppColors.adaptiveTextPrimary(context)
+                  : AppColors.adaptiveTextSecondary(context),
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
         ),
@@ -163,560 +722,125 @@ class _SegmentTab extends StatelessWidget {
   }
 }
 
-class TransactionsScreen extends StatefulWidget {
-  const TransactionsScreen({super.key});
+class _LedgerRow extends StatelessWidget {
+  const _LedgerRow({
+    required this.tx,
+    required this.controller,
+    required this.isArabic,
+    required this.onTap,
+  });
 
-  @override
-  State<TransactionsScreen> createState() => _TransactionsScreenState();
-}
-
-class _TransactionsScreenState extends State<TransactionsScreen> {
-  final _repository = MockTransactionsRepository.instance;
-  final _searchController = TextEditingController();
-  late final Stream<List<Transaction>> _transactionsStream;
-  String _searchQuery = '';
-  String _selectedTab = 'all';
-  String _selectedCategory = 'all';
-
-  @override
-  void initState() {
-    super.initState();
-    _transactionsStream = _repository.watchTransactions(ownerId: 'mock-user');
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _clearFilters() {
-    setState(() {
-      _selectedTab = 'all';
-      _selectedCategory = 'all';
-      _searchQuery = '';
-      _searchController.clear();
-    });
-  }
-
-  Future<void> _openDetails(LedgerTransactionView tx) async {
-    final domainTx = await _repository.getById(tx.id);
-    if (!mounted || domainTx == null) return;
-    await context.push(AppRoutes.transactionDetails, extra: domainTx);
-  }
+  final Transaction tx;
+  final BudgetAiController controller;
+  final bool isArabic;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final localeCode = isArabic ? 'ar' : 'en';
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+    final isIncome = tx.type == TransactionType.income;
+    final isTransfer = tx.type == TransactionType.transfer;
 
-    return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.background
-          : AppColors.lightBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
+    final acc = controller.accountById(tx.accountId);
+    final destAcc = tx.destinationAccountId != null
+        ? controller.accountById(tx.destinationAccountId!)
+        : null;
+    final accDisplay = isTransfer && destAcc != null
+        ? '${acc?.name ?? ''} → ${destAcc.name}'
+        : (acc?.last4 != null ? '${acc!.name} ••${acc.last4}' : (acc?.name ?? ''));
+
+    final amountStr = isTransfer
+        ? controller.formatMoney(tx.amount, isArabic: isArabic)
+        : controller.formatMoney(
+            isIncome ? tx.amount : -tx.amount,
+            isArabic: isArabic,
+            showPlusSign: true,
+          );
+
+    final amountColor = isIncome
+        ? AppColors.mint
+        : (isTransfer ? textPrimary : AppColors.expense);
+
+    final hour = tx.dateTime.hour % 12 == 0 ? 12 : tx.dateTime.hour % 12;
+    final min = tx.dateTime.minute.toString().padLeft(2, '0');
+    final amPm = tx.dateTime.hour >= 12 ? 'PM' : 'AM';
+    final subRight = isTransfer
+        ? (isArabic ? 'غير محتسب' : 'Not counted')
+        : '$hour:$min $amPm';
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
           children: [
-            FigmaTabHeader(
-              subtitle: l10n.transactions,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isIncome
+                    ? AppColors.mintContainer
+                    : AppColors.adaptiveElevated(context),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isIncome
+                      ? AppColors.mint.withAlpha(80)
+                      : AppColors.adaptiveBorder(context),
+                ),
+              ),
+              child: Icon(
+                AppCategories.iconFor(tx.category),
+                color: isIncome
+                    ? AppColors.mint
+                    : AppCategories.colorFor(tx.category),
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconButton(
-                    tooltip: isArabic ? 'إضافة معاملة' : 'Add Transaction',
-                    onPressed: () => context.push(AppRoutes.addTransaction),
-                    icon: const Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: 22,
-                      color: AppColors.primaryLight,
+                  Text(
+                    tx.displayTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  IconButton(
-                    tooltip: isArabic ? 'مسح إيصال' : 'Scan Receipt',
-                    onPressed: () => context.push(AppRoutes.ocrScan),
-                    icon: Icon(
-                      Icons.document_scanner_outlined,
-                      size: 20,
-                      color: isDark
-                          ? AppColors.textPrimary
-                          : AppColors.lightTextPrimary,
-                    ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${AppCategories.localizedLabel(tx.category, isArabic: isArabic)} · $accDisplay',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: textSecondary, fontSize: 11.5),
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: StreamBuilder<List<Transaction>>(
-                initialData: _repository.getCurrentTransactions(
-                  ownerId: 'mock-user',
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  amountStr,
+                  style: TextStyle(
+                    color: amountColor,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-                stream: _transactionsStream,
-                builder: (context, snapshot) {
-                  final transactions = snapshot.data ?? const [];
-                  final views = transactions
-                      .map(_repository.toLedgerView)
-                      .toList();
-
-                  final filtered = views.where((tx) {
-                    if (_selectedTab == 'income' && tx.kind != 'income') {
-                      return false;
-                    }
-                    if (_selectedTab == 'expense' && tx.kind != 'expense') {
-                      return false;
-                    }
-                    if (_selectedTab == 'transfer' && tx.kind != 'transfer') {
-                      return false;
-                    }
-                    if (_selectedCategory != 'all' &&
-                        tx.categoryEn != _selectedCategory) {
-                      return false;
-                    }
-                    if (_searchQuery.isNotEmpty) {
-                      final q = _searchQuery.toLowerCase();
-                      return tx.merchantEn.toLowerCase().contains(q) ||
-                          tx.merchantAr.toLowerCase().contains(q) ||
-                          tx.categoryEn.toLowerCase().contains(q) ||
-                          tx.categoryAr.toLowerCase().contains(q) ||
-                          tx.accountEn.toLowerCase().contains(q) ||
-                          tx.accountAr.toLowerCase().contains(q) ||
-                          tx.noteEn.toLowerCase().contains(q) ||
-                          tx.noteAr.toLowerCase().contains(q);
-                    }
-                    return true;
-                  }).toList();
-
-                  final filteredDomain = filtered
-                      .map(
-                        (view) =>
-                            transactions.firstWhere((tx) => tx.id == view.id),
-                      )
-                      .where((tx) => !tx.isDraft);
-                  final cashFlow = BalanceCalculator.calculateCashFlow(
-                    transactions: filteredDomain,
-                  );
-
-                  final items = <Object>[];
-                  final seenGroups = <String>{};
-                  final orderedGroups = <String>[];
-                  for (final tx in filtered) {
-                    if (seenGroups.add(tx.groupKey)) {
-                      orderedGroups.add(tx.groupKey);
-                    }
-                  }
-                  for (final group in orderedGroups) {
-                    final groupItems = filtered
-                        .where((tx) => tx.groupKey == group)
-                        .toList();
-                    if (groupItems.isEmpty) continue;
-                    items.add(group);
-                    items.addAll(groupItems);
-                  }
-
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 448),
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-                        itemCount: filtered.isEmpty ? 6 : items.length + 6,
-                        itemBuilder: (context, index) {
-                          if (index == 0) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  l10n.transactions,
-                                  style: TextStyle(
-                                    fontSize: AppTypography.fontDisplaySm,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.5,
-                                    color: isDark
-                                        ? AppColors.textPrimary
-                                        : AppColors.lightTextPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  isArabic
-                                      ? 'ابحث وصفِّ وراجع كل عمليات الدخل والمصروف.'
-                                      : 'Search, filter and review every income and expense.',
-                                  style: TextStyle(
-                                    fontSize: AppTypography.fontBodySm,
-                                    color: isDark
-                                        ? AppColors.textSecondary
-                                        : AppColors.lightTextSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                              ],
-                            );
-                          }
-                          if (index == 1) {
-                            return Column(
-                              children: [
-                                TextField(
-                                  controller: _searchController,
-                                  onChanged: (value) => setState(
-                                    () => _searchQuery = value.trim(),
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText: isArabic
-                                        ? 'ابحث في المعاملات...'
-                                        : 'Search transactions',
-                                    prefixIcon: const Icon(
-                                      Icons.search_rounded,
-                                      size: 19,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    filled: true,
-                                    fillColor: isDark
-                                        ? AppColors.inputSurface
-                                        : AppColors.lightSurface,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-                            );
-                          }
-                          if (index == 2) {
-                            return Column(
-                              children: [
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    children: [
-                                      _FilterPillChip(
-                                        icon: Icons.calendar_today_outlined,
-                                        label: isArabic
-                                            ? 'نوفمبر 2026'
-                                            : 'Nov 2026',
-                                        onTap: () {},
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _FilterPillChip(
-                                        label: _selectedCategory == 'all'
-                                            ? (isArabic ? 'الفئة' : 'Category')
-                                            : _selectedCategory,
-                                        active: _selectedCategory != 'all',
-                                        onTap: () => setState(() {
-                                          _selectedCategory =
-                                              _selectedCategory == 'all'
-                                              ? 'Groceries'
-                                              : 'all';
-                                        }),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _FilterPillChip(
-                                        label: isArabic ? 'الحساب' : 'Account',
-                                        onTap: () => context.push(
-                                          AppRoutes.accountsList,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                              ],
-                            );
-                          }
-                          if (index == 3) {
-                            return Column(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColors.surface
-                                        : AppColors.lightSurface,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: isDark
-                                          ? AppColors.borderSubtle
-                                          : AppColors.lightBorder,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      _SegmentTab(
-                                        label: isArabic ? 'الكل' : 'All',
-                                        active: _selectedTab == 'all',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'all',
-                                        ),
-                                      ),
-                                      _SegmentTab(
-                                        label: l10n.income,
-                                        active: _selectedTab == 'income',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'income',
-                                        ),
-                                      ),
-                                      _SegmentTab(
-                                        label: l10n.expense,
-                                        active: _selectedTab == 'expense',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'expense',
-                                        ),
-                                      ),
-                                      _SegmentTab(
-                                        label: l10n.transfer,
-                                        active: _selectedTab == 'transfer',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'transfer',
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                              ],
-                            );
-                          }
-                          if (index == 4) {
-                            return Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: GlassCard(
-                                        padding: const EdgeInsets.all(14),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              isArabic ? 'الدخل' : 'INCOME',
-                                              style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
-                                                color: AppColors.textMuted,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 6),
-                                            FittedBox(
-                                              child: Text(
-                                                '+${cashFlow.totalIncome.format(localeCode)}',
-                                                style: AppTypography.mono(
-                                                  fontSize: AppTypography.fontTitle,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.mint,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: GlassCard(
-                                        padding: const EdgeInsets.all(14),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              isArabic
-                                                  ? 'المصروفات'
-                                                  : 'EXPENSES',
-                                              style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
-                                                color: AppColors.textMuted,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 6),
-                                            FittedBox(
-                                              child: Text(
-                                                '-${cashFlow.totalExpense.format(localeCode)}',
-                                                style: AppTypography.mono(
-                                                  fontSize: AppTypography.fontTitle,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.expenseSoft,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Icon(
-                                      Icons.info_outline_rounded,
-                                      size: 14,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        isArabic
-                                            ? 'التحويلات بين حساباتك لا تُحتسب كدخل أو مصروف.'
-                                            : 'Transfers between your accounts are not counted as income or expenses.',
-                                        style: const TextStyle(
-                                          fontSize: AppTypography.fontCaption,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 18),
-                              ],
-                            );
-                          }
-                          if (index == 5) {
-                            if (filtered.isEmpty) {
-                              return EmptyStateWidget(
-                                icon: Icons.receipt_long_outlined,
-                                title: l10n.noTransactionsYet,
-                                subtitle: isArabic
-                                    ? 'جرّب تغيير الفلتر أو أضف معاملة جديدة'
-                                    : 'Try clearing your filters or add a new transaction.',
-                                actionLabel: isArabic
-                                    ? 'مسح الفلاتر'
-                                    : 'Clear filters',
-                                onActionPressed: _clearFilters,
-                              );
-                            }
-                            return const SizedBox.shrink();
-                          }
-
-                          final item = items[index - 6];
-                          if (item is String) {
-                            final title = switch (item) {
-                              'today' => isArabic ? 'اليوم' : 'TODAY',
-                              'yesterday' => isArabic ? 'أمس' : 'YESTERDAY',
-                              _ => item,
-                            };
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                title,
-                                style: const TextStyle(
-                                  fontSize: AppTypography.fontCaptionSm,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            );
-                          }
-                          final tx = item as LedgerTransactionView;
-                          final formatted = Money.fromMinorUnits(tx.minorUnits)
-                              .format(localeCode);
-                          final signed = switch (tx.kind) {
-                            'income' => '+$formatted',
-                            'expense' => '-$formatted',
-                            _ => formatted,
-                          };
-                          final amountColor = switch (tx.kind) {
-                            'income' => AppColors.mint,
-                            'expense' => AppColors.expenseSoft,
-                            _ =>
-                              isDark
-                                  ? AppColors.textPrimary
-                                  : AppColors.lightTextPrimary,
-                          };
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: GlassCard(
-                              padding: EdgeInsets.zero,
-                              onTap: () => _openDetails(tx),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 13,
-                                ),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 20,
-                                      backgroundColor: isDark
-                                          ? AppColors.surfaceElevated
-                                          : AppColors.lightBackground,
-                                      child: Icon(
-                                        tx.icon,
-                                        size: 18,
-                                        color: tx.kind == 'income'
-                                            ? AppColors.mint
-                                            : AppColors.primaryLight,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            isArabic
-                                                ? tx.merchantAr
-                                                : tx.merchantEn,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: AppTypography.fontBody,
-                                              fontWeight: FontWeight.w600,
-                                              color: isDark
-                                                  ? AppColors.textPrimary
-                                                  : AppColors.lightTextPrimary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            '${isArabic ? tx.categoryAr : tx.categoryEn} · ${isArabic ? tx.accountAr : tx.accountEn}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
-                                              color: AppColors.textMuted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          signed,
-                                          style: AppTypography.mono(
-                                            fontSize: AppTypography.fontBodyLg,
-                                            fontWeight: FontWeight.w700,
-                                            color: amountColor,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          isArabic ? tx.timeAr : tx.timeEn,
-                                          style: const TextStyle(
-                                            fontSize: AppTypography.fontCaptionSm,
-                                            color: AppColors.textMuted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                },
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  subRight,
+                  style: TextStyle(color: textSecondary, fontSize: 10.5),
+                ),
+              ],
             ),
           ],
         ),

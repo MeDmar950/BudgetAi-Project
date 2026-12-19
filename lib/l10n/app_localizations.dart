@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -817,6 +814,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Just now'**
   String get justNow;
+
+  /// OCR scanner screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt Scanner'**
+  String get ocrScannerTitle;
+
+  /// Button to start receipt scan
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Receipt'**
+  String get ocrScanReceipt;
+
+  /// Scanning in progress label
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning...'**
+  String get ocrScanning;
+
+  /// Instruction to place receipt for scanning
+  ///
+  /// In en, this message translates to:
+  /// **'Place the receipt inside the frame'**
+  String get ocrPlaceReceipt;
+
+  /// Section header for raw OCR text
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned Text'**
+  String get ocrRawText;
+
+  /// Label for extracted OCR text
+  ///
+  /// In en, this message translates to:
+  /// **'Extracted Receipt Data'**
+  String get ocrExtractedText;
+
+  /// Merchant name label
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant'**
+  String get ocrMerchant;
+
+  /// Draft review screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Review Draft'**
+  String get ocrDraftReview;
+
+  /// Confirm draft button
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Save'**
+  String get ocrConfirmDraft;
+
+  /// Discard draft button
+  ///
+  /// In en, this message translates to:
+  /// **'Discard Draft'**
+  String get ocrDiscardDraft;
+
+  /// Snackbar message on successful confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt confirmed and saved'**
+  String get ocrDraftConfirmed;
+
+  /// Snackbar message when draft is discarded
+  ///
+  /// In en, this message translates to:
+  /// **'Draft discarded'**
+  String get ocrDraftDiscarded;
+
+  /// Recurring bills screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Bills'**
+  String get recurringBills;
+
+  /// Add recurring bill button
+  ///
+  /// In en, this message translates to:
+  /// **'Add Bill'**
+  String get recurringAddBill;
+
+  /// Bill name field label
+  ///
+  /// In en, this message translates to:
+  /// **'Bill Name'**
+  String get recurringBillName;
+
+  /// Bill name field placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Rent, Netflix'**
+  String get recurringBillNameHint;
+
+  /// Bill frequency label
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get recurringFrequency;
+
+  /// Monthly frequency
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get recurringMonthly;
+
+  /// Quarterly frequency
+  ///
+  /// In en, this message translates to:
+  /// **'Quarterly'**
+  String get recurringQuarterly;
+
+  /// Yearly frequency
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get recurringYearly;
+
+  /// Day of month selector label
+  ///
+  /// In en, this message translates to:
+  /// **'Due Day'**
+  String get recurringDayOfMonth;
+
+  /// Due day label
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get recurringDueDay;
+
+  /// Monthly total label in summary
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Total'**
+  String get recurringMonthlyTotal;
+
+  /// Active bills count
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get recurringActive;
+
+  /// Paused bills count
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get recurringPaused;
+
+  /// Empty state for recurring bills
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring bills yet'**
+  String get recurringNoBills;
+
+  /// Snackbar when bill is added
+  ///
+  /// In en, this message translates to:
+  /// **'Bill added'**
+  String get recurringBillAdded;
 }
 
 class _AppLocalizationsDelegate

@@ -370,4 +370,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justNow => 'Just now';
+
+  @override
+  String get ocrScannerTitle => 'Receipt Scanner';
+
+  @override
+  String get ocrScanReceipt => 'Scan Receipt';
+
+  @override
+  String get ocrScanning => 'Scanning...';
+
+  @override
+  String get ocrPlaceReceipt => 'Place the receipt inside the frame';
+
+  @override
+  String get ocrRawText => 'Scanned Text';
+
+  @override
+  String get ocrExtractedText => 'Extracted Receipt Data';
+
+  @override
+  String get ocrMerchant => 'Merchant';
+
+  @override
+  String get ocrDraftReview => 'Review Draft';
+
+  @override
+  String get ocrConfirmDraft => 'Confirm & Save';
+
+  @override
+  String get ocrDiscardDraft => 'Discard Draft';
+
+  @override
+  String get ocrDraftConfirmed => 'Receipt confirmed and saved';
+
+  @override
+  String get ocrDraftDiscarded => 'Draft discarded';
+
+  @override
+  String get recurringBills => 'Recurring Bills';
+
+  @override
+  String get recurringAddBill => 'Add Bill';
+
+  @override
+  String get recurringBillName => 'Bill Name';
+
+  @override
+  String get recurringBillNameHint => 'e.g., Rent, Netflix';
+
+  @override
+  String get recurringFrequency => 'Frequency';
+
+  @override
+  String get recurringMonthly => 'Monthly';
+
+  @override
+  String get recurringQuarterly => 'Quarterly';
+
+  @override
+  String get recurringYearly => 'Yearly';
+
+  @override
+  String get recurringDayOfMonth => 'Due Day';
+
+  @override
+  String get recurringDueDay => 'Day';
+
+  @override
+  String get recurringMonthlyTotal => 'Monthly Total';
+
+  @override
+  String get recurringActive => 'Active';
+
+  @override
+  String get recurringPaused => 'Paused';
+
+  @override
+  String get recurringNoBills => 'No recurring bills yet';
+
+  @override
+  String get recurringBillAdded => 'Bill added';
 }

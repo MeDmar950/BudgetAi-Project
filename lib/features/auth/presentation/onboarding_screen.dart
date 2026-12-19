@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/app_assets.dart';
+import '../../../core/localization/l10n_extension.dart';
 import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/state/budget_ai_controller.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/widgets.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/figma_components.dart';
 
-/// BudgetAI Onboarding matching Figma node `4003:2` with RTL/Arabic & EGP support.
+/// 3-step onboarding walkthrough matching the BudgetAI Figma design.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -16,223 +19,436 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  void _goToPage(int index, int count) {
-    final clamped = index.clamp(0, count - 1);
-    if (clamped != _currentPage) {
-      setState(() => _currentPage = clamped);
-    }
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final balance = Money.fromMinorUnits(2485040);
-    final diningSavings = Money.fromMinorUnits(24000);
-
-    final slides = <_OnboardingSlideData>[
+  List<_OnboardingSlideData> _slides(bool isArabic) {
+    return [
       _OnboardingSlideData(
         title: isArabic
             ? 'اعرف أين يذهب كل جنيه'
             : 'Know where every pound goes',
         subtitle: isArabic
-            ? 'تابع مصاريفك، امسح الفواتير، واحصل على نصائح ذكاء اصطناعي مبنية على أرقامك الحقيقية.'
+            ? 'تابع مصاريفك، امسح الفواتير، واحصل على نصائح ذكية مبنية على أرقامك الحقيقية.'
             : 'Track spending, scan receipts, and get AI advice grounded in your real numbers.',
-        badgeLabel: isArabic ? 'المساعد نشط' : 'Copilot Active',
+        badge: isArabic ? 'المساعد نشط' : 'Copilot Active',
         periodLabel: isArabic ? 'هذا الشهر' : 'This month',
-        metricLabel: isArabic ? 'إجمالي صافي الرصيد' : 'TOTAL NET BALANCE',
-        metricValue: isArabic
-            ? balance.format('ar')
-            : 'EGP 24,850.40',
+        metricLabel: isArabic ? 'إجمالي الرصيد الصافي' : 'TOTAL NET BALANCE',
+        metricValue: Money.fromMinorUnits(2485040),
         deltaLabel: '+12.4%',
-        bars: const [28, 40, 24, 52, 36, 60, 44],
-        activeBarIndex: 5,
-        aiTip: isArabic
-            ? 'أنت توفر ${diningSavings.format('ar')} تحت حد المطاعم هذا الشهر.'
+        insightText: isArabic
+            ? 'أنت أقل من حد المطاعم بمقدار 240 ج.م هذا الشهر.'
             : "You're pacing EGP 240 under your dining limit this month.",
+        barHeights: const [0.38, 0.50, 0.28, 0.64, 0.44, 0.85, 0.54],
+        highlightedBar: 5,
       ),
       _OnboardingSlideData(
         title: isArabic
-            ? 'امسح فواتيرك في ثوانٍ'
-            : 'Scan receipts in seconds',
+            ? 'ميزانيات ذكية وتحكم كامل'
+            : 'Smart budgets & real-time control',
         subtitle: isArabic
-            ? 'صوّر أي إيصال ليقرأه المساعد الذكي كمسودة تراجعها وتؤكدها قبل حفظها.'
-            : 'Snap any receipt and let AI extract items into a draft you review before saving.',
-        badgeLabel: isArabic ? 'مسح ذكي OCR' : 'AI OCR Ready',
-        periodLabel: isArabic ? 'دقة عالية' : 'High Accuracy',
-        metricLabel: isArabic ? 'إيصالات هذا الشهر' : 'SCANNED THIS MONTH',
-        metricValue: isArabic ? '18 إيصال' : '18 Receipts',
-        deltaLabel: '98.5%',
-        bars: const [22, 34, 48, 32, 54, 42, 60],
-        activeBarIndex: 6,
-        aiTip: isArabic
-            ? 'جميع الإيصالات تُحفظ كمسودات آمنة حتى تؤكدها بنفسك.'
-            : 'Scanned receipts stay as safe drafts until you confirm every line.',
+            ? 'ضع حدوداً شهرية لكل فئة وتابع التوقعات قبل تجاوز الميزانية.'
+            : 'Set monthly category envelopes and see end-of-month projections before overspending.',
+        badge: isArabic ? 'مسار آمن' : 'Safe Track',
+        periodLabel: isArabic ? 'توقع الشهر' : 'Monthly pace',
+        metricLabel: isArabic ? 'المتبقي الآمن' : 'REMAINING BUFFER',
+        metricValue: Money.fromMinorUnits(132000),
+        deltaLabel: '71% Used',
+        insightText: isArabic
+            ? 'التحويلات بين حساباتك لا تُحسب أبداً ضمن المصروفات.'
+            : 'Internal transfers never distort your income or expense totals.',
+        barHeights: const [0.48, 0.62, 0.55, 0.72, 0.68, 0.52, 0.78],
+        highlightedBar: 3,
       ),
       _OnboardingSlideData(
         title: isArabic
-            ? 'ميزانيات ذكية ونصائح فورية'
-            : 'Smart budgets & instant advice',
+            ? 'امسح الفواتير وراجع قبل الحفظ'
+            : 'Scan receipts with full review',
         subtitle: isArabic
-            ? 'راقب سقف مصاريفك الشهرية والأقساط واحمِ مدخراتك بوضوح تام.'
-            : 'Monitor monthly caps, recurring bills, and savings pace with crystal clarity.',
-        badgeLabel: isArabic ? 'صحة مالية ممتازة' : 'Optimal Health',
-        periodLabel: isArabic ? 'معدل الادخار' : 'Savings Rate',
-        metricLabel: isArabic ? 'مؤشر الصحة المالية' : 'FINANCIAL HEALTH SCORE',
-        metricValue: '88 / 100',
-        deltaLabel: '42.0%',
-        bars: const [32, 38, 44, 46, 50, 56, 60],
-        activeBarIndex: 5,
-        aiTip: isArabic
-            ? 'مسارك المالي ممتاز — لديك فائض آمن لنهاية الشهر.'
-            : 'On track with a healthy buffer remaining for the rest of the cycle.',
+            ? 'يتم حفظ الإيصالات كمسودات لتعديل المبلغ والفئة قبل التأكيد النهائي.'
+            : 'Receipts stay as drafts until you verify the merchant, amount, and category.',
+        badge: isArabic ? 'تم التحقق' : 'AI Verified',
+        periodLabel: isArabic ? 'ماسح ذكي' : 'OCR Drafts',
+        metricLabel: isArabic ? 'دقة الاستخراج' : 'REVIEWED ACCURACY',
+        metricValue: Money.fromMinorUnits(42575),
+        deltaLabel: 'Draft First',
+        insightText: isArabic
+            ? 'لا يتم تعديل أرصدتك أبداً إلا بعد موافقتك وتأكيدك المباشر.'
+            : 'Your balances and budgets only update when you tap Confirm.',
+        barHeights: const [0.35, 0.45, 0.74, 0.52, 0.80, 0.60, 0.48],
+        highlightedBar: 4,
       ),
     ];
+  }
+
+  void _onNext(int count) {
+    if (_currentPage < count - 1) {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      context.go(AppRoutes.login);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final controller = BudgetAiScope.maybeOf(context);
+    final slides = _slides(isArabic);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
-            FigmaBrandHeader(
-              trailing: TextButton(
-                onPressed: () => context.go(AppRoutes.login),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  isArabic ? 'تخطي' : 'Skip',
-                  style: const TextStyle(
-                    fontSize: AppTypography.fontCaption,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryLight,
+            // Top bar: BudgetAI logo + Skip
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.primary.withAlpha(110),
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      AppAssets.logo,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.auto_awesome,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  Text(
+                    l10n.appTitle,
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => context.go(AppRoutes.login),
+                    child: Text(
+                      isArabic ? 'تخطي' : 'Skip',
+                      style: const TextStyle(
+                        color: AppColors.primaryLight,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+
+            // Slide content
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: slides.length,
+                onPageChanged: (idx) => setState(() => _currentPage = idx),
+                itemBuilder: (context, index) {
+                  final slide = slides[index];
+                  final formattedBalance = controller != null
+                      ? controller.formatMoney(
+                          slide.metricValue,
+                          isArabic: isArabic,
+                        )
+                      : slide.metricValue.format(isArabic ? 'ar' : 'en');
+
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: (constraints.maxHeight - 44).clamp(0, double.infinity),
-                        maxWidth: 440,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Preview Dashboard Card
+                        FigmaCard(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              GestureDetector(
-                                onHorizontalDragEnd: (details) {
-                                  final v = details.primaryVelocity ?? 0;
-                                  if (v.abs() < 150) return;
-                                  final isRtl =
-                                      Directionality.of(context) ==
-                                      TextDirection.rtl;
-                                  final next = isRtl ? v > 0 : v < 0;
-                                  _goToPage(
-                                    _currentPage + (next ? 1 : -1),
-                                    slides.length,
-                                  );
-                                },
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 260),
-                                  child: KeyedSubtree(
-                                    key: ValueKey<int>(_currentPage),
-                                    child: _OnboardingSlideView(
-                                      slide: slides[_currentPage],
-                                      isArabic: isArabic,
-                                      isDark: isDark,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  StatusPill(
+                                    label: slide.badge,
+                                    color: AppColors.mint,
+                                    leadingDot: true,
+                                  ),
+                                  Text(
+                                    slide.periodLabel,
+                                    style: TextStyle(
+                                      color: textSecondary,
+                                      fontSize: 11.5,
                                     ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                slide.metricLabel,
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      formattedBalance,
+                                      style: TextStyle(
+                                        color: textPrimary,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  StatusPill(
+                                    label: slide.deltaLabel,
+                                    color: AppColors.mint,
+                                    fontSize: 10.5,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 18),
+
+                              // 7-bar stylized chart matching Figma Image 7
+                              SizedBox(
+                                height: 74,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: List.generate(
+                                    slide.barHeights.length,
+                                    (barIndex) {
+                                      final isHighlighted =
+                                          barIndex == slide.highlightedBar;
+                                      return Expanded(
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          child: FractionallySizedBox(
+                                            heightFactor:
+                                                slide.barHeights[barIndex],
+                                            alignment: Alignment.bottomCenter,
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(7),
+                                                gradient: isHighlighted
+                                                    ? const LinearGradient(
+                                                        colors: [
+                                                          AppColors.primaryLight,
+                                                          AppColors.primaryDark,
+                                                        ],
+                                                        begin:
+                                                            Alignment.topCenter,
+                                                        end: Alignment
+                                                            .bottomCenter,
+                                                      )
+                                                    : null,
+                                                color: isHighlighted
+                                                    ? null
+                                                    : AppColors
+                                                          .adaptiveElevated(
+                                                            context,
+                                                          ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 16),
-                              _FeatureHighlightsRow(
-                                isArabic: isArabic,
-                                isDark: isDark,
+                              const SizedBox(height: 14),
+
+                              // AI Hint Pill Box
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.adaptiveSurface(context),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.adaptiveBorder(context),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.auto_awesome,
+                                      size: 16,
+                                      color: AppColors.mint,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        slide.insightText,
+                                        style: TextStyle(
+                                          color: textSecondary,
+                                          fontSize: 12,
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 24),
-                          Column(
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: List.generate(slides.length, (index) {
-                                  final active = index == _currentPage;
-                                  return GestureDetector(
-                                    onTap: () =>
-                                        _goToPage(index, slides.length),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 240),
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 3,
-                                      ),
-                                      width: active ? 24 : 6,
-                                      height: 6,
-                                      decoration: BoxDecoration(
-                                        gradient: active
-                                            ? AppColors.primaryGradient
-                                            : null,
-                                        color: active
-                                            ? null
-                                            : AppColors.dotInactive,
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ),
-                              const SizedBox(height: 18),
-                              GradientPrimaryButton(
-                                label: isArabic ? 'ابدأ الآن' : 'Get Started',
-                                onPressed: () => context.go(AppRoutes.register),
-                              ),
-                              const SizedBox(height: 14),
-                              GestureDetector(
-                                onTap: () => context.go(AppRoutes.login),
-                                child: Text.rich(
-                                  TextSpan(
-                                    style: TextStyle(
-                                      fontSize: AppTypography.fontCaption,
-                                      color: isDark
-                                          ? AppColors.textSecondary
-                                          : AppColors.lightTextSecondary,
-                                    ),
-                                    children: [
-                                      TextSpan(
-                                        text: isArabic
-                                            ? 'لديك حساب بالفعل؟ '
-                                            : 'Already have an account? ',
-                                      ),
-                                      TextSpan(
-                                        text: isArabic
-                                            ? 'تسجيل الدخول'
-                                            : 'Log In',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primaryLight,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Headline + Subtitle
+                        Text(
+                          slide.title,
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          slide.subtitle,
+                          style: TextStyle(
+                            color: textSecondary,
+                            fontSize: 14,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+
+                        // 3 Feature Icon Pills
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _FeaturePill(
+                              icon: Icons.bar_chart_rounded,
+                              label: isArabic
+                                  ? 'تتبع المصروفات'
+                                  : 'Track Spending',
+                              iconColor: AppColors.primaryLight,
+                            ),
+                            _FeaturePill(
+                              icon: Icons.receipt_long_rounded,
+                              label: isArabic
+                                  ? 'مسح الفواتير'
+                                  : 'Scan Receipts',
+                              iconColor: AppColors.textPrimary,
+                            ),
+                            _FeaturePill(
+                              icon: Icons.auto_awesome,
+                              label: isArabic ? 'مستشار ذكي' : 'AI Advisor',
+                              iconColor: AppColors.mint,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // Bottom Pagination Dots + CTA + Login Link
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(slides.length, (index) {
+                      final active = index == _currentPage;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: active ? 24 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? AppColors.primary
+                              : AppColors.adaptiveBorder(context),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusFull,
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FigmaGlowButton(
+                      label: isArabic
+                          ? (_currentPage == slides.length - 1
+                                ? 'ابدأ الآن'
+                                : 'التالي')
+                          : (_currentPage == slides.length - 1
+                                ? 'Get Started'
+                                : 'Get Started'),
+                      onPressed: () => _onNext(slides.length),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: () => context.go(AppRoutes.login),
+                    child: RichText(
+                      text: TextSpan(
+                        text: isArabic
+                            ? 'لديك حساب بالفعل؟ '
+                            : 'Already have an account? ',
+                        style: TextStyle(color: textSecondary, fontSize: 13),
+                        children: [
+                          TextSpan(
+                            text: isArabic ? 'تسجيل الدخول' : 'Log In',
+                            style: const TextStyle(
+                              color: AppColors.primaryLight,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             ),
           ],
@@ -242,251 +458,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _OnboardingSlideView extends StatelessWidget {
-  const _OnboardingSlideView({
-    required this.slide,
-    required this.isArabic,
-    required this.isDark,
-  });
-
-  final _OnboardingSlideData slide;
-  final bool isArabic;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GlassCard(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  CopilotStatusChip(label: slide.badgeLabel, compact: true),
-                  Text(
-                    slide.periodLabel,
-                    style: const TextStyle(
-                      fontSize: AppTypography.fontCaptionSm,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                slide.metricLabel,
-                style: const TextStyle(
-                  fontSize: AppTypography.fontCaptionSm,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.0,
-                  color: AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 10,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    slide.metricValue,
-                    style: TextStyle(
-                      fontSize: AppTypography.fontDisplaySm,
-                      fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? AppColors.textPrimary
-                          : AppColors.lightTextPrimary,
-                      letterSpacing: -0.6,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.mint.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      slide.deltaLabel,
-                      style: const TextStyle(
-                        fontSize: AppTypography.fontCaption,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.mint,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 64,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: List.generate(slide.bars.length, (i) {
-                    final isHighlighted = i == slide.activeBarIndex;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          left: i == 0 ? 0 : 4,
-                          right: i == slide.bars.length - 1 ? 0 : 4,
-                        ),
-                        child: Container(
-                          height: slide.bars[i],
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(6),
-                            gradient: isHighlighted
-                                ? const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      AppColors.primary,
-                                      AppColors.primaryDark,
-                                    ],
-                                  )
-                                : null,
-                            color: isHighlighted
-                                ? null
-                                : AppColors.primary.withValues(alpha: 0.30),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.surfaceElevated.withValues(alpha: 0.6)
-                      : AppColors.lightBackground,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isDark ? AppColors.border : AppColors.lightBorder,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 18,
-                      color: AppColors.mint,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        slide.aiTip,
-                        style: TextStyle(
-                          fontSize: AppTypography.fontCaption,
-                          height: 1.45,
-                          color: isDark
-                              ? AppColors.textSecondary
-                              : AppColors.lightTextSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          slide.title,
-          style: TextStyle(
-            fontSize: AppTypography.fontDisplaySm,
-            fontWeight: FontWeight.w600,
-            height: 1.24,
-            letterSpacing: -0.5,
-            color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          slide.subtitle,
-          style: TextStyle(
-            fontSize: AppTypography.fontBody,
-            height: 1.45,
-            color: isDark
-                ? AppColors.textSecondary
-                : AppColors.lightTextSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _FeatureHighlightsRow extends StatelessWidget {
-  const _FeatureHighlightsRow({
-    required this.isArabic,
-    required this.isDark,
-  });
-
-  final bool isArabic;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _FeatureBadge(
-            icon: Icons.bar_chart_rounded,
-            iconColor: AppColors.primaryLight,
-            label: isArabic ? 'تتبع المصاريف' : 'Track Spending',
-            isDark: isDark,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _FeatureBadge(
-            icon: Icons.receipt_long_rounded,
-            iconColor: AppColors.primaryLight,
-            label: isArabic ? 'مسح الفواتير' : 'Scan Receipts',
-            isDark: isDark,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _FeatureBadge(
-            icon: Icons.auto_awesome_rounded,
-            iconColor: AppColors.mint,
-            label: isArabic ? 'المستشار الذكي' : 'AI Advisor',
-            isDark: isDark,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _FeatureBadge extends StatelessWidget {
-  const _FeatureBadge({
+class _FeaturePill extends StatelessWidget {
+  const _FeaturePill({
     required this.icon,
-    required this.iconColor,
     required this.label,
-    required this.isDark,
+    required this.iconColor,
   });
 
   final IconData icon;
-  final Color iconColor;
   final String label;
-  final bool isDark;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -496,26 +477,19 @@ class _FeatureBadge extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
+            color: AppColors.adaptiveCard(context),
             shape: BoxShape.circle,
-            color: isDark ? AppColors.surfaceElevated : AppColors.lightSurface,
-            border: Border.all(
-              color: isDark ? AppColors.border : AppColors.lightBorder,
-            ),
+            border: Border.all(color: AppColors.adaptiveBorder(context)),
           ),
-          child: Icon(icon, size: 20, color: iconColor),
+          child: Icon(icon, color: iconColor, size: 20),
         ),
         const SizedBox(height: 8),
         Text(
           label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: AppTypography.fontCaption,
+            color: AppColors.adaptiveTextSecondary(context),
+            fontSize: 11.5,
             fontWeight: FontWeight.w500,
-            color: isDark
-                ? AppColors.textSecondary
-                : AppColors.lightTextSecondary,
           ),
         ),
       ],
@@ -523,28 +497,28 @@ class _FeatureBadge extends StatelessWidget {
   }
 }
 
-final class _OnboardingSlideData {
+class _OnboardingSlideData {
+  final String title;
+  final String subtitle;
+  final String badge;
+  final String periodLabel;
+  final String metricLabel;
+  final Money metricValue;
+  final String deltaLabel;
+  final String insightText;
+  final List<double> barHeights;
+  final int highlightedBar;
+
   const _OnboardingSlideData({
     required this.title,
     required this.subtitle,
-    required this.badgeLabel,
+    required this.badge,
     required this.periodLabel,
     required this.metricLabel,
     required this.metricValue,
     required this.deltaLabel,
-    required this.bars,
-    required this.activeBarIndex,
-    required this.aiTip,
+    required this.insightText,
+    required this.barHeights,
+    required this.highlightedBar,
   });
-
-  final String title;
-  final String subtitle;
-  final String badgeLabel;
-  final String periodLabel;
-  final String metricLabel;
-  final String metricValue;
-  final String deltaLabel;
-  final List<double> bars;
-  final int activeBarIndex;
-  final String aiTip;
 }

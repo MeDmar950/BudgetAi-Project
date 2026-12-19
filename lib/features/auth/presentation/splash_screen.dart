@@ -9,7 +9,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
-/// Animated obsidian brand splash screen shown on app launch.
+/// Animated brand splash screen shown on app launch.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -53,7 +53,6 @@ class _SplashScreenState extends State<SplashScreen> {
     final l10n = context.l10n;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _navigateNext,
@@ -65,7 +64,7 @@ class _SplashScreenState extends State<SplashScreen> {
               duration: const Duration(milliseconds: 600),
               curve: Curves.easeOut,
               child: AnimatedScale(
-                scale: _visible ? 1.0 : 0.92,
+                scale: _visible ? 1.0 : 0.9,
                 duration: const Duration(milliseconds: 600),
                 curve: Curves.easeOutBack,
                 child: Column(
@@ -73,58 +72,36 @@ class _SplashScreenState extends State<SplashScreen> {
                   children: [
                     Hero(
                       tag: 'budgetai-brand-logo',
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.surfaceElevated,
-                          border: Border.all(
-                            color: AppColors.primaryLight.withValues(alpha: 0.35),
-                            width: 1.5,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: AppColors.primaryGlow,
-                              blurRadius: 32,
-                              spreadRadius: 2,
-                            ),
-                          ],
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusXl,
                         ),
-                        clipBehavior: Clip.antiAlias,
                         child: Image.asset(
-                          AppAssets.brandAvatar,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Image.asset(
-                            AppAssets.logo,
-                            fit: BoxFit.cover,
-                          ),
+                          AppAssets.logo,
+                          width: 112,
+                          height: 112,
                         ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       l10n.appTitle,
-                      style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.displayMedium
+                          ?.copyWith(color: AppColors.primary),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       l10n.tagline,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     const SizedBox(
-                      width: 26,
-                      height: 26,
+                      width: 28,
+                      height: 28,
                       child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: AppColors.primaryLight,
+                        strokeWidth: 2.5,
+                        color: AppColors.primary,
                       ),
                     ),
                   ],

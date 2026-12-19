@@ -3,12 +3,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/state/budget_ai_controller.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/data/mock_auth_repository.dart';
 
-/// BudgetAI Settings screen matching Figma node `4025:2`.
+/// Settings screen matching BudgetAI Figma Image 9.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -32,8 +32,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late final MockAuthRepository _repo;
   bool _ownsRepo = false;
-  bool _budgetAlerts = true;
-  bool _weeklyAiSummary = false;
 
   @override
   void initState() {
@@ -95,32 +93,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _showPrivacyDialog() async {
-    final l10n = context.l10n;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(isArabic ? 'الخصوصية وقواعد الأمان' : 'Privacy & Guardrails'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.ocrDraftNotice),
-            const SizedBox(height: 10),
-            Text(l10n.aiDisclaimer),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.done),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _confirmLogout() async {
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
@@ -137,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(
               l10n.confirm,
-              style: const TextStyle(color: AppColors.expenseSoft),
+              style: const TextStyle(color: AppColors.expense),
             ),
           ),
         ],
@@ -150,713 +122,587 @@ class _SettingsScreenState extends State<SettingsScreen> {
     context.go(AppRoutes.login);
   }
 
+  void _showPrivacyDialog(bool isArabic) {
+    final l10n = context.l10n;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isArabic ? 'الخصوصية وقواعد الأمان' : 'Privacy & Guardrails',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.ocrDraftNotice),
+            const SizedBox(height: 10),
+            Text(l10n.aiDisclaimer),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final controller = BudgetAiScope.of(context);
+    final textPrimary = AppColors.adaptiveTextPrimary(context);
+    final textSecondary = AppColors.adaptiveTextSecondary(context);
+
     final session = _repo.currentSession;
     final displayName =
-        session?.displayName ?? (isArabic ? 'أحمد محمد' : 'Ahmed Mohamed');
-    final email = session?.email ?? 'ahmed@budgetai.eg';
-    final initials = displayName.trim().isNotEmpty
-        ? displayName.trim().substring(0, 1).toUpperCase()
-        : 'B';
+        session?.displayName ?? (isArabic ? 'أحمد محمد' : 'Alex Morgan');
+    final email = session?.email ?? 'alex.morgan@budgetai.eg';
+    final parts = displayName.trim().split(RegExp(r'\s+'));
+    final initials = parts.length >= 2
+        ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+        : (displayName.isNotEmpty ? displayName[0].toUpperCase() : 'B');
+
+    final activeCount = controller.activeAccounts.length;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
       body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            FigmaTabHeader(
-              subtitle: l10n.settings,
-              trailing: IconButton(
-                onPressed: _showPrivacyDialog,
-                icon: Icon(
-                  Icons.notifications_none_rounded,
-                  size: 21,
-                  color: isDark
-                      ? AppColors.textPrimary
-                      : AppColors.lightTextPrimary,
-                ),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: BudgetAiHeader(
+                subtitle: l10n.settings,
+                onNotificationsTap: () {},
               ),
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+              sliver: SliverList.list(
                 children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 448),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            l10n.settings,
-                            style: TextStyle(
-                              fontSize: AppTypography.fontDisplaySm,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
-                              color: isDark
-                                  ? AppColors.textPrimary
-                                  : AppColors.lightTextPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            isArabic
-                                ? 'إدارة حسابك، اللغة، المظهر، وخصوصية بياناتك.'
-                                : 'Manage your profile, language, appearance, and data.',
-                            style: TextStyle(
-                              fontSize: AppTypography.fontBodySm,
-                              color: isDark
-                                  ? AppColors.textSecondary
-                                  : AppColors.lightTextSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
+                  Text(
+                    l10n.settings,
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    isArabic
+                        ? 'الملف الشخصي والتفضيلات والخصوصية.'
+                        : 'Profile, preferences and privacy.',
+                    style: TextStyle(color: textSecondary, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 14),
 
-                          // Profile Card
-                          GlassCard(
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: AppColors.primaryGradient,
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      initials,
-                                      style: const TextStyle(
-                                        color: AppColors.onPrimary,
-                                        fontSize: AppTypography.fontHeading,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        displayName,
-                                        style: TextStyle(
-                                          fontSize: AppTypography.fontTitleSm,
-                                          fontWeight: FontWeight.w600,
-                                          color: isDark
-                                              ? AppColors.textPrimary
-                                              : AppColors.lightTextPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        email,
-                                        style: const TextStyle(
-                                          fontSize: AppTypography.fontBodySm,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Material(
-                                  color: isDark
-                                      ? AppColors.surfaceElevated
-                                      : AppColors.lightBackground,
-                                  shape: const CircleBorder(),
-                                  child: InkWell(
-                                    onTap: _editProfileName,
-                                    customBorder: const CircleBorder(),
-                                    child: Container(
-                                      width: 34,
-                                      height: 34,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isDark
-                                              ? AppColors.border
-                                              : AppColors.lightBorder,
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.edit_outlined,
-                                        size: 16,
-                                        color: AppColors.primaryLight,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Language Section
-                          Text(
-                            isArabic ? 'اللغة واتجاه التطبيق' : 'LANGUAGE',
+                  // 1. Profile Card
+                  FigmaCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 25,
+                          backgroundColor: AppColors.primary,
+                          child: Text(
+                            initials,
                             style: const TextStyle(
-                              fontSize: AppTypography.fontCaptionSm,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.8,
-                              color: AppColors.textMuted,
+                              color: AppColors.onPrimary,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.all(4),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                displayName,
+                                style: TextStyle(
+                                  color: textPrimary,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                email,
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        InkWell(
+                          onTap: _editProfileName,
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 34,
+                            height: 34,
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? AppColors.surface
-                                  : AppColors.lightSurface,
-                              borderRadius: BorderRadius.circular(10),
+                              color: AppColors.adaptiveElevated(context),
+                              shape: BoxShape.circle,
                               border: Border.all(
-                                color: isDark
-                                    ? AppColors.border
-                                    : AppColors.lightBorder,
+                                color: AppColors.adaptiveBorder(context),
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                _LangSegment(
-                                  label: 'English (LTR)',
-                                  active: !isArabic,
-                                  onTap: () {
-                                    if (isArabic) widget.onToggleLanguage();
-                                  },
-                                ),
-                                _LangSegment(
-                                  label: 'العربية (مصر)',
-                                  active: isArabic,
-                                  onTap: () {
-                                    if (!isArabic) widget.onToggleLanguage();
-                                  },
-                                ),
-                              ],
+                            child: Icon(
+                              Icons.edit_outlined,
+                              size: 16,
+                              color: textSecondary,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          _InfoBannerNote(
-                            text: isArabic
-                                ? 'يتحوّل اتجاه الواجهة تلقائياً بين اليمين لليسار (RTL) واليسار لليمين (LTR).'
-                                : 'The app layout switches direction automatically between LTR and RTL.',
-                          ),
-                          const SizedBox(height: 20),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
 
-                          // Display Section
-                          Text(
-                            isArabic ? 'المظهر والعملة' : 'DISPLAY',
-                            style: const TextStyle(
-                              fontSize: AppTypography.fontCaptionSm,
+                  // 2. LANGUAGE Section
+                  Text(
+                    isArabic ? 'اللغة' : 'LANGUAGE',
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.adaptiveCard(context),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: isArabic ? widget.onToggleLanguage : null,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: !isArabic
+                                    ? AppColors.adaptiveElevated(context)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'English (LTR)',
+                                style: TextStyle(
+                                  color: !isArabic
+                                      ? textPrimary
+                                      : textSecondary,
+                                  fontSize: 13,
+                                  fontWeight: !isArabic
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: !isArabic ? widget.onToggleLanguage : null,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: isArabic
+                                    ? AppColors.adaptiveElevated(context)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'العربية (RTL)',
+                                style: TextStyle(
+                                  color: isArabic ? textPrimary : textSecondary,
+                                  fontSize: 13,
+                                  fontWeight: isArabic
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  InfoBanner(
+                    message: isArabic
+                        ? 'يتحول اتجاه التطبيق تلقائياً عند تغيير اللغة.'
+                        : 'The app layout switches direction automatically when you change the language.',
+                  ),
+                  const SizedBox(height: 18),
+
+                  // 3. DISPLAY Section
+                  Text(
+                    isArabic ? 'المظهر والعرض' : 'DISPLAY',
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FigmaCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: Icon(
+                            isDark
+                                ? Icons.dark_mode_outlined
+                                : Icons.light_mode_outlined,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            isArabic ? 'المظهر' : 'Theme',
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: 0.8,
-                              color: AppColors.textMuted,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          GlassCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 4,
-                            ),
-                            child: Column(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        isDark
-                                            ? Icons.dark_mode_outlined
-                                            : Icons.light_mode_outlined,
-                                        size: 19,
-                                        color: AppColors.primaryLight,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              isArabic
-                                                  ? (isDark
-                                                        ? 'الوضع الداكن'
-                                                        : 'الوضع الفاتح')
-                                                  : (isDark
-                                                        ? 'Dark Mode'
-                                                        : 'Light Mode'),
-                                              style: TextStyle(
-                                                fontSize: AppTypography.fontBody,
-                                                fontWeight: FontWeight.w600,
-                                                color: isDark
-                                                    ? AppColors.textPrimary
-                                                    : AppColors
-                                                          .lightTextPrimary,
-                                              ),
-                                            ),
-                                            Text(
-                                              isArabic ? 'المظهر' : 'Theme',
-                                              style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
-                                                color: AppColors.textMuted,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Switch(
-                                        key: const Key('settings_theme_switch'),
-                                        value: isDark,
-                                        activeThumbColor: AppColors.primaryDark,
-                                        activeTrackColor: AppColors.primary,
-                                        onChanged: (_) =>
-                                            widget.onToggleTheme(),
-                                      ),
-                                    ],
-                                  ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isDark
+                                    ? (isArabic ? 'داكن' : 'Dark')
+                                    : (isArabic ? 'فاتح' : 'Light'),
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 13,
                                 ),
-                                const Divider(color: AppColors.borderSubtle),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.payments_outlined,
-                                        size: 19,
-                                        color: AppColors.primaryLight,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          isArabic
-                                              ? 'العملة الافتراضية'
-                                              : 'Currency format',
-                                          style: TextStyle(
-                                            fontSize: AppTypography.fontBody,
-                                            fontWeight: FontWeight.w500,
-                                            color: isDark
-                                                ? AppColors.textPrimary
-                                                : AppColors.lightTextPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        isArabic ? 'ج.م (EGP)' : 'EGP (ج.م)',
-                                        style: const TextStyle(
-                                          fontSize: AppTypography.fontBodySm,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.primaryLight,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: textSecondary,
+                                size: 20,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 10),
-                          _InfoBannerNote(
-                            text: isArabic
-                                ? 'تغيير تنسيق العرض لا يعدّل القيم المالية المخزنة بالقرش.'
-                                : 'Changing the display format never alters stored integer balances.',
+                          onTap: widget.onToggleTheme,
+                        ),
+                        Divider(
+                          height: 1,
+                          color: AppColors.adaptiveBorder(context),
+                        ),
+                        ListTile(
+                          leading: Icon(
+                            Icons.attach_money_rounded,
+                            color: textSecondary,
+                            size: 20,
                           ),
-                          const SizedBox(height: 20),
-
-                          // Notifications Section
-                          Text(
-                            isArabic ? 'التنبيهات' : 'NOTIFICATIONS',
-                            style: const TextStyle(
-                              fontSize: AppTypography.fontCaptionSm,
+                          title: Text(
+                            isArabic ? 'تنسيق العملة' : 'Currency format',
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: 0.8,
-                              color: AppColors.textMuted,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          GlassCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 4,
-                            ),
-                            child: Column(
-                              children: [
-                                _NotificationToggleRow(
-                                  icon: Icons.notifications_active_outlined,
-                                  title: isArabic
-                                      ? 'تنبيهات الميزانية'
-                                      : 'Budget alerts',
-                                  subtitle: isArabic
-                                      ? 'نبّهني عند الاقتراب من الحد الأقصى'
-                                      : 'Warn me near my limits',
-                                  value: _budgetAlerts,
-                                  onChanged: (v) =>
-                                      setState(() => _budgetAlerts = v),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                controller.currencyFormat ==
+                                        DisplayCurrencyFormat.usd
+                                    ? 'USD (\$)'
+                                    : (isArabic ? 'ج.م (EGP)' : 'EGP (ج.م)'),
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 13,
                                 ),
-                                const Divider(color: AppColors.borderSubtle),
-                                _NotificationToggleRow(
-                                  icon: Icons.auto_awesome_rounded,
-                                  title: isArabic
-                                      ? 'ملخص الذكاء الاصطناعي الأسبوعي'
-                                      : 'Weekly AI summary',
-                                  subtitle: isArabic
-                                      ? 'رؤى من معاملاتك المؤكدة فقط'
-                                      : 'Insights from your verified transactions',
-                                  value: _weeklyAiSummary,
-                                  onChanged: (v) =>
-                                      setState(() => _weeklyAiSummary = v),
-                                ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: textSecondary,
+                                size: 20,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 20),
+                          onTap: () {
+                            controller.setCurrencyFormat(
+                              controller.currencyFormat ==
+                                      DisplayCurrencyFormat.egp
+                                  ? DisplayCurrencyFormat.usd
+                                  : DisplayCurrencyFormat.egp,
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  InfoBanner(
+                    message: isArabic
+                        ? 'تغيير تنسيق العرض لا يقوم بتحويل قيم المعاملات المخزنة.'
+                        : 'Changing the display format does not convert your stored transaction amounts.',
+                  ),
+                  const SizedBox(height: 18),
 
-                          // Data & Privacy Section
-                          Text(
-                            isArabic ? 'البيانات والخصوصية' : 'DATA & PRIVACY',
-                            style: const TextStyle(
-                              fontSize: AppTypography.fontCaptionSm,
+                  // 4. NOTIFICATIONS Section
+                  Text(
+                    isArabic ? 'الإشعارات' : 'NOTIFICATIONS',
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FigmaCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          secondary: Icon(
+                            Icons.notifications_none_rounded,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            isArabic ? 'تنبيهات الميزانية' : 'Budget alerts',
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: 0.8,
-                              color: AppColors.textMuted,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          GlassCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 4,
-                            ),
-                            child: Column(
-                              children: [
-                                _SettingsLinkRow(
-                                  icon: Icons.account_balance_wallet_outlined,
-                                  title: l10n.accounts,
-                                  trailingText: isArabic
-                                      ? '4 نشطة'
-                                      : '4 active',
-                                  onTap: () =>
-                                      context.push(AppRoutes.accountsList),
-                                ),
-                                const Divider(color: AppColors.borderSubtle),
-                                _SettingsLinkRow(
-                                  icon: Icons.auto_awesome_outlined,
-                                  title: isArabic
-                                      ? 'المساعد المالي الذكي (AI)'
-                                      : 'AI Financial Assistant',
-                                  onTap: () => context.push(AppRoutes.aiChat),
-                                ),
-                                const Divider(color: AppColors.borderSubtle),
-                                _SettingsLinkRow(
-                                  icon: Icons.repeat_rounded,
-                                  title: isArabic
-                                      ? 'الفواتير والاشتراكات المتكررة'
-                                      : 'Recurring Bills & Subscriptions',
-                                  onTap: () =>
-                                      context.push(AppRoutes.recurringBills),
-                                ),
-                                const Divider(color: AppColors.borderSubtle),
-                                _SettingsLinkRow(
-                                  icon: Icons.document_scanner_outlined,
-                                  title: isArabic
-                                      ? 'ماسح الفواتير (مسودة OCR)'
-                                      : 'OCR Receipt Draft Scanner',
-                                  onTap: () =>
-                                      context.push(AppRoutes.ocrDraftScanner),
-                                ),
-                                const Divider(color: AppColors.borderSubtle),
-                                _SettingsLinkRow(
-                                  icon: Icons.pie_chart_outline_rounded,
-                                  title: isArabic
-                                      ? 'إدارة الميزانيات السريعة'
-                                      : 'Quick Budgets Manager',
-                                  onTap: () =>
-                                      context.push(AppRoutes.simpleBudgets),
-                                ),
-                                const Divider(color: AppColors.borderSubtle),
-                                _SettingsLinkRow(
-                                  icon: Icons.upload_file_outlined,
-                                  title: isArabic
-                                      ? 'استيراد معاملات (CSV)'
-                                      : 'Import transactions (CSV)',
-                                  onTap: () =>
-                                      context.push(AppRoutes.importCsv),
-                                ),
-                                const Divider(color: AppColors.borderSubtle),
-                                _SettingsLinkRow(
-                                  icon: Icons.shield_outlined,
-                                  title: isArabic
-                                      ? 'معلومات الخصوصية والأمان'
-                                      : 'Privacy information',
-                                  onTap: _showPrivacyDialog,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Logout Button
-                          GlassCard(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            borderColor: AppColors.expenseSoftBorder,
-                            onTap: _confirmLogout,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.logout_rounded,
-                                  size: 18,
-                                  color: AppColors.expenseSoft,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  l10n.logout,
-                                  style: const TextStyle(
-                                    fontSize: AppTypography.fontBodyLg,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.expenseSoft,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
+                          subtitle: Text(
                             isArabic
-                                ? 'BudgetAI v1.0 · بياناتك المالية تبقى خاصة وآمنة.'
-                                : 'BudgetAI v1.0 · Your financial data stays private.',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: AppTypography.fontCaption,
-                              color: AppColors.textMuted,
+                                ? 'نبهني عند الاقتراب من الحدود'
+                                : 'Warn me near my limits',
+                            style: TextStyle(
+                              color: textSecondary,
+                              fontSize: 11.5,
                             ),
                           ),
-                        ],
+                          value: controller.budgetAlertsEnabled,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: AppColors.primary,
+                          onChanged: controller.toggleBudgetAlerts,
+                        ),
+                        Divider(
+                          height: 1,
+                          color: AppColors.adaptiveBorder(context),
+                        ),
+                        SwitchListTile(
+                          secondary: Icon(
+                            Icons.auto_awesome,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            isArabic
+                                ? 'ملخص الذكاء الأسبوعي'
+                                : 'Weekly AI summary',
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            isArabic
+                                ? 'رؤى مبنية على بياناتك الموثقة'
+                                : 'Insights from your verified data',
+                            style: TextStyle(
+                              color: textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                          value: controller.weeklyAiSummaryEnabled,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: AppColors.primary,
+                          onChanged: controller.toggleWeeklyAiSummary,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // 5. DATA & PRIVACY Section
+                  Text(
+                    isArabic ? 'البيانات والخصوصية' : 'DATA & PRIVACY',
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FigmaCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: Icon(
+                            Icons.account_balance_wallet_outlined,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            l10n.accounts,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isArabic
+                                    ? '$activeCount نشطة'
+                                    : '$activeCount active',
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: textSecondary,
+                                size: 20,
+                              ),
+                            ],
+                          ),
+                          onTap: () => context.push(AppRoutes.accountsList),
+                        ),
+                        Divider(
+                          height: 1,
+                          color: AppColors.adaptiveBorder(context),
+                        ),
+                        ListTile(
+                          leading: Icon(
+                            Icons.upload_file_outlined,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            isArabic
+                                ? 'استيراد معاملات (CSV)'
+                                : 'Import transactions (CSV)',
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          onTap: () => context.push(AppRoutes.importCsv),
+                        ),
+                        Divider(
+                          height: 1,
+                          color: AppColors.adaptiveBorder(context),
+                        ),
+                        ListTile(
+                          leading: Icon(
+                            Icons.repeat_rounded,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            l10n.recurringBills,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          onTap: () => context.push(AppRoutes.recurringBills),
+                        ),
+                        Divider(
+                          height: 1,
+                          color: AppColors.adaptiveBorder(context),
+                        ),
+                        ListTile(
+                          leading: Icon(
+                            Icons.shield_outlined,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          title: Text(
+                            isArabic
+                                ? 'معلومات الخصوصية'
+                                : 'Privacy information',
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: textSecondary,
+                            size: 20,
+                          ),
+                          onTap: () => _showPrivacyDialog(isArabic),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // 6. Sign Out Button
+                  FigmaOutlineButton(
+                    label: l10n.logout,
+                    icon: const Icon(Icons.logout_rounded),
+                    color: AppColors.expense,
+                    borderColor: AppColors.expense.withAlpha(110),
+                    onPressed: _confirmLogout,
+                  ),
+                  const SizedBox(height: 14),
+                  Center(
+                    child: Text(
+                      isArabic
+                          ? 'BudgetAI v1.0 · بياناتك المالية تبقى خاصة.'
+                          : 'BudgetAI v1.0 · Your financial data stays private.',
+                      style: TextStyle(
+                        color: AppColors.adaptiveTextMuted(context),
+                        fontSize: 11.5,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LangSegment extends StatelessWidget {
-  const _LangSegment({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: active
-                ? (isDark
-                      ? AppColors.surfaceElevated
-                      : AppColors.primaryContainer)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: AppTypography.fontBodySm,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-              color: active
-                  ? (isDark ? AppColors.textPrimary : AppColors.primaryDark)
-                  : AppColors.textMuted,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoBannerNote extends StatelessWidget {
-  const _InfoBannerNote({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.surfaceElevated.withValues(alpha: 0.5)
-            : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isDark ? AppColors.borderSubtle : AppColors.lightBorder,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(
-              Icons.info_outline_rounded,
-              size: 14,
-              color: AppColors.primaryLight,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: AppTypography.fontCaption,
-                height: 1.4,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NotificationToggleRow extends StatelessWidget {
-  const _NotificationToggleRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 19, color: AppColors.primaryLight),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: AppTypography.fontBody,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.textPrimary
-                        : AppColors.lightTextPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: AppTypography.fontCaption,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Checkbox(
-            value: value,
-            activeColor: AppColors.primary,
-            onChanged: (v) => onChanged(v ?? false),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SettingsLinkRow extends StatelessWidget {
-  const _SettingsLinkRow({
-    required this.icon,
-    required this.title,
-    this.trailingText,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? trailingText;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            Icon(icon, size: 19, color: AppColors.primaryLight),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: AppTypography.fontBody,
-                  fontWeight: FontWeight.w500,
-                  color: isDark
-                      ? AppColors.textPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-              ),
-            ),
-            if (trailingText != null) ...[
-              Text(
-                trailingText!,
-                style: const TextStyle(
-                  fontSize: AppTypography.fontBodySm,
-                  color: AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: AppColors.textMuted,
             ),
           ],
         ),
