@@ -30,6 +30,28 @@ class AccountsListScreen extends StatefulWidget {
 
 class _AccountsListScreenState extends State<AccountsListScreen> {
   bool _showArchived = false;
+  late Stream<List<Transaction>> _transactionsStream;
+  int _retryCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _transactionsStream = _transactionsRepo.watchTransactions(
+      ownerId: 'mock-user',
+    );
+  }
+
+  /// Re-subscribes to the data stream after a load failure. Bumping
+  /// [_retryCount] keys a fresh [StreamBuilder], so the loading state is
+  /// shown again instead of the stale error snapshot.
+  void _retry() {
+    setState(() {
+      _retryCount++;
+      _transactionsStream = _transactionsRepo.watchTransactions(
+        ownerId: 'mock-user',
+      );
+    });
+  }
 
   MockAccountsRepository get _accountsRepo =>
       widget.accountsRepository ?? MockAccountsRepository.instance;
@@ -89,13 +111,24 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                 listenable: _accountsRepo,
                 builder: (context, _) {
                   return StreamBuilder<List<Transaction>>(
-                    initialData: _transactionsRepo.getCurrentTransactions(
-                      ownerId: 'mock-user',
-                    ),
-                    stream: _transactionsRepo.watchTransactions(
-                      ownerId: 'mock-user',
-                    ),
+                    key: ValueKey(_retryCount),
+                    stream: _transactionsStream,
                     builder: (context, txSnapshot) {
+                      if (txSnapshot.hasError) {
+                        return ErrorStateWidget(
+                          title: l10n.failedToLoadAccounts,
+                          message: l10n.checkConnectionRetry,
+                          retryLabel: l10n.retry,
+                          onRetry: _retry,
+                        );
+                      }
+                      if (txSnapshot.connectionState ==
+                              ConnectionState.waiting &&
+                          !txSnapshot.hasData) {
+                        return LoadingStateWidget(
+                          message: l10n.loadingAccounts,
+                        );
+                      }
                       final transactions =
                           txSnapshot.data ?? const <Transaction>[];
                       final accounts = _accountsRepo.getAccounts();
@@ -169,7 +202,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                           Text(
                                             totalBalance.format(localeCode),
                                             style: TextStyle(
-                                              fontSize: AppTypography.fontDisplay,
+                                              fontSize:
+                                                  AppTypography.fontDisplay,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: -0.6,
                                               color: isDark
@@ -195,7 +229,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                   ? '${accounts.length} نشطة'
                                                   : '${accounts.length} active',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -223,7 +258,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                   ? 'الرصيد الحالي عبر الحسابات النشطة (الرصيد الافتتاحي + المعاملات). يختلف عن صافي الدخل الشهري.'
                                                   : 'Current balance across active accounts (opening balance + transactions). Not the same as monthly income minus expenses.',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 height: 1.45,
                                                 color: AppColors.textMuted,
                                               ),
@@ -330,7 +366,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         ? 'الحسابات المؤرشفة (${archivedAccounts.length})'
                                                         : 'Archived accounts (${archivedAccounts.length})',
                                                     style: TextStyle(
-                                                      fontSize: AppTypography.fontBody,
+                                                      fontSize: AppTypography
+                                                          .fontBody,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                       color: isDark
@@ -346,7 +383,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         ? 'لا تزال مضمّنة في التقارير التاريخية'
                                                         : 'Still included in historical reports',
                                                     style: const TextStyle(
-                                                      fontSize: AppTypography.fontCaption,
+                                                      fontSize: AppTypography
+                                                          .fontCaption,
                                                       color:
                                                           AppColors.textMuted,
                                                     ),
@@ -387,7 +425,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                         isArabic,
                                                       ),
                                                       style: const TextStyle(
-                                                        fontSize: AppTypography.fontBodySm,
+                                                        fontSize: AppTypography
+                                                            .fontBodySm,
                                                         color: AppColors
                                                             .textSecondary,
                                                       ),
@@ -397,7 +436,8 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                     archived.initialBalance
                                                         .format(localeCode),
                                                     style: AppTypography.mono(
-                                                      fontSize: AppTypography.fontBodySm,
+                                                      fontSize: AppTypography
+                                                          .fontBodySm,
                                                       color:
                                                           AppColors.textMuted,
                                                     ),

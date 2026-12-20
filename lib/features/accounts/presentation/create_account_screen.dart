@@ -222,7 +222,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             physics: const NeverScrollableScrollPhysics(),
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,
-                            childAspectRatio: 1.55,
+                            // Fixed extent: an aspect ratio makes the cell
+                            // too short for icon + label on narrow screens
+                            // or at large text scales.
+                            mainAxisExtent: 128,
                             children: _types.map((type) {
                               final selected = type == _selectedType;
                               return GlassCard(
@@ -278,6 +281,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                     const SizedBox(height: 8),
                                     Text(
                                       type.label(isArabic),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: AppTypography.fontBodySm,
                                         fontWeight: FontWeight.w600,

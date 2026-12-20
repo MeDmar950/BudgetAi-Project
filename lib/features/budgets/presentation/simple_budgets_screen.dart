@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/l10n_extension.dart';
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/empty_state_widget.dart';
 import '../data/mock_budgets_repository.dart';
 import '../domain/budget_model.dart';
 import 'budget_form_sheet.dart';
@@ -20,6 +22,7 @@ class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
 
   Future<void> _openForm([BudgetModel? existing]) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final result = await showModalBottomSheet<BudgetFormResult>(
       context: context,
       isScrollControlled: true,
@@ -29,7 +32,7 @@ class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
       ),
       builder: (_) => BudgetFormSheet(existing: existing),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
 
     final String message;
     if (existing == null) {
@@ -38,10 +41,10 @@ class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
         limit: result.limit,
         spent: result.spent,
       );
-      message = 'Budget added';
+      message = l10n.budgetAdded;
     } else if (result.delete) {
       _repo.delete(existing.id);
-      message = 'Budget deleted';
+      message = l10n.budgetDeleted;
     } else {
       _repo.update(
         existing.copyWith(
@@ -50,7 +53,7 @@ class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
           spent: result.spent,
         ),
       );
-      message = 'Budget updated';
+      message = l10n.budgetUpdated;
     }
     setState(() {});
     messenger.showSnackBar(SnackBar(content: Text(message)));
@@ -58,19 +61,24 @@ class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final budgets = _repo.getAll();
     return Scaffold(
-      appBar: AppBar(title: const Text('Budgets')),
+      appBar: AppBar(title: Text(l10n.budgets)),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
         onPressed: _openForm,
         icon: const Icon(Icons.add),
-        label: const Text('Add Budget'),
+        label: Text(l10n.addBudget),
       ),
       body: budgets.isEmpty
-          ? const Center(
-              child: Text('No budgets yet. Tap "Add Budget" to create one.'),
+          ? EmptyStateWidget(
+              icon: Icons.pie_chart_outline_rounded,
+              title: l10n.noBudgetsYet,
+              subtitle: l10n.noBudgetsSubtitle,
+              actionLabel: l10n.addBudget,
+              onActionPressed: _openForm,
             )
           : ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
@@ -188,7 +196,7 @@ class _BudgetCardState extends State<_BudgetCard> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${context.formatMoney(budget.spent)} of ${context.formatMoney(budget.limit)}',
+                      '${context.formatMoney(budget.spent)} / ${context.formatMoney(budget.limit)}',
                       style: textTheme.bodyMedium,
                     ),
                   ),
@@ -202,8 +210,10 @@ class _BudgetCardState extends State<_BudgetCard> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'Over by ${context.formatMoney(budget.remaining.abs())}',
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.error),
+                    '${context.l10n.overBudget}: ${context.formatMoney(budget.remaining.abs())}',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.error,
+                    ),
                   ),
                 ),
             ],

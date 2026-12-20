@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'app_button.dart';
+import 'app_state_layout.dart';
 
-/// Reusable error state display with an optional retry action.
+/// Reusable error state display with a retry action.
+///
+/// Pass [onRetry] whenever the failure can be recovered from (network/data
+/// disconnects, a failed stream, a failed scan, ...): the Retry button is
+/// then shown automatically, using [retryLabel] when given and the localized
+/// "Retry / إعادة المحاولة" otherwise. [title] likewise defaults to the
+/// localized "Something went wrong" when localizations are available.
+///
+/// Safe both full-screen and inline inside a scrolling column/list; see
+/// [AppStateLayout].
 class ErrorStateWidget extends StatelessWidget {
   const ErrorStateWidget({
     super.key,
@@ -22,10 +33,13 @@ class ErrorStateWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+    final effectiveTitle = title ?? l10n?.somethingWentWrong;
+    final effectiveRetryLabel = retryLabel ?? l10n?.retry;
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: AppSpacing.screenPadding,
+    return AppStateLayout(
+      child: Semantics(
+        liveRegion: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -41,11 +55,12 @@ class ErrorStateWidget extends StatelessWidget {
                 color: AppColors.expense,
               ),
             ),
-            if (title != null) ...[
+            if (effectiveTitle != null && effectiveTitle.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
-                title!,
+                effectiveTitle,
                 textAlign: TextAlign.center,
+                softWrap: true,
                 style: textTheme.titleLarge,
               ),
             ],
@@ -53,12 +68,13 @@ class ErrorStateWidget extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
+              softWrap: true,
               style: textTheme.bodyMedium,
             ),
-            if (retryLabel != null && onRetry != null) ...[
+            if (onRetry != null && effectiveRetryLabel != null) ...[
               const SizedBox(height: AppSpacing.lg),
               AppButton(
-                label: retryLabel!,
+                label: effectiveRetryLabel,
                 onPressed: onRetry,
                 variant: AppButtonVariant.outline,
                 icon: const Icon(Icons.refresh_rounded, size: 18),

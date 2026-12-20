@@ -101,7 +101,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isArabic ? 'الخصوصية وقواعد الأمان' : 'Privacy & Guardrails'),
+        title: Text(
+          isArabic ? 'الخصوصية وقواعد الأمان' : 'Privacy & Guardrails',
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +166,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : 'B';
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -396,7 +400,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                         ? 'Dark Mode'
                                                         : 'Light Mode'),
                                               style: TextStyle(
-                                                fontSize: AppTypography.fontBody,
+                                                fontSize:
+                                                    AppTypography.fontBody,
                                                 fontWeight: FontWeight.w600,
                                                 color: isDark
                                                     ? AppColors.textPrimary
@@ -407,7 +412,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                             Text(
                                               isArabic ? 'المظهر' : 'Theme',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 color: AppColors.textMuted,
                                               ),
                                             ),

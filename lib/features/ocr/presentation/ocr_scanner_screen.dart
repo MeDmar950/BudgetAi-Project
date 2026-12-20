@@ -6,6 +6,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/error_state_widget.dart';
 import '../../../core/widgets/gradient_primary_button.dart';
 import '../data/mock_ocr_data.dart';
 import 'draft_review_screen.dart';
@@ -22,6 +23,7 @@ class OcrScannerScreen extends StatefulWidget {
 class _OcrScannerScreenState extends State<OcrScannerScreen>
     with SingleTickerProviderStateMixin {
   bool _isScanning = false;
+  bool _scanFailed = false;
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
 
@@ -44,28 +46,39 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
   }
 
   Future<void> _startScan() async {
-    setState(() => _isScanning = true);
+    setState(() {
+      _isScanning = true;
+      _scanFailed = false;
+    });
     _pulseController.repeat(reverse: true);
 
-    await Future<void>.delayed(const Duration(seconds: 2));
+    try {
+      await Future<void>.delayed(const Duration(seconds: 2));
 
-    _pulseController.stop();
-    _pulseController.reset();
+      final draft = MockOcrData.simulateScan();
 
-    if (!mounted) return;
-    setState(() => _isScanning = false);
+      if (!mounted) return;
+      setState(() => _isScanning = false);
 
-    final draft = MockOcrData.simulateScan();
+      final confirmed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => DraftReviewScreen(draft: draft),
+        ),
+      );
 
-    if (!mounted) return;
-    final confirmed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => DraftReviewScreen(draft: draft),
-      ),
-    );
-
-    if (confirmed == true && mounted && context.canPop()) {
-      context.pop();
+      if (confirmed == true && mounted && context.canPop()) {
+        context.pop();
+      }
+    } catch (_) {
+      if (!mounted) return;
+      // Scan/data failure: show the unified error state with Retry.
+      setState(() {
+        _isScanning = false;
+        _scanFailed = true;
+      });
+    } finally {
+      _pulseController.stop();
+      _pulseController.reset();
     }
   }
 
@@ -75,14 +88,24 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final l10n = context.l10n;
 
-    final cardColor = isDark ? AppColors.surfaceCard : AppColors.lightSurfaceCard;
-    final elevatedColor = isDark ? AppColors.surfaceElevated : AppColors.lightBackground;
+    final cardColor = isDark
+        ? AppColors.surfaceCard
+        : AppColors.lightSurfaceCard;
+    final elevatedColor = isDark
+        ? AppColors.surfaceElevated
+        : AppColors.lightBackground;
     final borderColor = isDark ? AppColors.border : AppColors.lightBorder;
-    final textPrimary = isDark ? AppColors.textPrimary : AppColors.lightTextPrimary;
-    final textSecondary = isDark ? AppColors.textSecondary : AppColors.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColors.textPrimary
+        : AppColors.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColors.textSecondary
+        : AppColors.lightTextSecondary;
 
     final titleText = isArabic ? 'ماسح الفواتير (OCR)' : 'OCR Receipt Scanner';
-    final scanningText = isArabic ? 'جاري مسح الفاتورة...' : 'Scanning receipt...';
+    final scanningText = isArabic
+        ? 'جاري مسح الفاتورة...'
+        : 'Scanning receipt...';
     final scanActionText = isArabic ? 'مسح فاتورة' : 'Scan Receipt';
     final placeReceiptText = isArabic
         ? 'ضع الفاتورة داخل الإطار لمسحها واستخراج البيانات'
@@ -106,7 +129,10 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
             padding: const EdgeInsetsDirectional.only(end: 16),
             child: Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.warningContainer,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
@@ -179,6 +205,7 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
                                   const SizedBox(height: 18),
                                   Text(
                                     scanningText,
+                                    textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       color: AppColors.primaryLight,
                                       fontSize: AppTypography.fontTitleSm,
@@ -190,7 +217,8 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
                                     width: 140,
                                     child: LinearProgressIndicator(
                                       color: AppColors.primary,
-                                      backgroundColor: AppColors.surfaceElevated,
+                                      backgroundColor:
+                                          AppColors.surfaceElevated,
                                     ),
                                   ),
                                 ] else ...[
@@ -236,6 +264,12 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
                   ),
                 ),
               ),
+              if (_scanFailed)
+                ErrorStateWidget(
+                  message: l10n.dataLoadError,
+                  retryLabel: l10n.retry,
+                  onRetry: _startScan,
+                ),
               const SizedBox(height: 18),
               GradientPrimaryButton(
                 label: _isScanning ? scanningText : scanActionText,

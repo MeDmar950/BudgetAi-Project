@@ -114,6 +114,72 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retry => 'إعادة المحاولة';
 
   @override
+  String get loadingData => 'جارٍ تحميل بياناتك...';
+
+  @override
+  String get somethingWentWrong => 'حدث خطأ ما';
+
+  @override
+  String get dataLoadError =>
+      'تعذّر تحميل بياناتك. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get checkConnectionRetry => 'تأكد من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get failedToLoadAccounts => 'حدث خطأ أثناء تحميل الحسابات';
+
+  @override
+  String get loadingAccounts => 'جاري تحميل الحسابات...';
+
+  @override
+  String get failedToLoadAnalytics => 'حدث خطأ أثناء تحميل التحليلات';
+
+  @override
+  String get loadingAnalytics => 'جاري تحميل التحليلات...';
+
+  @override
+  String get failedToLoadTransactions => 'حدث خطأ أثناء تحميل المعاملات';
+
+  @override
+  String get loadingTransactions => 'جاري تحميل المعاملات...';
+
+  @override
+  String get nothingHereYet => 'لا يوجد شيء هنا بعد';
+
+  @override
+  String get noBudgetsSubtitle =>
+      'أضف أول ميزانية لبدء متابعة حدود الإنفاق الشهرية.';
+
+  @override
+  String get budgetAdded => 'تمت إضافة الميزانية';
+
+  @override
+  String get budgetUpdated => 'تم تحديث الميزانية';
+
+  @override
+  String get budgetDeleted => 'تم حذف الميزانية';
+
+  @override
+  String get noRecurringBillsYet => 'لا توجد فواتير متكررة بعد';
+
+  @override
+  String get noRecurringBillsSubtitle =>
+      'أضف إيجارك أو اشتراكاتك الشهرية لمتابعتها بسهولة.';
+
+  @override
+  String get addRecurringBill => 'إضافة فاتورة';
+
+  @override
+  String get noAnalyticsData => 'لا توجد تحليلات بعد';
+
+  @override
+  String get noAnalyticsDataSubtitle => 'أضف معاملات وستظهر رؤى الإنفاق هنا.';
+
+  @override
+  String get clearFilters => 'مسح الفلاتر';
+
+  @override
   String get search => 'بحث';
 
   @override

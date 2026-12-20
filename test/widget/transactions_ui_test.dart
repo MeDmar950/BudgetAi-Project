@@ -17,31 +17,32 @@ Widget _wrap(Widget child, {Locale locale = const Locale('ar')}) {
 
 void main() {
   group('Dev 5: TransactionsScreen Search, Filters & EmptyState', () {
-    testWidgets('shows EmptyStateWidget on unmatched search and clears filters', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_wrap(const TransactionsScreen()));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'shows EmptyStateWidget on unmatched search and clears filters',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const TransactionsScreen()));
+        await tester.pumpAndSettle();
 
-      // Seeded transactions render immediately without flicker
-      expect(find.text('تحويل عمل حر (Stripe)'), findsOneWidget);
+        // Seeded transactions render immediately without flicker
+        expect(find.text('تحويل عمل حر (Stripe)'), findsOneWidget);
 
-      // Search for a non-existent query
-      await tester.enterText(find.byType(TextField), 'xyz-not-found-999');
-      await tester.pumpAndSettle();
+        // Search for a non-existent query
+        await tester.enterText(find.byType(TextField), 'xyz-not-found-999');
+        await tester.pumpAndSettle();
 
-      expect(find.byType(EmptyStateWidget), findsOneWidget);
-      expect(find.text('مسح الفلاتر'), findsOneWidget);
+        expect(find.byType(EmptyStateWidget), findsOneWidget);
+        expect(find.text('مسح الفلاتر'), findsOneWidget);
 
-      // Clear filters restores list
-      await tester.ensureVisible(find.text('مسح الفلاتر'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('مسح الفلاتر'));
-      await tester.pumpAndSettle();
+        // Clear filters restores list
+        await tester.ensureVisible(find.text('مسح الفلاتر'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('مسح الفلاتر'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(EmptyStateWidget), findsNothing);
-      expect(find.text('تحويل عمل حر (Stripe)'), findsOneWidget);
-    });
+        expect(find.byType(EmptyStateWidget), findsNothing);
+        expect(find.text('تحويل عمل حر (Stripe)'), findsOneWidget);
+      },
+    );
 
     testWidgets('filters transactions by Income and Transfer tabs', (
       tester,

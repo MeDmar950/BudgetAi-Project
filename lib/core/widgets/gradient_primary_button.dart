@@ -43,7 +43,9 @@ class GradientPrimaryButton extends StatelessWidget {
       opacity: enabled ? 1.0 : 0.55,
       child: Container(
         width: expand ? double.infinity : null,
-        height: height,
+        // Minimum height only: a wrapped two-line label (small screen,
+        // large text scale) must grow the button, not overflow it.
+        constraints: BoxConstraints(minHeight: height),
         decoration: BoxDecoration(
           gradient: AppColors.primaryGradient,
           borderRadius: radius,
@@ -94,13 +96,17 @@ class GradientPrimaryButton extends StatelessWidget {
                             leadingIcon!,
                             const SizedBox(width: 8),
                           ],
-                          Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: fontSize,
-                              fontWeight: FontWeight.w600,
-                              color: foregroundColor,
-                              letterSpacing: -0.08,
+                          Flexible(
+                            child: Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              softWrap: true,
+                              style: TextStyle(
+                                fontSize: fontSize,
+                                fontWeight: FontWeight.w600,
+                                color: foregroundColor,
+                                letterSpacing: -0.08,
+                              ),
                             ),
                           ),
                           if (trailingIcon != null) ...[

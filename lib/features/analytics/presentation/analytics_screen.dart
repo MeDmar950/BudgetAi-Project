@@ -21,7 +21,8 @@ class AnalyticsScreen extends StatefulWidget {
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
   final _repository = MockTransactionsRepository.instance;
-  late final Stream<List<Transaction>> _transactionsStream;
+  late Stream<List<Transaction>> _transactionsStream;
+  int _retryCount = 0;
   int _timeframeIndex = 1; // 0: Week, 1: Month, 2: Quarter, 3: Year
   bool _showAdvisor = true;
 
@@ -32,6 +33,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   void initState() {
     super.initState();
     _transactionsStream = _repository.watchTransactions(ownerId: 'mock-user');
+  }
+
+  /// Re-subscribes to the data stream after a load failure. Bumping
+  /// [_retryCount] keys a fresh [StreamBuilder], so the loading state is
+  /// shown again instead of the stale error snapshot.
+  void _retry() {
+    setState(() {
+      _retryCount++;
+      _transactionsStream = _repository.watchTransactions(ownerId: 'mock-user');
+    });
   }
 
   List<_AnalyticsCategory> _buildLiveCategories(
@@ -116,7 +127,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         : ['Week', 'Month', 'Quarter', 'Year'];
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -150,11 +163,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
             Expanded(
               child: StreamBuilder<List<Transaction>>(
-                initialData: _repository.getCurrentTransactions(
-                  ownerId: 'mock-user',
-                ),
+                key: ValueKey(_retryCount),
                 stream: _transactionsStream,
                 builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return ErrorStateWidget(
+                      title: l10n.failedToLoadAnalytics,
+                      message: l10n.checkConnectionRetry,
+                      retryLabel: l10n.retry,
+                      onRetry: _retry,
+                    );
+                  }
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !snapshot.hasData) {
+                    return LoadingStateWidget(message: l10n.loadingAnalytics);
+                  }
                   final transactions = snapshot.data ?? const <Transaction>[];
                   final cashFlow = BalanceCalculator.calculateCashFlow(
                     transactions: transactions,
@@ -229,9 +252,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                               : 'Cash Flow Overview',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.titleMedium,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -245,7 +268,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                 ? 'صافي: ${cashFlow.netSavings.format(localeCode)}'
                                                 : 'Net: ${cashFlow.netSavings.format(localeCode)}',
                                             style: AppTypography.mono(
-                                              fontSize: AppTypography.fontBodySm,
+                                              fontSize:
+                                                  AppTypography.fontBodySm,
                                               fontWeight: FontWeight.w700,
                                               color:
                                                   cashFlow.netSavings.isNegative
@@ -279,7 +303,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                               Text(
                                                 isArabic ? 'الدخل' : 'INCOME',
                                                 style: const TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
+                                                  fontSize: AppTypography
+                                                      .fontCaptionSm,
                                                   color: AppColors.textMuted,
                                                 ),
                                               ),
@@ -288,7 +313,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                 child: Text(
                                                   '+${cashFlow.totalIncome.format(localeCode)}',
                                                   style: AppTypography.mono(
-                                                    fontSize: AppTypography.fontBodyLg,
+                                                    fontSize: AppTypography
+                                                        .fontBodyLg,
                                                     fontWeight: FontWeight.w700,
                                                     color: AppColors.mint,
                                                   ),
@@ -322,7 +348,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                     ? 'المصروفات'
                                                     : 'EXPENSES',
                                                 style: const TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
+                                                  fontSize: AppTypography
+                                                      .fontCaptionSm,
                                                   color: AppColors.textMuted,
                                                 ),
                                               ),
@@ -331,7 +358,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                 child: Text(
                                                   '-${cashFlow.totalExpense.format(localeCode)}',
                                                   style: AppTypography.mono(
-                                                    fontSize: AppTypography.fontBodyLg,
+                                                    fontSize: AppTypography
+                                                        .fontBodyLg,
                                                     fontWeight: FontWeight.w700,
                                                     color:
                                                         AppColors.expenseSoft,
@@ -349,395 +377,111 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                        // Timeframe Segmented Control
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? AppColors.surface
-                                : AppColors.lightSurface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: isDark
-                                  ? AppColors.border
-                                  : AppColors.lightBorder,
-                            ),
-                          ),
-                          child: Row(
-                            children: List.generate(timeframes.length, (i) {
-                              final active = i == _timeframeIndex;
-                              return Expanded(
-                                child: GestureDetector(
-                                  onTap: () =>
-                                      setState(() => _timeframeIndex = i),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: active
-                                          ? (isDark
-                                                ? AppColors.surfaceElevated
-                                                : AppColors.primaryContainer)
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(7),
-                                    ),
-                                    child: Text(
-                                      timeframes[i],
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: AppTypography.fontCaption,
-                                        fontWeight: active
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                        color: active
-                                            ? (isDark
-                                                  ? AppColors.textPrimary
-                                                  : AppColors.primaryDark)
-                                            : AppColors.textMuted,
+                            // Timeframe Segmented Control
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AppColors.surface
+                                    : AppColors.lightSurface,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isDark
+                                      ? AppColors.border
+                                      : AppColors.lightBorder,
+                                ),
+                              ),
+                              child: Row(
+                                children: List.generate(timeframes.length, (i) {
+                                  final active = i == _timeframeIndex;
+                                  return Expanded(
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          setState(() => _timeframeIndex = i),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 180,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: active
+                                              ? (isDark
+                                                    ? AppColors.surfaceElevated
+                                                    : AppColors
+                                                          .primaryContainer)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(
+                                            7,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          timeframes[i],
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: AppTypography.fontCaption,
+                                            fontWeight: active
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                            color: active
+                                                ? (isDark
+                                                      ? AppColors.textPrimary
+                                                      : AppColors.primaryDark)
+                                                : AppColors.textMuted,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
+                                  );
+                                }),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
 
-                        // Section 1: Forecast & Predictive Spending Card
-                        GlassCard(
-                          padding: const EdgeInsets.all(17),
-                          showTopAmbientGlow: true,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                            // Section 1: Forecast & Predictive Spending Card
+                            GlassCard(
+                              padding: const EdgeInsets.all(17),
+                              showTopAmbientGlow: true,
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          isArabic
-                                              ? 'الإنفاق المتوقع بنهاية الفترة'
-                                              : 'PROJECTED PERIOD SPEND',
-                                          style: const TextStyle(
-                                            fontSize: AppTypography.fontCaptionSm,
-                                            fontWeight: FontWeight.w600,
-                                            letterSpacing: 0.7,
-                                            color: AppColors.textMuted,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Wrap(
-                                          spacing: 8,
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
                                           crossAxisAlignment:
-                                              WrapCrossAlignment.center,
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              Money.fromMinorUnits(
-                                                _projectedByFrame[
-                                                    _timeframeIndex],
-                                              ).format(localeCode),
-                                              style: AppTypography.mono(
-                                                fontSize: AppTypography.fontHeadingLg,
-                                                fontWeight: FontWeight.w700,
-                                                color: isDark
-                                                    ? AppColors.textPrimary
-                                                    : AppColors
-                                                          .lightTextPrimary,
-                                              ),
-                                            ),
-                                            Text(
-                                              _deltaByFrame[_timeframeIndex],
-                                              style: AppTypography.mono(
-                                                fontSize: AppTypography.fontBodySm,
+                                              isArabic
+                                                  ? 'الإنفاق المتوقع بنهاية الفترة'
+                                                  : 'PROJECTED PERIOD SPEND',
+                                              style: const TextStyle(
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
                                                 fontWeight: FontWeight.w600,
-                                                color: AppColors.mint,
+                                                letterSpacing: 0.7,
+                                                color: AppColors.textMuted,
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryContainer,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      '92% AI',
-                                      style: AppTypography.mono(
-                                        fontSize: AppTypography.fontCaptionSm,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.primaryLight,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-
-                              // Confidence Band Info
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.inputSurface.withValues(
-                                          alpha: 0.7,
-                                        )
-                                      : AppColors.lightBackground,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: AppColors.borderSubtle,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.insights_rounded,
-                                      size: 15,
-                                      color: AppColors.mint,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        isArabic
-                                            ? 'نطاق الثقة ±145 ج.م · ضمن السقف الشهري الآمن'
-                                            : 'Confidence band ±EGP 145 · Safely under monthly cap',
-                                        style: const TextStyle(
-                                          fontSize: AppTypography.fontCaption,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-
-                              // Trajectory Curve CustomPainter
-                              SizedBox(
-                                height: 156,
-                                width: double.infinity,
-                                child: CustomPaint(
-                                  painter: _SpendTrajectoryPainter(
-                                    timeframeIndex: _timeframeIndex,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: isArabic
-                                    ? const [
-                                        _AxisLabel('1 نوف'),
-                                        _AxisLabel('8 نوف'),
-                                        _AxisLabel('اليوم', highlight: true),
-                                        _AxisLabel('22 نوف'),
-                                        _AxisLabel('30 نوف'),
-                                      ]
-                                    : const [
-                                        _AxisLabel('Nov 1'),
-                                        _AxisLabel('Nov 8'),
-                                        _AxisLabel('Today', highlight: true),
-                                        _AxisLabel('Nov 22'),
-                                        _AxisLabel('Nov 30'),
-                                      ],
-                              ),
-                              const SizedBox(height: 12),
-                              const Divider(color: AppColors.borderSubtle),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 14,
-                                runSpacing: 6,
-                                children: [
-                                  _ChartLegendItem(
-                                    color: AppColors.primary,
-                                    label: isArabic
-                                        ? 'الإنفاق الفعلي'
-                                        : 'Actual Spend',
-                                  ),
-                                  _ChartLegendItem(
-                                    color: AppColors.mint,
-                                    label: isArabic
-                                        ? 'توقع الذكاء الاصطناعي'
-                                        : 'AI Forecast',
-                                  ),
-                                  _ChartLegendItem(
-                                    color: AppColors.expense,
-                                    label: isArabic
-                                        ? 'السقف الشهري'
-                                        : 'Monthly Cap',
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Section 2: Spending Breakdown by Category
-                        GlassCard(
-                          padding: const EdgeInsets.all(17),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          l10n.spendingByCategory,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.titleLarge,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          isArabic
-                                              ? 'توزيع المصروفات والادخار لهذا الشهر'
-                                              : 'Verified distribution excluding internal transfers',
-                                          style: const TextStyle(
-                                            fontSize: AppTypography.fontCaption,
-                                            color: AppColors.textMuted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () => context.go(AppRoutes.budgets),
-                                    child: Text(
-                                      isArabic ? 'الميزانيات' : 'Budgets',
-                                      style: const TextStyle(
-                                        fontSize: AppTypography.fontCaption,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.primaryLight,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-
-                              // Macro Stacked Distribution Bar
-                              if (categories.isNotEmpty) ...[
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: SizedBox(
-                                    height: 10,
-                                    child: Row(
-                                      children: categories.map((c) {
-                                        return Expanded(
-                                          flex: (c.share * 100)
-                                              .round()
-                                              .clamp(1, 100),
-                                          child: Container(
-                                            margin: const EdgeInsets.symmetric(
-                                              horizontal: 1,
-                                            ),
-                                            color: c.color,
-                                          ),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                              ],
-
-                              // Category Breakdown Rows
-                              for (var i = 0; i < categories.length; i++) ...[
-                                if (i > 0)
-                                  const Divider(
-                                    color: AppColors.borderSubtle,
-                                    height: 18,
-                                  ),
-                                _CategoryBreakdownRow(
-                                  cat: categories[i],
-                                  isArabic: isArabic,
-                                  localeCode: localeCode,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Section 3: AI Financial Advisor Card
-                        if (_showAdvisor) ...[
-                          GlassCard(
-                            padding: const EdgeInsets.all(16),
-                            gradient: isDark ? AppColors.aiCardGradient : null,
-                            borderColor: AppColors.aiCardBorder,
-                            boxShadow: const [
-                              BoxShadow(
-                                color: AppColors.aiCardGlow,
-                                blurRadius: 28,
-                                spreadRadius: -4,
-                              ),
-                            ],
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: AppColors.primaryContainer,
-                                        border: Border.all(
-                                          color: AppColors.aiCardBorder,
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.psychology_outlined,
-                                        size: 20,
-                                        color: AppColors.primaryLight,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  isArabic
-                                                      ? 'المستشار المالي الذكي'
-                                                      : 'AI Financial Advisor',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: AppTypography.fontBodyLg,
+                                            const SizedBox(height: 6),
+                                            Wrap(
+                                              spacing: 8,
+                                              crossAxisAlignment:
+                                                  WrapCrossAlignment.center,
+                                              children: [
+                                                Text(
+                                                  Money.fromMinorUnits(
+                                                    _projectedByFrame[_timeframeIndex],
+                                                  ).format(localeCode),
+                                                  style: AppTypography.mono(
+                                                    fontSize: AppTypography
+                                                        .fontHeadingLg,
                                                     fontWeight: FontWeight.w700,
                                                     color: isDark
                                                         ? AppColors.textPrimary
@@ -745,198 +489,533 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                                               .lightTextPrimary,
                                                   ),
                                                 ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 7,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      AppColors.mintContainer,
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        999,
-                                                      ),
-                                                ),
-                                                child: Text(
-                                                  isArabic
-                                                      ? 'إرشادي'
-                                                      : 'Assistive',
-                                                  style: const TextStyle(
-                                                    fontSize: AppTypography.fontMicro,
+                                                Text(
+                                                  _deltaByFrame[_timeframeIndex],
+                                                  style: AppTypography.mono(
+                                                    fontSize: AppTypography
+                                                        .fontBodySm,
                                                     fontWeight: FontWeight.w600,
                                                     color: AppColors.mint,
                                                   ),
                                                 ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            l10n.aiDisclaimer,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: AppTypography.fontCaptionSm,
-                                              color: AppColors.textMuted,
+                                              ],
                                             ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryContainer,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColors.inputSurface.withValues(
-                                            alpha: 0.72,
-                                          )
-                                        : AppColors.lightBackground,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: AppColors.borderHeader,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    isArabic
-                                        ? 'توصية التدفق النقدي: نقل 450 ج.م من فائض الطعام غير المستخدم إلى خزنة الادخار يرفع معدل ادخارك إلى 47% هذا الشهر.'
-                                        : 'Cash Flow Recommendation: Moving EGP 450 from your unused dining buffer to Savings Vault lifts your monthly savings rate to 47%.',
-                                    style: TextStyle(
-                                      fontSize: AppTypography.fontBodySm,
-                                      height: 1.45,
-                                      color: isDark
-                                          ? AppColors.textPrimary
-                                          : AppColors.lightTextPrimary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: GradientPrimaryButton(
-                                        label: isArabic
-                                            ? 'مراجعة التوصية'
-                                            : 'Review Suggestion',
-                                        height: 40,
-                                        fontSize: AppTypography.fontBodySm,
-                                        foregroundColor:
-                                            AppColors.onPrimaryLight,
-                                        onPressed: () => context.push(
-                                          AppRoutes.addTransaction,
                                         ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    TextButton(
-                                      onPressed: () =>
-                                          setState(() => _showAdvisor = false),
-                                      child: Text(
-                                        isArabic ? 'تجاهل' : 'Dismiss',
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // Section 4: Weekly Anomaly Alert Card
-                        GlassCard(
-                          padding: const EdgeInsets.all(15),
-                          borderColor: AppColors.warning.withValues(alpha: 0.35),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.warningContainer,
-                                ),
-                                child: const Icon(
-                                  Icons.warning_amber_rounded,
-                                  size: 18,
-                                  color: AppColors.warning,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          isArabic
-                                              ? 'تنبيه انحراف أسبوعي'
-                                              : 'Weekly Anomaly Alert',
-                                          style: TextStyle(
-                                            fontSize: AppTypography.fontBody,
+                                        child: Text(
+                                          '92% AI',
+                                          style: AppTypography.mono(
+                                            fontSize:
+                                                AppTypography.fontCaptionSm,
                                             fontWeight: FontWeight.w600,
-                                            color: isDark
-                                                ? AppColors.textPrimary
-                                                : AppColors.lightTextPrimary,
+                                            color: AppColors.primaryLight,
                                           ),
                                         ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.warningContainer,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                          ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // Confidence Band Info
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.inputSurface.withValues(
+                                              alpha: 0.7,
+                                            )
+                                          : AppColors.lightBackground,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: AppColors.borderSubtle,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.insights_rounded,
+                                          size: 15,
+                                          color: AppColors.mint,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
                                           child: Text(
-                                            '+24%',
-                                            style: AppTypography.mono(
-                                              fontSize: AppTypography.fontCaptionSm,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.warning,
+                                            isArabic
+                                                ? 'نطاق الثقة ±145 ج.م · ضمن السقف الشهري الآمن'
+                                                : 'Confidence band ±EGP 145 · Safely under monthly cap',
+                                            style: const TextStyle(
+                                              fontSize:
+                                                  AppTypography.fontCaption,
+                                              color: AppColors.textSecondary,
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      isArabic
-                                          ? 'مصاريف الكافيهات والمطاعم ارتفعت بنسبة 24% مقارنة بمتوسط آخر 4 أسابيع.'
-                                          : 'Dining & coffee spend rose 24% above your 4-week rolling baseline.',
-                                      style: const TextStyle(
-                                        fontSize: AppTypography.fontCaption,
-                                        height: 1.4,
-                                        color: AppColors.textSecondary,
+                                  ),
+                                  const SizedBox(height: 14),
+
+                                  // Trajectory Curve CustomPainter
+                                  SizedBox(
+                                    height: 156,
+                                    width: double.infinity,
+                                    child: CustomPaint(
+                                      painter: _SpendTrajectoryPainter(
+                                        timeframeIndex: _timeframeIndex,
                                       ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: isArabic
+                                        ? const [
+                                            _AxisLabel('1 نوف'),
+                                            _AxisLabel('8 نوف'),
+                                            _AxisLabel(
+                                              'اليوم',
+                                              highlight: true,
+                                            ),
+                                            _AxisLabel('22 نوف'),
+                                            _AxisLabel('30 نوف'),
+                                          ]
+                                        : const [
+                                            _AxisLabel('Nov 1'),
+                                            _AxisLabel('Nov 8'),
+                                            _AxisLabel(
+                                              'Today',
+                                              highlight: true,
+                                            ),
+                                            _AxisLabel('Nov 22'),
+                                            _AxisLabel('Nov 30'),
+                                          ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Divider(color: AppColors.borderSubtle),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 14,
+                                    runSpacing: 6,
+                                    children: [
+                                      _ChartLegendItem(
+                                        color: AppColors.primary,
+                                        label: isArabic
+                                            ? 'الإنفاق الفعلي'
+                                            : 'Actual Spend',
+                                      ),
+                                      _ChartLegendItem(
+                                        color: AppColors.mint,
+                                        label: isArabic
+                                            ? 'توقع الذكاء الاصطناعي'
+                                            : 'AI Forecast',
+                                      ),
+                                      _ChartLegendItem(
+                                        color: AppColors.expense,
+                                        label: isArabic
+                                            ? 'السقف الشهري'
+                                            : 'Monthly Cap',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Section 2: Spending Breakdown by Category
+                            GlassCard(
+                              padding: const EdgeInsets.all(17),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              l10n.spendingByCategory,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleLarge,
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              isArabic
+                                                  ? 'توزيع المصروفات والادخار لهذا الشهر'
+                                                  : 'Verified distribution excluding internal transfers',
+                                              style: const TextStyle(
+                                                fontSize:
+                                                    AppTypography.fontCaption,
+                                                color: AppColors.textMuted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      GestureDetector(
+                                        onTap: () =>
+                                            context.go(AppRoutes.budgets),
+                                        child: Text(
+                                          isArabic ? 'الميزانيات' : 'Budgets',
+                                          style: const TextStyle(
+                                            fontSize: AppTypography.fontCaption,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.primaryLight,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+
+                                  // Macro Stacked Distribution Bar
+                                  if (categories.isNotEmpty) ...[
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: SizedBox(
+                                        height: 10,
+                                        child: Row(
+                                          children: categories.map((c) {
+                                            return Expanded(
+                                              flex: (c.share * 100)
+                                                  .round()
+                                                  .clamp(1, 100),
+                                              child: Container(
+                                                margin:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 1,
+                                                    ),
+                                                color: c.color,
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                  ],
+
+                                  if (categories.isEmpty)
+                                    EmptyStateWidget(
+                                      icon: Icons.pie_chart_outline_rounded,
+                                      title: l10n.noAnalyticsData,
+                                      subtitle: l10n.noAnalyticsDataSubtitle,
+                                    ),
+
+                                  // Category Breakdown Rows
+                                  for (
+                                    var i = 0;
+                                    i < categories.length;
+                                    i++
+                                  ) ...[
+                                    if (i > 0)
+                                      const Divider(
+                                        color: AppColors.borderSubtle,
+                                        height: 18,
+                                      ),
+                                    _CategoryBreakdownRow(
+                                      cat: categories[i],
+                                      isArabic: isArabic,
+                                      localeCode: localeCode,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Section 3: AI Financial Advisor Card
+                            if (_showAdvisor) ...[
+                              GlassCard(
+                                padding: const EdgeInsets.all(16),
+                                gradient: isDark
+                                    ? AppColors.aiCardGradient
+                                    : null,
+                                borderColor: AppColors.aiCardBorder,
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: AppColors.aiCardGlow,
+                                    blurRadius: 28,
+                                    spreadRadius: -4,
+                                  ),
+                                ],
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: AppColors.primaryContainer,
+                                            border: Border.all(
+                                              color: AppColors.aiCardBorder,
+                                            ),
+                                          ),
+                                          child: const Icon(
+                                            Icons.psychology_outlined,
+                                            size: 20,
+                                            color: AppColors.primaryLight,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      isArabic
+                                                          ? 'المستشار المالي الذكي'
+                                                          : 'AI Financial Advisor',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: AppTypography
+                                                            .fontBodyLg,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: isDark
+                                                            ? AppColors
+                                                                  .textPrimary
+                                                            : AppColors
+                                                                  .lightTextPrimary,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 7,
+                                                          vertical: 2,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors
+                                                          .mintContainer,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            999,
+                                                          ),
+                                                    ),
+                                                    child: Text(
+                                                      isArabic
+                                                          ? 'إرشادي'
+                                                          : 'Assistive',
+                                                      style: const TextStyle(
+                                                        fontSize: AppTypography
+                                                            .fontMicro,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AppColors.mint,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                l10n.aiDisclaimer,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: AppTypography
+                                                      .fontCaptionSm,
+                                                  color: AppColors.textMuted,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? AppColors.inputSurface.withValues(
+                                                alpha: 0.72,
+                                              )
+                                            : AppColors.lightBackground,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: AppColors.borderHeader,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        isArabic
+                                            ? 'توصية التدفق النقدي: نقل 450 ج.م من فائض الطعام غير المستخدم إلى خزنة الادخار يرفع معدل ادخارك إلى 47% هذا الشهر.'
+                                            : 'Cash Flow Recommendation: Moving EGP 450 from your unused dining buffer to Savings Vault lifts your monthly savings rate to 47%.',
+                                        style: TextStyle(
+                                          fontSize: AppTypography.fontBodySm,
+                                          height: 1.45,
+                                          color: isDark
+                                              ? AppColors.textPrimary
+                                              : AppColors.lightTextPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: GradientPrimaryButton(
+                                            label: isArabic
+                                                ? 'مراجعة التوصية'
+                                                : 'Review Suggestion',
+                                            height: 40,
+                                            fontSize: AppTypography.fontBodySm,
+                                            foregroundColor:
+                                                AppColors.onPrimaryLight,
+                                            onPressed: () => context.push(
+                                              AppRoutes.addTransaction,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        TextButton(
+                                          onPressed: () => setState(
+                                            () => _showAdvisor = false,
+                                          ),
+                                          child: Text(
+                                            isArabic ? 'تجاهل' : 'Dismiss',
+                                            style: const TextStyle(
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
                               ),
+                              const SizedBox(height: 16),
                             ],
-                          ),
+
+                            // Section 4: Weekly Anomaly Alert Card
+                            GlassCard(
+                              padding: const EdgeInsets.all(15),
+                              borderColor: AppColors.warning.withValues(
+                                alpha: 0.35,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.warningContainer,
+                                    ),
+                                    child: const Icon(
+                                      Icons.warning_amber_rounded,
+                                      size: 18,
+                                      color: AppColors.warning,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                isArabic
+                                                    ? 'تنبيه انحراف أسبوعي'
+                                                    : 'Weekly Anomaly Alert',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize:
+                                                      AppTypography.fontBody,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isDark
+                                                      ? AppColors.textPrimary
+                                                      : AppColors
+                                                            .lightTextPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    AppColors.warningContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '+24%',
+                                                style: AppTypography.mono(
+                                                  fontSize: AppTypography
+                                                      .fontCaptionSm,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.warning,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          isArabic
+                                              ? 'مصاريف الكافيهات والمطاعم ارتفعت بنسبة 24% مقارنة بمتوسط آخر 4 أسابيع.'
+                                              : 'Dining & coffee spend rose 24% above your 4-week rolling baseline.',
+                                          style: const TextStyle(
+                                            fontSize: AppTypography.fontCaption,
+                                            height: 1.4,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              );
+                  );
                 },
               ),
             ),
@@ -988,7 +1067,10 @@ class _ChartLegendItem extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(fontSize: AppTypography.fontCaptionSm, color: AppColors.textMuted),
+          style: const TextStyle(
+            fontSize: AppTypography.fontCaptionSm,
+            color: AppColors.textMuted,
+          ),
         ),
       ],
     );

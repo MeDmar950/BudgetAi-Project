@@ -148,9 +148,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          isArabic ? 'تم تجاهل المسودة' : 'Draft discarded',
-        ),
+        content: Text(isArabic ? 'تم تجاهل المسودة' : 'Draft discarded'),
         backgroundColor: AppColors.expense,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
@@ -168,14 +166,22 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
-    final cardColor = isDark ? AppColors.surfaceCard : AppColors.lightSurfaceCard;
+    final cardColor = isDark
+        ? AppColors.surfaceCard
+        : AppColors.lightSurfaceCard;
     final borderColor = isDark ? AppColors.border : AppColors.lightBorder;
-    final textPrimary = isDark ? AppColors.textPrimary : AppColors.lightTextPrimary;
-    final textSecondary = isDark ? AppColors.textSecondary : AppColors.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColors.textPrimary
+        : AppColors.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColors.textSecondary
+        : AppColors.lightTextSecondary;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'مراجعة وتأكيد المسودة' : 'Review & Confirm Draft'),
+        title: Text(
+          isArabic ? 'مراجعة وتأكيد المسودة' : 'Review & Confirm Draft',
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -314,7 +320,9 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                   hintText: '0.00',
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return isArabic ? 'هذا الحقل مطلوب' : 'This field is required';
+                      return isArabic
+                          ? 'هذا الحقل مطلوب'
+                          : 'This field is required';
                     }
                     try {
                       final amount = Money.parse(
@@ -410,7 +418,9 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                         color: AppColors.expense.withValues(alpha: 0.45),
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
                       ),
                     ),
                     icon: const Icon(Icons.delete_outline, size: 20),
@@ -449,7 +459,10 @@ class _InfoRow extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '$label: ',
-          style: TextStyle(color: textSecondary, fontSize: AppTypography.fontBodySm),
+          style: TextStyle(
+            color: textSecondary,
+            fontSize: AppTypography.fontBodySm,
+          ),
         ),
         Expanded(
           child: Text(
