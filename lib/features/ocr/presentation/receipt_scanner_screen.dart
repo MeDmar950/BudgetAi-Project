@@ -44,7 +44,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -71,7 +73,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                       ),
                     ),
                     child: Icon(
-                      _flashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                      _flashOn
+                          ? Icons.flash_on_rounded
+                          : Icons.flash_off_rounded,
                       size: 16,
                       color: _flashOn
                           ? AppColors.primaryLight
@@ -184,7 +188,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                         child: Text(
                                           '98.4% OCR',
                                           style: AppTypography.mono(
-                                            fontSize: AppTypography.fontCaptionSm,
+                                            fontSize:
+                                                AppTypography.fontCaptionSm,
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.primaryLight,
                                           ),
@@ -216,7 +221,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          isArabic ? 'كارفور مصر' : 'WHOLE FOODS',
+                                          isArabic
+                                              ? 'كارفور مصر'
+                                              : 'WHOLE FOODS',
                                           style: AppTypography.mono(
                                             fontSize: AppTypography.fontMicro,
                                             fontWeight: FontWeight.w700,
@@ -240,9 +247,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                         ),
                                         const SizedBox(height: 8),
                                         Text(
-                                          Money.fromMinorUnits(8432).format(
-                                            localeCode,
-                                          ),
+                                          Money.fromMinorUnits(8432)
+                                              .format(localeCode),
                                           style: AppTypography.mono(
                                             fontSize: AppTypography.fontCaption,
                                             fontWeight: FontWeight.w700,
@@ -289,7 +295,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                 ? 'تم التقاط الإيصال كمسودة آمنة'
                                                 : 'Receipt Captured · Draft Ready',
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.textPrimary,
                                             ),
@@ -413,7 +420,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                       overflow:
                                                           TextOverflow.ellipsis,
                                                       style: TextStyle(
-                                                        fontSize: AppTypography.fontBody,
+                                                        fontSize: AppTypography
+                                                            .fontBody,
                                                         fontWeight:
                                                             FontWeight.w600,
                                                         color: isDark
@@ -428,7 +436,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                           ? 'فرع المعادي'
                                                           : 'Cairo Branch',
                                                       style: const TextStyle(
-                                                        fontSize: AppTypography.fontCaptionSm,
+                                                        fontSize: AppTypography
+                                                            .fontCaptionSm,
                                                         color:
                                                             AppColors.textMuted,
                                                       ),
@@ -451,7 +460,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                               Text(
                                                 isArabic ? 'الحالة' : 'Status',
                                                 style: const TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
+                                                  fontSize: AppTypography
+                                                      .fontCaptionSm,
                                                   color: AppColors.textMuted,
                                                 ),
                                               ),
@@ -464,7 +474,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                           ? 'مسودة'
                                                           : 'Draft'),
                                                 style: TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
+                                                  fontSize: AppTypography
+                                                      .fontCaptionSm,
                                                   fontWeight: FontWeight.w600,
                                                   color: _confirmed
                                                       ? AppColors.mint
@@ -498,7 +509,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                           Text(
                                             isArabic ? 'الإجمالي' : 'TOTAL',
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaptionSm,
+                                              fontSize:
+                                                  AppTypography.fontCaptionSm,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.textMuted,
                                             ),
@@ -506,14 +518,14 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                           const SizedBox(height: 8),
                                           FittedBox(
                                             fit: BoxFit.scaleDown,
-                                            alignment:
-                                                AlignmentDirectional.centerStart,
+                                            alignment: AlignmentDirectional
+                                                .centerStart,
                                             child: Text(
-                                              Money.fromMinorUnits(8432).format(
-                                                localeCode,
-                                              ),
+                                              Money.fromMinorUnits(8432)
+                                                  .format(localeCode),
                                               style: AppTypography.mono(
-                                                fontSize: AppTypography.fontHeadingSm,
+                                                fontSize:
+                                                    AppTypography.fontHeadingSm,
                                                 fontWeight: FontWeight.w700,
                                                 color: AppColors.mint,
                                               ),
@@ -530,7 +542,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                 ? 'شامل ضريبة 14%'
                                                 : 'Incl. 14% VAT',
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaptionSm,
+                                              fontSize:
+                                                  AppTypography.fontCaptionSm,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -602,7 +615,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                   ? 'الأصناف المستخرجة'
                                                   : 'Line Items',
                                               style: TextStyle(
-                                                fontSize: AppTypography.fontBodySm,
+                                                fontSize:
+                                                    AppTypography.fontBodySm,
                                                 fontWeight: FontWeight.w600,
                                                 color: isDark
                                                     ? AppColors.textPrimary
@@ -626,7 +640,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                               child: const Text(
                                                 '3',
                                                 style: TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
+                                                  fontSize: AppTypography
+                                                      .fontCaptionSm,
                                                   fontWeight: FontWeight.w700,
                                                   color: AppColors.primaryLight,
                                                 ),
@@ -672,7 +687,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                 child: Text(
                                                   item.$1,
                                                   style: const TextStyle(
-                                                    fontSize: AppTypography.fontBodySm,
+                                                    fontSize: AppTypography
+                                                        .fontBodySm,
                                                     color:
                                                         AppColors.textSecondary,
                                                   ),
@@ -681,7 +697,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                               Text(
                                                 item.$2,
                                                 style: AppTypography.mono(
-                                                  fontSize: AppTypography.fontBodySm,
+                                                  fontSize:
+                                                      AppTypography.fontBodySm,
                                                   color: isDark
                                                       ? AppColors.textPrimary
                                                       : AppColors
@@ -715,17 +732,16 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                     ? null
                                     : () {
                                         setState(() => _confirmed = true);
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              isArabic
-                                                  ? 'تم تأكيد المسودة وإضافتها للمعاملات'
-                                                  : 'Draft confirmed and added to Transactions',
-                                            ),
-                                          ),
-                                        );
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  isArabic
+                                                      ? 'تم تأكيد المسودة وإضافتها للمعاملات'
+                                                      : 'Draft confirmed and added to Transactions',
+                                                ),
+                                              ),
+                                            );
                                       },
                               ),
                               const SizedBox(height: 10),
@@ -777,17 +793,16 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                         vertical: 12,
                                       ),
                                       onTap: () {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              isArabic
-                                                  ? 'تم تقسيم الإيصال على 2 بالتساوي بدقة القرش'
-                                                  : 'Split evenly into 2 shares without rounding drift',
-                                            ),
-                                          ),
-                                        );
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  isArabic
+                                                      ? 'تم تقسيم الإيصال على 2 بالتساوي بدقة القرش'
+                                                      : 'Split evenly into 2 shares without rounding drift',
+                                                ),
+                                              ),
+                                            );
                                       },
                                       child: Row(
                                         mainAxisAlignment:

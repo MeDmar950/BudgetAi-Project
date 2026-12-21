@@ -78,7 +78,9 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -224,9 +226,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        isArabic
-                                            ? 'اختر ملف CSV من جهازك'
-                                            : 'Select another CSV statement file',
+                                        isArabic ? 'اختر ملف CSV من جهازك' : 'Select another CSV statement file',
                                       ),
                                     ),
                                   );
@@ -291,7 +291,8 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontBodySm,
+                                              fontSize:
+                                                  AppTypography.fontBodySm,
                                               color: AppColors.textSecondary,
                                             ),
                                           ),
@@ -334,7 +335,8 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontSize: AppTypography.fontBodySm,
+                                                    fontSize: AppTypography
+                                                        .fontBodySm,
                                                     fontWeight: FontWeight.w500,
                                                     color: isDark
                                                         ? AppColors.textPrimary
@@ -430,7 +432,8 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                           child: Text(
                                             isArabic ? row.dateAr : row.dateEn,
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -445,7 +448,8 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                                     ? row.merchantAr
                                                     : row.merchantEn,
                                                 style: TextStyle(
-                                                  fontSize: AppTypography.fontBody,
+                                                  fontSize:
+                                                      AppTypography.fontBody,
                                                   fontWeight: FontWeight.w600,
                                                   color: isDark
                                                       ? AppColors.textPrimary
@@ -467,7 +471,8 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                                                         ? row.statusAr
                                                         : row.statusEn,
                                                     style: TextStyle(
-                                                      fontSize: AppTypography.fontCaptionSm,
+                                                      fontSize: AppTypography
+                                                          .fontCaptionSm,
                                                       color: row.color,
                                                     ),
                                                   ),
@@ -554,9 +559,7 @@ class _ImportCsvScreenState extends State<ImportCsvScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  isArabic
-                                      ? 'تم استيراد 138 معاملة بنجاح'
-                                      : '138 transactions imported successfully',
+                                  isArabic ? 'تم استيراد 138 معاملة بنجاح' : '138 transactions imported successfully',
                                 ),
                               ),
                             );

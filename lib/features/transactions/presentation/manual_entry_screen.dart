@@ -230,6 +230,16 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
           ),
         ),
       );
+    } catch (_) {
+      // Network/data failure while saving: keep the form filled in and
+      // offer Retry instead of failing silently.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.dataLoadError),
+          action: SnackBarAction(label: context.l10n.retry, onPressed: _save),
+        ),
+      );
     }
   }
 
@@ -341,7 +351,8 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                                 ? 'مسح الإيصال'
                                                 : 'Scan Receipt',
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontBodySm,
+                                              fontSize:
+                                                  AppTypography.fontBodySm,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -505,7 +516,8 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                                   ? category.$2
                                                   : category.$1,
                                               style: TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 color: active
                                                     ? AppColors.primaryLight
                                                     : AppColors.textSecondary,
@@ -575,12 +587,14 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      isArabic
-                                          ? 'تكرار شهرياً'
-                                          : 'Repeat monthly',
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
+                                    Expanded(
+                                      child: Text(
+                                        isArabic
+                                            ? 'تكرار شهرياً'
+                                            : 'Repeat monthly',
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
                                     ),
                                     Switch(
@@ -594,12 +608,14 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      isArabic
-                                          ? 'تضمين في متابعة الميزانية'
-                                          : 'Include in budget envelope',
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
+                                    Expanded(
+                                      child: Text(
+                                        isArabic
+                                            ? 'تضمين في متابعة الميزانية'
+                                            : 'Include in budget envelope',
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
                                     ),
                                     Switch(
@@ -628,7 +644,9 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                 Expanded(
                                   child: Text(
                                     '${isArabic ? 'التاريخ والوقت' : 'Date & time'}: ${_dateTime.day}/${_dateTime.month}/${_dateTime.year} ${TimeOfDay.fromDateTime(_dateTime).format(context)}',
-                                    style: const TextStyle(fontSize: AppTypography.fontCaption),
+                                    style: const TextStyle(
+                                      fontSize: AppTypography.fontCaption,
+                                    ),
                                   ),
                                 ),
                               ],

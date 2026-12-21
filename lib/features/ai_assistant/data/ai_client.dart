@@ -31,16 +31,14 @@ class AiClient {
         AiInsight(
           id: 'ins-1',
           title: 'تنبيه ميزانية الطعام',
-          message:
-              'مصروفات الطعام والمطاعم وصلت 75% من الميزانية الشهرية. جرب تقليل الطلبات الخارجية هذا الأسبوع للحفاظ على الهدف.',
+          message: 'مصروفات الطعام والمطاعم وصلت 75% من الميزانية الشهرية. جرب تقليل الطلبات الخارجية هذا الأسبوع للحفاظ على الهدف.',
           generatedAt: now,
           actionableCategory: 'Food & Dining',
         ),
         AiInsight(
           id: 'ins-2',
           title: 'فرصة توفير في الاشتراكات',
-          message:
-              'لديك عدة اشتراكات متكررة نشطة. مراجعتها من شاشة الفواتير المتكررة قد توفر لك حتى 300 ج.م شهرياً.',
+          message: 'لديك عدة اشتراكات متكررة نشطة. مراجعتها من شاشة الفواتير المتكررة قد توفر لك حتى 300 ج.م شهرياً.',
           generatedAt: now,
           actionableCategory: 'Subscriptions',
         ),
@@ -50,16 +48,14 @@ class AiClient {
       AiInsight(
         id: 'ins-1',
         title: 'Dining Budget Heads-Up',
-        message:
-            'Your Food & Dining spending is at 75% of the monthly cap. Cooking at home a few more days this week keeps you on track.',
+        message: 'Your Food & Dining spending is at 75% of the monthly cap. Cooking at home a few more days this week keeps you on track.',
         generatedAt: now,
         actionableCategory: 'Food & Dining',
       ),
       AiInsight(
         id: 'ins-2',
         title: 'Subscription Savings Idea',
-        message:
-            'You have multiple active recurring bills. Reviewing unused plans in Recurring Bills could save up to 300 EGP/month.',
+        message: 'You have multiple active recurring bills. Reviewing unused plans in Recurring Bills could save up to 300 EGP/month.',
         generatedAt: now,
         actionableCategory: 'Subscriptions',
       ),

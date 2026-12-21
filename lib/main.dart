@@ -13,16 +13,24 @@ void main() {
 }
 
 class BudgetAiApp extends StatefulWidget {
-  const BudgetAiApp({super.key, this.initialLocation = AppRoutes.splash});
+  const BudgetAiApp({
+    super.key,
+    this.initialLocation = AppRoutes.splash,
+    this.initialLocale = const Locale('ar'),
+  });
 
   final String initialLocation;
+
+  /// Locale the app starts in. Defaults to Egypt-first Arabic (RTL);
+  /// tests use this to verify every screen in both Arabic and English.
+  final Locale initialLocale;
 
   @override
   State<BudgetAiApp> createState() => _BudgetAiAppState();
 }
 
 class _BudgetAiAppState extends State<BudgetAiApp> {
-  Locale _locale = const Locale('ar'); // Default to Egypt-first Arabic (RTL)
+  late Locale _locale = widget.initialLocale;
   ThemeMode _themeMode = ThemeMode.dark;
   late final MockAuthRepository _authRepository;
   late final GoRouter _router;

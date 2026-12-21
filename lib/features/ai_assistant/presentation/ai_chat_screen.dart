@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/error_state_widget.dart';
+import '../../../core/widgets/loading_state_widget.dart';
 import '../data/ai_client.dart';
 import 'widgets/ai_insight_bubble.dart';
 
@@ -26,6 +29,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final List<AiChatMessage> _messages = [];
   bool _isTyping = false;
   bool _initialized = false;
+  String? _failedPrompt;
 
   @override
   void initState() {
@@ -69,25 +73,39 @@ class _AiChatScreenState extends State<AiChatScreen> {
     _inputController.clear();
 
     setState(() {
-      _messages.add(
-        AiChatMessage(
-          id: 'usr-${DateTime.now().millisecondsSinceEpoch}',
-          text: text,
-          isUser: true,
-          timestamp: DateTime.now(),
-        ),
-      );
+      // A retry re-sends the same prompt; don't duplicate the user bubble.
+      if (_failedPrompt != text) {
+        _messages.add(
+          AiChatMessage(
+            id: 'usr-${DateTime.now().millisecondsSinceEpoch}',
+            text: text,
+            isUser: true,
+            timestamp: DateTime.now(),
+          ),
+        );
+      }
+      _failedPrompt = null;
       _isTyping = true;
     });
     _scrollToBottom();
 
-    final reply = await _client.sendMessage(text, isArabic: isArabic);
-    if (!mounted) return;
+    try {
+      final reply = await _client.sendMessage(text, isArabic: isArabic);
+      if (!mounted) return;
 
-    setState(() {
-      _messages.add(reply);
-      _isTyping = false;
-    });
+      setState(() {
+        _messages.add(reply);
+        _isTyping = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      // Network/data failure: surface the unified error state with Retry
+      // instead of leaving the chat silently stuck on "typing".
+      setState(() {
+        _failedPrompt = text;
+        _isTyping = false;
+      });
+    }
     _scrollToBottom();
   }
 
@@ -107,9 +125,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final textPrimary = isDark ? AppColors.textPrimary : AppColors.lightTextPrimary;
-    final textSecondary = isDark ? AppColors.textSecondary : AppColors.lightTextSecondary;
-    final surfaceColor = isDark ? AppColors.surfaceCard : AppColors.lightSurfaceCard;
+    final textPrimary = isDark
+        ? AppColors.textPrimary
+        : AppColors.lightTextPrimary;
+    final surfaceColor = isDark
+        ? AppColors.surfaceCard
+        : AppColors.lightSurfaceCard;
     final borderColor = isDark ? AppColors.border : AppColors.lightBorder;
 
     final quickPrompts = isArabic
@@ -128,7 +149,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
             }
           },
         ),
-        title: Text(isArabic ? 'المساعد المالي الذكي' : 'AI Financial Assistant'),
+        title: Text(
+          isArabic ? 'المساعد المالي الذكي' : 'AI Financial Assistant',
+        ),
       ),
       body: SafeArea(
         child: Column(
@@ -178,22 +201,25 @@ class _AiChatScreenState extends State<AiChatScreen> {
               child: ListView.builder(
                 controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                itemCount: _messages.length + (_isTyping ? 1 : 0),
+                itemCount:
+                    _messages.length +
+                    (_isTyping ? 1 : 0) +
+                    (_failedPrompt != null ? 1 : 0),
                 itemBuilder: (context, index) {
-                  if (_isTyping && index == _messages.length) {
+                  if (index == _messages.length && _isTyping) {
                     return Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Text(
-                          isArabic ? 'جاري الكتابة...' : 'Thinking...',
-                          style: TextStyle(
-                            color: textSecondary,
-                            fontSize: AppTypography.fontCaption,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
+                      child: LoadingStateWidget(
+                        compact: true,
+                        message: isArabic ? 'جاري الكتابة...' : 'Thinking...',
                       ),
+                    );
+                  }
+                  if (index == _messages.length && _failedPrompt != null) {
+                    return ErrorStateWidget(
+                      message: context.l10n.dataLoadError,
+                      retryLabel: context.l10n.retry,
+                      onRetry: () => _send(_failedPrompt),
                     );
                   }
                   return AiInsightBubble(message: _messages[index]);
@@ -214,7 +240,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   return ActionChip(
                     label: Text(
                       prompt,
-                      style: TextStyle(color: textPrimary, fontSize: AppTypography.fontCaption),
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: AppTypography.fontCaption,
+                      ),
                     ),
                     backgroundColor: surfaceColor,
                     side: BorderSide(color: borderColor),
@@ -246,11 +275,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           vertical: 12,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusMd,
+                          ),
                           borderSide: BorderSide(color: borderColor),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusMd,
+                          ),
                           borderSide: BorderSide(color: borderColor),
                         ),
                       ),

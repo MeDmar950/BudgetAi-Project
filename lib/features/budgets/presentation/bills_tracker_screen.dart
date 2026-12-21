@@ -82,7 +82,9 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -128,12 +130,18 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                       children: [
                         // Header + Autopay Pill
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              isArabic ? 'ملخص الالتزامات' : 'Summary Metrics',
-                              style: Theme.of(context).textTheme.titleLarge,
+                            Expanded(
+                              child: Text(
+                                isArabic
+                                    ? 'ملخص الالتزامات'
+                                    : 'Summary Metrics',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             CopilotStatusChip(
                               label: isArabic ? 'تتبع تلقائي' : 'Autopay Sync',
                               compact: true,
@@ -170,9 +178,8 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        Money.fromMinorUnits(242000).format(
-                                          localeCode,
-                                        ),
+                                        Money.fromMinorUnits(242000)
+                                            .format(localeCode),
                                         style: AppTypography.mono(
                                           fontSize: AppTypography.fontDisplaySm,
                                           fontWeight: FontWeight.w700,
@@ -257,7 +264,8 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               color: AppColors.textSecondary,
                                             ),
                                           ),
@@ -291,9 +299,8 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                       alignment:
                                           AlignmentDirectional.centerStart,
                                       child: Text(
-                                        Money.fromMinorUnits(197000).format(
-                                          localeCode,
-                                        ),
+                                        Money.fromMinorUnits(197000)
+                                            .format(localeCode),
                                         style: AppTypography.mono(
                                           fontSize: AppTypography.fontTitle,
                                           fontWeight: FontWeight.w700,
@@ -336,7 +343,8 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               color: AppColors.textSecondary,
                                             ),
                                           ),
@@ -355,9 +363,8 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                       alignment:
                                           AlignmentDirectional.centerStart,
                                       child: Text(
-                                        Money.fromMinorUnits(1420000).format(
-                                          localeCode,
-                                        ),
+                                        Money.fromMinorUnits(1420000)
+                                            .format(localeCode),
                                         style: AppTypography.mono(
                                           fontSize: AppTypography.fontTitle,
                                           fontWeight: FontWeight.w700,
@@ -403,9 +410,9 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                       isArabic ? 'الجدول الزمني' : 'Timeline',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleLarge,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
                                     ),
                                   ),
                                 ],
@@ -469,7 +476,9 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color: selected
-                                          ? AppColors.white.withValues(alpha: 0.25)
+                                          ? AppColors.white.withValues(
+                                              alpha: 0.25,
+                                            )
                                           : (isDark
                                                 ? AppColors.border
                                                 : AppColors.lightBorder),
@@ -559,7 +568,8 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                fontSize: AppTypography.fontBodyLg,
+                                                fontSize:
+                                                    AppTypography.fontBodyLg,
                                                 fontWeight: FontWeight.w700,
                                                 color: isDark
                                                     ? AppColors.textPrimary
@@ -653,17 +663,16 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                         foregroundColor:
                                             AppColors.onPrimaryLight,
                                         onPressed: () {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                isArabic
-                                                    ? 'تمت إضافة تنبيه لمراجعة الاشتراكات غير المستخدمة'
-                                                    : 'Reminder set to review unused subscriptions',
-                                              ),
-                                            ),
-                                          );
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    isArabic
+                                                        ? 'تمت إضافة تنبيه لمراجعة الاشتراكات غير المستخدمة'
+                                                        : 'Reminder set to review unused subscriptions',
+                                                  ),
+                                                ),
+                                              );
                                         },
                                       ),
                                     ),
@@ -688,14 +697,18 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
 
                         // Upcoming Commitments List
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              isArabic
-                                  ? 'الالتزامات القادمة'
-                                  : 'Upcoming Commitments',
-                              style: Theme.of(context).textTheme.titleLarge,
+                            Expanded(
+                              child: Text(
+                                isArabic
+                                    ? 'الالتزامات القادمة'
+                                    : 'Upcoming Commitments',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               isArabic ? '4 عناصر' : '4 items',
                               style: const TextStyle(
@@ -766,9 +779,8 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      Money.fromMinorUnits(
-                                        bill.minorUnits,
-                                      ).format(localeCode),
+                                      Money.fromMinorUnits(bill.minorUnits)
+                                          .format(localeCode),
                                       style: AppTypography.mono(
                                         fontSize: AppTypography.fontBodyLg,
                                         fontWeight: FontWeight.w700,
@@ -839,7 +851,10 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(fontSize: AppTypography.fontCaptionSm, color: AppColors.textMuted),
+          style: const TextStyle(
+            fontSize: AppTypography.fontCaptionSm,
+            color: AppColors.textMuted,
+          ),
         ),
       ],
     );

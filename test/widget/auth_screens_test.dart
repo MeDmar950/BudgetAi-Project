@@ -138,7 +138,10 @@ void main() {
         AuthValidators.validateEmail('ahmed@budget.eg', isArabic: false),
         isNull,
       );
-      expect(AuthValidators.validatePassword('123', isArabic: false), isNotNull);
+      expect(
+        AuthValidators.validatePassword('123', isArabic: false),
+        isNotNull,
+      );
       expect(
         AuthValidators.validatePassword('Secret123!', isArabic: false),
         isNull,

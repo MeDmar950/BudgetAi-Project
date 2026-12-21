@@ -8,6 +8,7 @@ import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/loading_state_widget.dart';
 
 /// Animated obsidian brand splash screen shown on app launch.
 class SplashScreen extends StatefulWidget {
@@ -57,77 +58,79 @@ class _SplashScreenState extends State<SplashScreen> {
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _navigateNext,
-        child: Center(
-          child: Padding(
-            padding: AppSpacing.screenPadding,
-            child: AnimatedOpacity(
-              opacity: _visible ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeOut,
-              child: AnimatedScale(
-                scale: _visible ? 1.0 : 0.92,
-                duration: const Duration(milliseconds: 600),
-                curve: Curves.easeOutBack,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Hero(
-                      tag: 'budgetai-brand-logo',
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.surfaceElevated,
-                          border: Border.all(
-                            color: AppColors.primaryLight.withValues(alpha: 0.35),
-                            width: 1.5,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: AppColors.primaryGlow,
-                              blurRadius: 32,
-                              spreadRadius: 2,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Padding(
+                  padding: AppSpacing.screenPadding,
+                  child: AnimatedOpacity(
+                    opacity: _visible ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.easeOut,
+                    child: AnimatedScale(
+                      scale: _visible ? 1.0 : 0.92,
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOutBack,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Hero(
+                            tag: 'budgetai-brand-logo',
+                            child: Container(
+                              width: 96,
+                              height: 96,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.surfaceElevated,
+                                border: Border.all(
+                                  color: AppColors.primaryLight.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                  width: 1.5,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: AppColors.primaryGlow,
+                                    blurRadius: 32,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Image.asset(
+                                AppAssets.brandAvatar,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Image.asset(
+                                  AppAssets.logo,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
                             ),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Image.asset(
-                          AppAssets.brandAvatar,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Image.asset(
-                            AppAssets.logo,
-                            fit: BoxFit.cover,
                           ),
-                        ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Text(
+                            l10n.appTitle,
+                            style: Theme.of(context).textTheme.displayMedium
+                                ?.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            l10n.tagline,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.textSecondary),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          const LoadingStateWidget(compact: true),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      l10n.appTitle,
-                      style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.tagline,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    const SizedBox(
-                      width: 26,
-                      height: 26,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: AppColors.primaryLight,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

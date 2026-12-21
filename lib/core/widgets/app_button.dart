@@ -94,7 +94,7 @@ class AppButton extends StatelessWidget {
     }
 
     if (icon == null) {
-      return Text(label);
+      return Text(label, textAlign: TextAlign.center, softWrap: true);
     }
 
     return Row(
@@ -102,7 +102,11 @@ class AppButton extends StatelessWidget {
       children: [
         icon!,
         const SizedBox(width: AppSpacing.xs),
-        Text(label),
+        // Flexible so a long Arabic/English label wraps on narrow screens
+        // instead of overflowing the button row.
+        Flexible(
+          child: Text(label, textAlign: TextAlign.center, softWrap: true),
+        ),
       ],
     );
   }

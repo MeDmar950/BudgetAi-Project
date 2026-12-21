@@ -49,7 +49,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isSubmitting = true);
 
     final email = _emailController.text.trim();
-    await _repo.resetPasswordForEmail(email: email);
+    try {
+      await _repo.resetPasswordForEmail(email: email);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showErrorWithRetry(_submit);
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -62,6 +69,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ? 'تم إرسال رابط إعادة التعيين إلى $email'
               : 'Password reset link sent to $email',
         ),
+      ),
+    );
+  }
+
+  /// Unified failure feedback for form screens: the form stays filled in,
+  /// and Retry re-runs the same submission.
+  void _showErrorWithRetry(VoidCallback onRetry) {
+    final l10n = context.l10n;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.dataLoadError),
+        action: SnackBarAction(label: l10n.retry, onPressed: onRetry),
       ),
     );
   }
@@ -81,7 +100,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -287,7 +308,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                               ? 'إذا كان هناك حساب مرتبط بهذا البريد، فسيصلك رابط إعادة التعيين خلال لحظات.'
                                               : "If an account exists for this email, you'll receive a reset link shortly.",
                                           style: TextStyle(
-                                            fontSize: AppTypography.fontCaptionSm,
+                                            fontSize:
+                                                AppTypography.fontCaptionSm,
                                             height: 1.45,
                                             color: isDark
                                                 ? AppColors.textSecondary

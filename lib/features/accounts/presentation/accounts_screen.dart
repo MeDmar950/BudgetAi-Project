@@ -44,6 +44,28 @@ class AccountsScreen extends StatefulWidget {
 class _AccountsScreenState extends State<AccountsScreen> {
   bool _showAiCard = true;
   bool _sweepApproved = false;
+  late Stream<List<Transaction>> _transactionsStream;
+  int _retryCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _transactionsStream = _transactionsRepo.watchTransactions(
+      ownerId: 'mock-user',
+    );
+  }
+
+  /// Re-subscribes to the data stream after a load failure. Bumping
+  /// [_retryCount] keys a fresh [StreamBuilder], so the loading state is
+  /// shown again instead of the stale error snapshot.
+  void _retry() {
+    setState(() {
+      _retryCount++;
+      _transactionsStream = _transactionsRepo.watchTransactions(
+        ownerId: 'mock-user',
+      );
+    });
+  }
 
   MockAccountsRepository get _accountsRepo =>
       widget.accountsRepository ?? MockAccountsRepository.instance;
@@ -109,13 +131,24 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 listenable: _accountsRepo,
                 builder: (context, _) {
                   return StreamBuilder<List<Transaction>>(
-                    initialData: _transactionsRepo.getCurrentTransactions(
-                      ownerId: 'mock-user',
-                    ),
-                    stream: _transactionsRepo.watchTransactions(
-                      ownerId: 'mock-user',
-                    ),
+                    key: ValueKey(_retryCount),
+                    stream: _transactionsStream,
                     builder: (context, txSnapshot) {
+                      if (txSnapshot.hasError) {
+                        return ErrorStateWidget(
+                          title: l10n.failedToLoadAccounts,
+                          message: l10n.checkConnectionRetry,
+                          retryLabel: l10n.retry,
+                          onRetry: _retry,
+                        );
+                      }
+                      if (txSnapshot.connectionState ==
+                              ConnectionState.waiting &&
+                          !txSnapshot.hasData) {
+                        return LoadingStateWidget(
+                          message: l10n.loadingAccounts,
+                        );
+                      }
                       final transactions =
                           txSnapshot.data ?? const <Transaction>[];
                       final accounts = _accountsRepo.getAccounts();
@@ -215,7 +248,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             child: Text(
                                               '${accounts.length}',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
                                                 fontWeight: FontWeight.w700,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -239,7 +273,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             label: Text(
                                               l10n.add,
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -260,7 +295,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             child: Text(
                                               isArabic ? 'عرض الكل' : 'Manage',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -634,7 +670,10 @@ class _DashboardAccountCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -654,20 +693,16 @@ class _DashboardAccountCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (subtitle != null) ...[
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: AppTypography.fontCaptionSm,
-                            color: AppColors.textMuted,
-                          ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: AppTypography.fontCaptionSm,
+                          color: AppColors.textMuted,
                         ),
                       ),
-                    ],
                   ],
                 ),
               ],
@@ -1307,22 +1342,22 @@ class _FinancialHealthCard extends StatelessWidget {
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.monitor_heart_outlined,
-                    size: 18,
-                    color: AppColors.primaryLight,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    isArabic ? 'الصحة المالية' : 'Financial Health',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ],
+              const Icon(
+                Icons.monitor_heart_outlined,
+                size: 18,
+                color: AppColors.primaryLight,
               ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isArabic ? 'الصحة المالية' : 'Financial Health',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
@@ -1711,7 +1746,10 @@ class _MonthlyCapCard extends StatelessWidget {
                 isArabic
                     ? 'فائض آمن $bufferFormatted'
                     : '$bufferFormatted Buffer Safe',
-                style: AppTypography.mono(fontSize: AppTypography.fontCaptionSm, color: AppColors.mint),
+                style: AppTypography.mono(
+                  fontSize: AppTypography.fontCaptionSm,
+                  color: AppColors.mint,
+                ),
               ),
             ],
           ),

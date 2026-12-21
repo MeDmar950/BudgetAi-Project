@@ -113,12 +113,7 @@ class MockTransactionsRepository implements TransactionRepository {
         accountId: 'acc-savings',
         category: 'Subscriptions',
         description: 'Monthly plan',
-        dateTime: DateTime(
-          yesterday.year,
-          yesterday.month,
-          yesterday.day,
-          11,
-        ),
+        dateTime: DateTime(yesterday.year, yesterday.month, yesterday.day, 11),
       ),
       Transaction(
         id: 'tx-6',
@@ -144,12 +139,7 @@ class MockTransactionsRepository implements TransactionRepository {
         accountId: 'acc-cib',
         category: 'Housing',
         description: 'Monthly rent',
-        dateTime: DateTime(
-          yesterday.year,
-          yesterday.month,
-          yesterday.day,
-          8,
-        ),
+        dateTime: DateTime(yesterday.year, yesterday.month, yesterday.day, 8),
       ),
       Transaction(
         id: 'tx-8',
@@ -247,7 +237,11 @@ class MockTransactionsRepository implements TransactionRepository {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
-    final txDate = DateTime(tx.dateTime.year, tx.dateTime.month, tx.dateTime.day);
+    final txDate = DateTime(
+      tx.dateTime.year,
+      tx.dateTime.month,
+      tx.dateTime.day,
+    );
     final String groupKey;
     if (txDate == today) {
       groupKey = 'today';

@@ -114,6 +114,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
+  String get loadingData => 'Loading your data...';
+
+  @override
+  String get somethingWentWrong => 'Something went wrong';
+
+  @override
+  String get dataLoadError =>
+      'We couldn\'t load your data. Check your connection and try again.';
+
+  @override
+  String get checkConnectionRetry =>
+      'Please check your connection and try again.';
+
+  @override
+  String get failedToLoadAccounts => 'Failed to load accounts';
+
+  @override
+  String get loadingAccounts => 'Loading accounts...';
+
+  @override
+  String get failedToLoadAnalytics => 'Failed to load analytics';
+
+  @override
+  String get loadingAnalytics => 'Loading analytics...';
+
+  @override
+  String get failedToLoadTransactions => 'Failed to load transactions';
+
+  @override
+  String get loadingTransactions => 'Loading transactions...';
+
+  @override
+  String get nothingHereYet => 'Nothing here yet';
+
+  @override
+  String get noBudgetsSubtitle =>
+      'Add your first budget to start tracking your monthly limits.';
+
+  @override
+  String get budgetAdded => 'Budget added';
+
+  @override
+  String get budgetUpdated => 'Budget updated';
+
+  @override
+  String get budgetDeleted => 'Budget deleted';
+
+  @override
+  String get noRecurringBillsYet => 'No recurring bills yet';
+
+  @override
+  String get noRecurringBillsSubtitle =>
+      'Add your rent or subscriptions to track them easily.';
+
+  @override
+  String get addRecurringBill => 'Add Bill';
+
+  @override
+  String get noAnalyticsData => 'No analytics yet';
+
+  @override
+  String get noAnalyticsDataSubtitle =>
+      'Add transactions and your spending insights will appear here.';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
   String get search => 'Search';
 
   @override

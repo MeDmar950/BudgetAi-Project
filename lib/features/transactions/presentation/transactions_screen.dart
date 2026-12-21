@@ -173,7 +173,8 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> {
   final _repository = MockTransactionsRepository.instance;
   final _searchController = TextEditingController();
-  late final Stream<List<Transaction>> _transactionsStream;
+  late Stream<List<Transaction>> _transactionsStream;
+  int _retryCount = 0;
   String _searchQuery = '';
   String _selectedTab = 'all';
   String _selectedCategory = 'all';
@@ -182,6 +183,16 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   void initState() {
     super.initState();
     _transactionsStream = _repository.watchTransactions(ownerId: 'mock-user');
+  }
+
+  /// Re-subscribes to the data stream after a load failure. Bumping
+  /// [_retryCount] keys a fresh [StreamBuilder], so the loading state is
+  /// shown again instead of the stale error snapshot.
+  void _retry() {
+    setState(() {
+      _retryCount++;
+      _transactionsStream = _repository.watchTransactions(ownerId: 'mock-user');
+    });
   }
 
   @override
@@ -250,11 +261,23 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
             Expanded(
               child: StreamBuilder<List<Transaction>>(
-                initialData: _repository.getCurrentTransactions(
-                  ownerId: 'mock-user',
-                ),
+                key: ValueKey(_retryCount),
                 stream: _transactionsStream,
                 builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return ErrorStateWidget(
+                      title: l10n.failedToLoadTransactions,
+                      message: l10n.checkConnectionRetry,
+                      retryLabel: l10n.retry,
+                      onRetry: _retry,
+                    );
+                  }
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !snapshot.hasData) {
+                    return LoadingStateWidget(
+                      message: l10n.loadingTransactions,
+                    );
+                  }
                   final transactions = snapshot.data ?? const [];
                   final views = transactions
                       .map(_repository.toLedgerView)
@@ -492,7 +515,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                             Text(
                                               isArabic ? 'الدخل' : 'INCOME',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
                                                 color: AppColors.textMuted,
                                               ),
                                             ),
@@ -501,7 +525,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                               child: Text(
                                                 '+${cashFlow.totalIncome.format(localeCode)}',
                                                 style: AppTypography.mono(
-                                                  fontSize: AppTypography.fontTitle,
+                                                  fontSize:
+                                                      AppTypography.fontTitle,
                                                   fontWeight: FontWeight.w700,
                                                   color: AppColors.mint,
                                                 ),
@@ -524,7 +549,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                                   ? 'المصروفات'
                                                   : 'EXPENSES',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
                                                 color: AppColors.textMuted,
                                               ),
                                             ),
@@ -533,7 +559,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                               child: Text(
                                                 '-${cashFlow.totalExpense.format(localeCode)}',
                                                 style: AppTypography.mono(
-                                                  fontSize: AppTypography.fontTitle,
+                                                  fontSize:
+                                                      AppTypography.fontTitle,
                                                   fontWeight: FontWeight.w700,
                                                   color: AppColors.expenseSoft,
                                                 ),
@@ -580,9 +607,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                 subtitle: isArabic
                                     ? 'جرّب تغيير الفلتر أو أضف معاملة جديدة'
                                     : 'Try clearing your filters or add a new transaction.',
-                                actionLabel: isArabic
-                                    ? 'مسح الفلاتر'
-                                    : 'Clear filters',
+                                actionLabel: l10n.clearFilters,
                                 onActionPressed: _clearFilters,
                               );
                             }
@@ -676,7 +701,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -700,7 +726,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                         Text(
                                           isArabic ? tx.timeAr : tx.timeEn,
                                           style: const TextStyle(
-                                            fontSize: AppTypography.fontCaptionSm,
+                                            fontSize:
+                                                AppTypography.fontCaptionSm,
                                             color: AppColors.textMuted,
                                           ),
                                         ),

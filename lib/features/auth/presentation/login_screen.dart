@@ -56,30 +56,55 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSubmitting = true);
 
-    await _repo.signInWithEmail(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    try {
+      await _repo.signInWithEmail(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showErrorWithRetry(_submit);
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
 
     final l10n = context.l10n;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.welcomeBack)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.welcomeBack)));
     context.go(AppRoutes.accounts);
   }
 
   Future<void> _signInWithGoogle() async {
     setState(() => _isSubmitting = true);
-    await _repo.signInWithEmail(
-      email: 'ahmed@budgetai.eg',
-      password: 'google-oauth-mock',
-    );
+    try {
+      await _repo.signInWithEmail(
+        email: 'ahmed@budgetai.eg',
+        password: 'google-oauth-mock',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showErrorWithRetry(_signInWithGoogle);
+      return;
+    }
     if (!mounted) return;
     setState(() => _isSubmitting = false);
     context.go(AppRoutes.accounts);
+  }
+
+  /// Unified failure feedback for form screens: the form stays filled in,
+  /// and Retry re-runs the same submission.
+  void _showErrorWithRetry(VoidCallback onRetry) {
+    final l10n = context.l10n;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.dataLoadError),
+        action: SnackBarAction(label: l10n.retry, onPressed: onRetry),
+      ),
+    );
   }
 
   @override
@@ -89,7 +114,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -173,7 +200,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       color: AppColors.textMuted,
                                     ),
                                     onPressed: () => setState(
-                                      () => _obscurePassword = !_obscurePassword,
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
                                     ),
                                   ),
                                   validator: (value) {
@@ -229,14 +257,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                           const SizedBox(width: 8),
                                           Text(
-                                            isArabic
-                                                ? 'تذكرني'
-                                                : 'Remember Me',
+                                            isArabic ? 'تذكرني' : 'Remember Me',
                                             style: TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               color: isDark
                                                   ? AppColors.textSecondary
-                                                  : AppColors.lightTextSecondary,
+                                                  : AppColors
+                                                        .lightTextSecondary,
                                             ),
                                           ),
                                         ],
@@ -325,7 +353,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                           const Text(
                                             'G',
                                             style: TextStyle(
-                                              fontSize: AppTypography.fontHeadingSm,
+                                              fontSize:
+                                                  AppTypography.fontHeadingSm,
                                               fontWeight: FontWeight.w700,
                                               color: AppColors.googleBlue,
                                             ),

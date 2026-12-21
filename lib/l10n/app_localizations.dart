@@ -302,6 +302,132 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
+  /// Loading state message
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your data...'**
+  String get loadingData;
+
+  /// Error state title
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get somethingWentWrong;
+
+  /// Error state message when data fails to load
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your data. Check your connection and try again.'**
+  String get dataLoadError;
+
+  /// No description provided for @checkConnectionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your connection and try again.'**
+  String get checkConnectionRetry;
+
+  /// No description provided for @failedToLoadAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load accounts'**
+  String get failedToLoadAccounts;
+
+  /// No description provided for @loadingAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading accounts...'**
+  String get loadingAccounts;
+
+  /// No description provided for @failedToLoadAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load analytics'**
+  String get failedToLoadAnalytics;
+
+  /// No description provided for @loadingAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading analytics...'**
+  String get loadingAnalytics;
+
+  /// No description provided for @failedToLoadTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load transactions'**
+  String get failedToLoadTransactions;
+
+  /// No description provided for @loadingTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading transactions...'**
+  String get loadingTransactions;
+
+  /// Generic empty state title
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get nothingHereYet;
+
+  /// Empty state subtitle for budgets
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first budget to start tracking your monthly limits.'**
+  String get noBudgetsSubtitle;
+
+  /// Confirmation after adding a budget
+  ///
+  /// In en, this message translates to:
+  /// **'Budget added'**
+  String get budgetAdded;
+
+  /// Confirmation after updating a budget
+  ///
+  /// In en, this message translates to:
+  /// **'Budget updated'**
+  String get budgetUpdated;
+
+  /// Confirmation after deleting a budget
+  ///
+  /// In en, this message translates to:
+  /// **'Budget deleted'**
+  String get budgetDeleted;
+
+  /// Empty state title for recurring bills
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring bills yet'**
+  String get noRecurringBillsYet;
+
+  /// No description provided for @noRecurringBillsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your rent or subscriptions to track them easily.'**
+  String get noRecurringBillsSubtitle;
+
+  /// Action to add a recurring bill
+  ///
+  /// In en, this message translates to:
+  /// **'Add Bill'**
+  String get addRecurringBill;
+
+  /// Empty state title for analytics
+  ///
+  /// In en, this message translates to:
+  /// **'No analytics yet'**
+  String get noAnalyticsData;
+
+  /// Empty state subtitle for analytics
+  ///
+  /// In en, this message translates to:
+  /// **'Add transactions and your spending insights will appear here.'**
+  String get noAnalyticsDataSubtitle;
+
+  /// Action to clear active filters
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
   /// Search placeholder or button
   ///
   /// In en, this message translates to:

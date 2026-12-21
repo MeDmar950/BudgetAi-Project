@@ -31,23 +31,21 @@ void main() {
     expect(find.textContaining('50/30/20'), findsOneWidget);
   });
 
-  testWidgets('AiChatScreen enforces non-authoritative guardrail on transfers', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(const AiChatScreen(), locale: const Locale('en')),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'AiChatScreen enforces non-authoritative guardrail on transfers',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(const AiChatScreen(), locale: const Locale('en')),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), 'Please transfer 500 EGP');
-    await tester.tap(find.byIcon(Icons.send_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Please transfer 500 EGP');
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('cannot execute transfers'),
-      findsOneWidget,
-    );
-  });
+      expect(find.textContaining('cannot execute transfers'), findsOneWidget);
+    },
+  );
 }

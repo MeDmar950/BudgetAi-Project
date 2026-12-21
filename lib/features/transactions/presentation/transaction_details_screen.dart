@@ -292,7 +292,8 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                                                 ? 'مؤكد بالذكاء الاصطناعي'
                                                 : 'AI Verified',
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.mint,
                                             ),
@@ -613,7 +614,10 @@ class _DetailKeyValueRow extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             label,
-            style: const TextStyle(fontSize: AppTypography.fontBodySm, color: AppColors.textMuted),
+            style: const TextStyle(
+              fontSize: AppTypography.fontBodySm,
+              color: AppColors.textMuted,
+            ),
           ),
           const Spacer(),
           Flexible(
