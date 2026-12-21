@@ -817,6 +817,540 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Just now'**
   String get justNow;
+
+  /// Title displayed when a network request fails
+  ///
+  /// In en, this message translates to:
+  /// **'Connection Problem'**
+  String get networkErrorTitle;
+
+  /// Generic network error explanation
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to connect. Please check your internet connection and try again.'**
+  String get networkErrorMessage;
+
+  /// Offline status label when device has no connectivity
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection'**
+  String get noInternetConnection;
+
+  /// Error shown when a network request times out
+  ///
+  /// In en, this message translates to:
+  /// **'Connection timed out. Please try again.'**
+  String get connectionTimedOut;
+
+  /// Error shown when backend service is unreachable or returning 5xx
+  ///
+  /// In en, this message translates to:
+  /// **'Service temporarily unavailable. Please try again shortly.'**
+  String get serverUnavailable;
+
+  /// Banner explaining offline read/local mode behavior
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Local records remain available and changes will sync when reconnected.'**
+  String get offlineModeBanner;
+
+  /// Notice shown when a network-dependent action is attempted offline
+  ///
+  /// In en, this message translates to:
+  /// **'This action requires an active internet connection.'**
+  String get offlineActionBlocked;
+
+  /// Notice indicating queued local changes pending sync
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved locally and waiting to sync.'**
+  String get syncPendingNotice;
+
+  /// Error displayed when synchronization fails
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed. Please verify your connection and retry.'**
+  String get syncFailedError;
+
+  /// Confirmation displayed after sync completes
+  ///
+  /// In en, this message translates to:
+  /// **'All records synced successfully.'**
+  String get syncSucceededMessage;
+
+  /// Auth failure when email or password is incorrect
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email or password. Please try again.'**
+  String get authInvalidCredentials;
+
+  /// Auth failure when registering with an existing email
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists.'**
+  String get authEmailAlreadyInUse;
+
+  /// Auth failure when email verification is still pending
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your email address before signing in.'**
+  String get authEmailNotConfirmed;
+
+  /// Auth failure when password fails strength requirements
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too weak. Use at least 8 characters with letters and numbers.'**
+  String get authWeakPassword;
+
+  /// Auth failure when email format is rejected
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address.'**
+  String get authInvalidEmail;
+
+  /// Auth failure when OTP verification fails
+  ///
+  /// In en, this message translates to:
+  /// **'The verification code is invalid or expired.'**
+  String get authInvalidOtp;
+
+  /// Auth failure when rate limit is exceeded
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a moment before trying again.'**
+  String get authRateLimited;
+
+  /// Auth failure caused by offline or network error
+  ///
+  /// In en, this message translates to:
+  /// **'Network unavailable. Please check your connection and try again.'**
+  String get authNetworkError;
+
+  /// Auth failure when backend credentials are missing
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication service is not configured in this build.'**
+  String get authNotConfigured;
+
+  /// Fallback auth failure message
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected authentication error occurred. Please try again.'**
+  String get authUnknownError;
+
+  /// Message shown when stored auth session expires
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get authSessionExpired;
+
+  /// Validation warning when registration terms are not accepted
+  ///
+  /// In en, this message translates to:
+  /// **'Please agree to the Terms & Conditions to continue.'**
+  String get authTermsRequired;
+
+  /// Label for OTP input field
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Code'**
+  String get otpCode;
+
+  /// Placeholder for OTP input field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code'**
+  String get otpCodeHint;
+
+  /// Validation error for short or empty OTP
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code must be at least 6 characters.'**
+  String get otpInvalidError;
+
+  /// Confirmation when OTP email is dispatched
+  ///
+  /// In en, this message translates to:
+  /// **'A verification code has been sent to your email.'**
+  String get otpSentNotice;
+
+  /// Action button to resend email confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Resend confirmation email'**
+  String get resendVerificationEmail;
+
+  /// SnackBar confirmation after resending verification email
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation email resent successfully.'**
+  String get verificationEmailResent;
+
+  /// Header title on forgot password screen
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Password'**
+  String get resetPasswordTitle;
+
+  /// Instructions on forgot password screen
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address and we will send you a reset link.'**
+  String get resetPasswordSubtitle;
+
+  /// Confirmation after requesting password reset
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset link sent to {email}'**
+  String resetPasswordSent(String email);
+
+  /// Button to trigger password reset email
+  ///
+  /// In en, this message translates to:
+  /// **'Send Reset Link'**
+  String get sendResetLink;
+
+  /// Link to navigate back to login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Sign In'**
+  String get backToLogin;
+
+  /// Remember me checkbox label on login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Remember Me'**
+  String get rememberMe;
+
+  /// Full name input label
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get fullName;
+
+  /// Full name input placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name'**
+  String get fullNameHint;
+
+  /// Title for CSV import screen
+  ///
+  /// In en, this message translates to:
+  /// **'Import CSV'**
+  String get importCsvTitle;
+
+  /// Step progress header in CSV import wizard
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total} · Map columns'**
+  String csvStepProgress(int current, int total);
+
+  /// Section title for CSV column mapping
+  ///
+  /// In en, this message translates to:
+  /// **'Column Mapping'**
+  String get csvColumnMapping;
+
+  /// Section title for CSV validation preview
+  ///
+  /// In en, this message translates to:
+  /// **'Validation Preview'**
+  String get csvValidationPreview;
+
+  /// CSV row status when valid and ready to import
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get csvReadyStatus;
+
+  /// CSV summary tile label for error rows
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get csvErrorsStatus;
+
+  /// CSV summary tile label for duplicate rows
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get csvDuplicateStatus;
+
+  /// CSV row error when amount cannot be parsed
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid amount'**
+  String get csvInvalidAmountRow;
+
+  /// CSV row warning when row looks like an existing transaction
+  ///
+  /// In en, this message translates to:
+  /// **'Possible duplicate'**
+  String get csvPossibleDuplicateRow;
+
+  /// CSV row error when date cannot be parsed
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid date format'**
+  String get csvInvalidDateRow;
+
+  /// Error when CSV file lacks mandatory columns
+  ///
+  /// In en, this message translates to:
+  /// **'Required columns (Date, Amount) are missing from the CSV file.'**
+  String get csvMissingColumnsError;
+
+  /// Error when CSV file has no data rows
+  ///
+  /// In en, this message translates to:
+  /// **'The selected CSV file is empty or contains no valid rows.'**
+  String get csvEmptyFileError;
+
+  /// Error when selected file is not a CSV
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported file format. Please select a valid .csv file.'**
+  String get csvUnsupportedFormatError;
+
+  /// Error when reading CSV file fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the selected CSV file. Please check permissions and try again.'**
+  String get csvReadFailedError;
+
+  /// Error when importing parsed CSV rows fails
+  ///
+  /// In en, this message translates to:
+  /// **'CSV import failed. No transactions were added.'**
+  String get csvImportFailedError;
+
+  /// Safety notice for CSV formula/data handling
+  ///
+  /// In en, this message translates to:
+  /// **'CSV content is treated as data only. Invalid and duplicate rows are skipped safely.'**
+  String get csvSecurityNotice;
+
+  /// Primary button label to import valid CSV rows
+  ///
+  /// In en, this message translates to:
+  /// **'Import {count} rows'**
+  String csvImportRowsButton(int count);
+
+  /// Success message after CSV import completes
+  ///
+  /// In en, this message translates to:
+  /// **'{count} transactions imported successfully'**
+  String csvImportSuccess(int count);
+
+  /// Prompt to pick a CSV file
+  ///
+  /// In en, this message translates to:
+  /// **'Select another CSV statement file'**
+  String get csvSelectFilePrompt;
+
+  /// App bar title for OCR receipt scanner
+  ///
+  /// In en, this message translates to:
+  /// **'OCR Receipt Scanner'**
+  String get ocrScannerTitle;
+
+  /// Badge indicating OCR result stays an isolated draft
+  ///
+  /// In en, this message translates to:
+  /// **'DRAFT'**
+  String get ocrDraftBadge;
+
+  /// Loading label while scanning receipt image
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning receipt...'**
+  String get ocrScanningReceipt;
+
+  /// Button label to start receipt scan
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Receipt'**
+  String get ocrScanReceipt;
+
+  /// Camera overlay guidance for OCR scanning
+  ///
+  /// In en, this message translates to:
+  /// **'Place the receipt inside the frame to scan and extract details'**
+  String get ocrPlaceReceiptPrompt;
+
+  /// Title on OCR draft review screen
+  ///
+  /// In en, this message translates to:
+  /// **'Review & Confirm Draft'**
+  String get ocrDraftReviewTitle;
+
+  /// Button to promote OCR draft into a confirmed transaction
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Save'**
+  String get ocrConfirmAndSave;
+
+  /// Button to discard an unconfirmed OCR draft
+  ///
+  /// In en, this message translates to:
+  /// **'Discard Draft'**
+  String get ocrDiscardDraft;
+
+  /// Confirmation after saving OCR draft
+  ///
+  /// In en, this message translates to:
+  /// **'Draft confirmed and saved to transactions'**
+  String get ocrDraftConfirmedSuccess;
+
+  /// Notice when OCR draft is discarded
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt draft discarded. Balances were not affected.'**
+  String get ocrDraftDiscardedNotice;
+
+  /// Error when OCR scanning fails
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt scan failed. Please ensure good lighting and try again.'**
+  String get ocrScanFailedError;
+
+  /// Error when OCR returns unreadable text or missing total
+  ///
+  /// In en, this message translates to:
+  /// **'Could not extract clear amounts from this receipt. Please enter manually.'**
+  String get ocrUnreadableReceiptError;
+
+  /// Error when camera permission is denied for OCR
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission is required to scan receipts.'**
+  String get ocrCameraPermissionDenied;
+
+  /// Warning when OCR confidence score is low
+  ///
+  /// In en, this message translates to:
+  /// **'Low scan confidence. Please verify the merchant and total before confirming.'**
+  String get ocrLowConfidenceWarning;
+
+  /// Error when OCR detects zero text
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text was detected on the receipt.'**
+  String get ocrNoTextDetected;
+
+  /// App bar title for AI chat screen
+  ///
+  /// In en, this message translates to:
+  /// **'AI Financial Assistant'**
+  String get aiAssistantTitle;
+
+  /// Initial greeting message in AI chat
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to BudgetAI Assistant! Ask me about your budget or savings tips and I will share practical guidance.'**
+  String get aiWelcomeMessage;
+
+  /// Input field hint in AI chat
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about savings, budgets, or spending...'**
+  String get aiInputHint;
+
+  /// Typing status while AI prepares an advisory response
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing your question...'**
+  String get aiTypingIndicator;
+
+  /// Error when AI endpoint or model cannot be reached
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistant is temporarily unavailable. Your financial records are unaffected.'**
+  String get aiUnavailableError;
+
+  /// Error when AI rate limit is reached
+  ///
+  /// In en, this message translates to:
+  /// **'Too many AI requests. Please wait a moment before sending another question.'**
+  String get aiRateLimitedError;
+
+  /// Error when AI response parsing or generation fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not generate an insight right now. Please try again.'**
+  String get aiResponseFailedError;
+
+  /// Notice when user opens AI assistant while offline
+  ///
+  /// In en, this message translates to:
+  /// **'AI insights require an internet connection, while local balances remain accessible.'**
+  String get aiOfflineNotice;
+
+  /// Non-authoritative AI guardrail refusal message
+  ///
+  /// In en, this message translates to:
+  /// **'I am an advisory assistant only and cannot execute transfers, pay bills, or cancel subscriptions on your behalf.'**
+  String get aiActionBlockedGuardrail;
+
+  /// Validation warning when sending an empty AI prompt
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a question for the assistant.'**
+  String get aiEmptyPromptError;
+
+  /// Validation error when source account is missing
+  ///
+  /// In en, this message translates to:
+  /// **'Select a source account'**
+  String get transferSelectSourceError;
+
+  /// Validation error when source and destination transfer accounts are identical
+  ///
+  /// In en, this message translates to:
+  /// **'Destination must differ from the source account'**
+  String get transferSameAccountError;
+
+  /// Error when transfer exceeds available balance
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient balance in the selected source account.'**
+  String get transferInsufficientBalanceError;
+
+  /// Confirmation when a new transaction or transfer is saved
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction saved successfully'**
+  String get transactionSavedSuccess;
+
+  /// Confirmation when an existing transaction is updated
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction updated successfully'**
+  String get transactionUpdatedSuccess;
+
+  /// Confirmation when a transaction is deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted successfully'**
+  String get transactionDeletedSuccess;
+
+  /// Generic save error with reason
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save: {reason}'**
+  String unableToSaveError(String reason);
+
+  /// Dark theme setting label
+  ///
+  /// In en, this message translates to:
+  /// **'Dark Mode'**
+  String get darkModeLabel;
+
+  /// Light theme setting label
+  ///
+  /// In en, this message translates to:
+  /// **'Light Mode'**
+  String get lightModeLabel;
 }
 
 class _AppLocalizationsDelegate
