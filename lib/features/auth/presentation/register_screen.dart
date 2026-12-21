@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n_extension.dart';
+import '../../../core/localization/localized_error_mapper.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_auth_repository.dart';
+import '../domain/auth_failure.dart';
 import '../domain/auth_repository.dart';
 
 /// BudgetAI Sign Up screen matching Figma node `2004:460`.
@@ -75,20 +77,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isSubmitting = true);
 
-    await _repo.signUpWithEmail(
-      email: _emailController.text,
-      password: _passwordController.text,
-      displayName: _nameController.text,
-    );
+    try {
+      await _repo.signUpWithEmail(
+        email: _emailController.text,
+        password: _passwordController.text,
+        displayName: _nameController.text,
+      );
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
 
-    final l10n = context.l10n;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.welcomeToApp)));
-    context.go(AppRoutes.accounts);
+      final l10n = context.l10n;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.welcomeToApp)));
+      context.go(AppRoutes.accounts);
+    } on AuthFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.expense,
+          content: Text(context.authErrorText(failure.code)),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.expense,
+          content: Text(context.l10n.authUnknownError),
+        ),
+      );
+    }
   }
 
   @override
@@ -98,7 +119,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -149,7 +172,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               children: [
                                 FigmaInputField(
                                   controller: _nameController,
-                                  label: isArabic ? 'الاسم الكامل' : 'Full Name',
+                                  label: isArabic
+                                      ? 'الاسم الكامل'
+                                      : 'Full Name',
                                   hintText: isArabic
                                       ? 'أدخل اسمك الكامل'
                                       : 'Enter your full name',
@@ -200,7 +225,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       color: AppColors.textMuted,
                                     ),
                                     onPressed: () => setState(
-                                      () => _obscurePassword = !_obscurePassword,
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
                                     ),
                                   ),
                                   validator: (value) {
@@ -287,10 +313,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         child: Text.rich(
                                           TextSpan(
                                             style: TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               color: isDark
                                                   ? AppColors.textSecondary
-                                                  : AppColors.lightTextSecondary,
+                                                  : AppColors
+                                                        .lightTextSecondary,
                                             ),
                                             children: [
                                               TextSpan(
@@ -349,9 +377,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           : 'Already have an account? ',
                                     ),
                                     TextSpan(
-                                      text: isArabic
-                                          ? 'تسجيل الدخول'
-                                          : 'Login',
+                                      text: isArabic ? 'تسجيل الدخول' : 'Login',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.primaryLight,

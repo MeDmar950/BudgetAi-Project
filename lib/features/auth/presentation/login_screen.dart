@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/l10n_extension.dart';
+import '../../../core/localization/localized_error_mapper.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_auth_repository.dart';
+import '../domain/auth_failure.dart';
 import '../domain/auth_repository.dart';
 
 /// BudgetAI Login screen matching Figma node `2004:419`.
@@ -56,19 +58,38 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSubmitting = true);
 
-    await _repo.signInWithEmail(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    try {
+      await _repo.signInWithEmail(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
 
-    final l10n = context.l10n;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.welcomeBack)));
-    context.go(AppRoutes.accounts);
+      final l10n = context.l10n;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.welcomeBack)));
+      context.go(AppRoutes.accounts);
+    } on AuthFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.expense,
+          content: Text(context.authErrorText(failure.code)),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.expense,
+          content: Text(context.l10n.authUnknownError),
+        ),
+      );
+    }
   }
 
   Future<void> _signInWithGoogle() async {
@@ -89,7 +110,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -173,7 +196,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       color: AppColors.textMuted,
                                     ),
                                     onPressed: () => setState(
-                                      () => _obscurePassword = !_obscurePassword,
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
                                     ),
                                   ),
                                   validator: (value) {
@@ -229,14 +253,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                           const SizedBox(width: 8),
                                           Text(
-                                            isArabic
-                                                ? 'تذكرني'
-                                                : 'Remember Me',
+                                            isArabic ? 'تذكرني' : 'Remember Me',
                                             style: TextStyle(
-                                              fontSize: AppTypography.fontCaption,
+                                              fontSize:
+                                                  AppTypography.fontCaption,
                                               color: isDark
                                                   ? AppColors.textSecondary
-                                                  : AppColors.lightTextSecondary,
+                                                  : AppColors
+                                                        .lightTextSecondary,
                                             ),
                                           ),
                                         ],
@@ -325,7 +349,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                           const Text(
                                             'G',
                                             style: TextStyle(
-                                              fontSize: AppTypography.fontHeadingSm,
+                                              fontSize:
+                                                  AppTypography.fontHeadingSm,
                                               fontWeight: FontWeight.w700,
                                               color: AppColors.googleBlue,
                                             ),

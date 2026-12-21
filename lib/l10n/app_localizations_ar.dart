@@ -370,4 +370,316 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get justNow => 'الآن';
+
+  @override
+  String get networkErrorTitle => 'مشكلة في الاتصال';
+
+  @override
+  String get networkErrorMessage =>
+      'تعذر الاتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى.';
+
+  @override
+  String get noInternetConnection => 'لا يوجد اتصال بالإنترنت';
+
+  @override
+  String get connectionTimedOut =>
+      'انتهت مهلة الاتصال. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get serverUnavailable =>
+      'الخدمة غير متاحة مؤقتاً. يرجى المحاولة بعد قليل.';
+
+  @override
+  String get offlineModeBanner =>
+      'أنت الآن غير متصل بالإنترنت. بياناتك المحلية متاحة وستتم المزامنة عند عودة الاتصال.';
+
+  @override
+  String get offlineActionBlocked =>
+      'هذا الإجراء يتطلب اتصالاً نشطاً بالإنترنت.';
+
+  @override
+  String get syncPendingNotice => 'تم حفظ التغييرات محلياً وبانتظار المزامنة.';
+
+  @override
+  String get syncFailedError =>
+      'فشلت المزامنة. يرجى التحقق من الاتصال وإعادة المحاولة.';
+
+  @override
+  String get syncSucceededMessage => 'تمت مزامنة جميع البيانات بنجاح.';
+
+  @override
+  String get authInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get authEmailAlreadyInUse =>
+      'يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل.';
+
+  @override
+  String get authEmailNotConfirmed =>
+      'يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول.';
+
+  @override
+  String get authWeakPassword =>
+      'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل تشمل حروفاً وأرقاماً.';
+
+  @override
+  String get authInvalidEmail => 'يرجى إدخال بريد إلكتروني بصيغة صحيحة.';
+
+  @override
+  String get authInvalidOtp => 'رمز التحقق غير صحيح أو منتهي الصلاحية.';
+
+  @override
+  String get authRateLimited =>
+      'محاولات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
+
+  @override
+  String get authNetworkError =>
+      'الشبكة غير متاحة. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.';
+
+  @override
+  String get authNotConfigured => 'خدمة المصادقة غير مفعّلة في هذا الإصدار.';
+
+  @override
+  String get authUnknownError =>
+      'حدث خطأ غير متوقع أثناء المصادقة. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get authSessionExpired =>
+      'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get authTermsRequired => 'يرجى الموافقة على الشروط والأحكام أولاً.';
+
+  @override
+  String get otpCode => 'رمز التحقق';
+
+  @override
+  String get otpCodeHint => 'أدخل رمز التحقق المكون من 6 أرقام';
+
+  @override
+  String get otpInvalidError => 'رمز التحقق يجب أن يكون 6 أرقام على الأقل.';
+
+  @override
+  String get otpSentNotice => 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.';
+
+  @override
+  String get resendVerificationEmail => 'إعادة إرسال بريد التأكيد';
+
+  @override
+  String get verificationEmailResent => 'تم إعادة إرسال رسالة التأكيد بنجاح.';
+
+  @override
+  String get resetPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.';
+
+  @override
+  String resetPasswordSent(String email) {
+    return 'تم إرسال رابط إعادة التعيين إلى $email';
+  }
+
+  @override
+  String get sendResetLink => 'إرسال رابط التعيين';
+
+  @override
+  String get backToLogin => 'العودة لتسجيل الدخول';
+
+  @override
+  String get rememberMe => 'تذكرني';
+
+  @override
+  String get fullName => 'الاسم الكامل';
+
+  @override
+  String get fullNameHint => 'أدخل اسمك الكامل';
+
+  @override
+  String get importCsvTitle => 'استيراد CSV';
+
+  @override
+  String csvStepProgress(int current, int total) {
+    return 'الخطوة $current من $total · مطابقة الأعمدة';
+  }
+
+  @override
+  String get csvColumnMapping => 'مطابقة الأعمدة';
+
+  @override
+  String get csvValidationPreview => 'معاينة التحقق';
+
+  @override
+  String get csvReadyStatus => 'جاهز';
+
+  @override
+  String get csvErrorsStatus => 'أخطاء';
+
+  @override
+  String get csvDuplicateStatus => 'مكرر';
+
+  @override
+  String get csvInvalidAmountRow => 'مبلغ غير صالح';
+
+  @override
+  String get csvPossibleDuplicateRow => 'مكرر محتمل';
+
+  @override
+  String get csvInvalidDateRow => 'صيغة تاريخ غير صالحة';
+
+  @override
+  String get csvMissingColumnsError =>
+      'الملف يفتقد الأعمدة الأساسية المطلوبة (التاريخ، المبلغ).';
+
+  @override
+  String get csvEmptyFileError =>
+      'ملف CSV المحدد فارغ أو لا يحتوي على صفوف صالحة.';
+
+  @override
+  String get csvUnsupportedFormatError =>
+      'صيغة الملف غير مدعومة. يرجى اختيار ملف CSV صالح.';
+
+  @override
+  String get csvReadFailedError =>
+      'تعذر قراءة ملف CSV. يرجى التحقق من الصلاحيات والمحاولة مرة أخرى.';
+
+  @override
+  String get csvImportFailedError =>
+      'فشل استيراد ملف CSV. لم تتم إضافة أي معاملات.';
+
+  @override
+  String get csvSecurityNotice =>
+      'يُعامل محتوى CSV كبيانات فقط، وتُتجاهل الصفوف غير الصالحة أو المكررة بأمان.';
+
+  @override
+  String csvImportRowsButton(int count) {
+    return 'استيراد $count معاملة';
+  }
+
+  @override
+  String csvImportSuccess(int count) {
+    return 'تم استيراد $count معاملة بنجاح';
+  }
+
+  @override
+  String get csvSelectFilePrompt => 'اختر ملف CSV آخر من جهازك';
+
+  @override
+  String get ocrScannerTitle => 'ماسح الفواتير (OCR)';
+
+  @override
+  String get ocrDraftBadge => 'مسودة آمنة';
+
+  @override
+  String get ocrScanningReceipt => 'جاري مسح الفاتورة...';
+
+  @override
+  String get ocrScanReceipt => 'مسح فاتورة';
+
+  @override
+  String get ocrPlaceReceiptPrompt =>
+      'ضع الفاتورة داخل الإطار لمسحها واستخراج البيانات';
+
+  @override
+  String get ocrDraftReviewTitle => 'مراجعة وتأكيد المسودة';
+
+  @override
+  String get ocrConfirmAndSave => 'تأكيد وحفظ المعاملة';
+
+  @override
+  String get ocrDiscardDraft => 'تجاهل المسودة';
+
+  @override
+  String get ocrDraftConfirmedSuccess => 'تم تأكيد المسودة وحفظها في المعاملات';
+
+  @override
+  String get ocrDraftDiscardedNotice =>
+      'تم تجاهل مسودة الفاتورة دون التأثير على الأرصدة.';
+
+  @override
+  String get ocrScanFailedError =>
+      'فشل مسح الفاتورة. يرجى التأكد من الإضاءة والمحاولة مرة أخرى.';
+
+  @override
+  String get ocrUnreadableReceiptError =>
+      'تعذر استخراج المبلغ بوضوح من الفاتورة. يرجى الإدخال يدوياً.';
+
+  @override
+  String get ocrCameraPermissionDenied =>
+      'مطلوب إذن الكاميرا لمسح الفواتير ضوئياً.';
+
+  @override
+  String get ocrLowConfidenceWarning =>
+      'دقة القراءة منخفضة. يرجى مراجعة اسم المتجر والمبلغ قبل التأكيد.';
+
+  @override
+  String get ocrNoTextDetected => 'لم يتم اكتشاف نص واضح في صورة الفاتورة.';
+
+  @override
+  String get aiAssistantTitle => 'المساعد المالي الذكي';
+
+  @override
+  String get aiWelcomeMessage =>
+      'أهلاً بك في مساعد BudgetAI الذكي! اسألني عن ميزانيتك أو طرق التوفير وسأقدم لك نصائح عملية.';
+
+  @override
+  String get aiInputHint => 'اسأل عن التوفير أو الميزانية أو مصاريفك...';
+
+  @override
+  String get aiTypingIndicator => 'جاري تحليل سؤالك...';
+
+  @override
+  String get aiUnavailableError =>
+      'المساعد الذكي غير متاح مؤقتاً. سجلاتك المالية لم تتأثر.';
+
+  @override
+  String get aiRateLimitedError =>
+      'طلبات كثيرة جداً للمساعد الذكي. يرجى الانتظار قليلاً قبل إرسال سؤال جديد.';
+
+  @override
+  String get aiResponseFailedError =>
+      'تعذر توليد نصيحة مالية الآن. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get aiOfflineNotice =>
+      'المساعد الذكي يتطلب اتصالاً بالإنترنت، بينما تظل أرصدتك المحلية متاحة.';
+
+  @override
+  String get aiActionBlockedGuardrail =>
+      'أنا مساعد استشاري فقط ولا أستطيع تنفيذ تحويلات أو دفع فواتير أو إلغاء اشتراكات نيابةً عنك.';
+
+  @override
+  String get aiEmptyPromptError => 'يرجى كتابة سؤال للمساعد الذكي.';
+
+  @override
+  String get transferSelectSourceError => 'اختر الحساب المصدر';
+
+  @override
+  String get transferSameAccountError =>
+      'يجب أن يختلف الحساب الوجهة عن الحساب المصدر';
+
+  @override
+  String get transferInsufficientBalanceError =>
+      'الرصيد غير كافٍ في الحساب المصدر المحدد.';
+
+  @override
+  String get transactionSavedSuccess => 'تم تسجيل المعاملة بنجاح';
+
+  @override
+  String get transactionUpdatedSuccess => 'تم تعديل المعاملة بنجاح';
+
+  @override
+  String get transactionDeletedSuccess => 'تم حذف المعاملة بنجاح';
+
+  @override
+  String unableToSaveError(String reason) {
+    return 'تعذر حفظ المعاملة: $reason';
+  }
+
+  @override
+  String get darkModeLabel => 'الوضع الداكن';
+
+  @override
+  String get lightModeLabel => 'الوضع الفاتح';
 }
