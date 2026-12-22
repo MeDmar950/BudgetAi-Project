@@ -9,7 +9,10 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_transactions_repository.dart';
 import '../domain/balance_calculator.dart';
-import '../domain/transaction.dart';
+import '../domain/transaction_repository.dart';
+import 'transaction_view_mapper.dart';
+import 'transactions_controller.dart';
+import 'transactions_provider.dart';
 
 class LedgerTransactionView {
   const LedgerTransactionView({
@@ -164,43 +167,93 @@ class _SegmentTab extends StatelessWidget {
 }
 
 class TransactionsScreen extends StatefulWidget {
-  const TransactionsScreen({super.key});
+  const TransactionsScreen({super.key, this.controller});
+
+  final TransactionsController? controller;
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
-  final _repository = MockTransactionsRepository.instance;
+  MockTransactionsRepository get _mockRepository =>
+      MockTransactionsRepository.instance;
   final _searchController = TextEditingController();
-  late final Stream<List<Transaction>> _transactionsStream;
-  String _searchQuery = '';
-  String _selectedTab = 'all';
   String _selectedCategory = 'all';
+  TransactionsController? _controller;
+  bool _ownsController = false;
+  List<TransactionAccountOption> _accounts = [];
 
   @override
   void initState() {
     super.initState();
-    _transactionsStream = _repository.watchTransactions(ownerId: 'mock-user');
+    _controller = TransactionsController(
+      repository: _mockRepository,
+      ownerId: 'mock-user',
+    );
+    _ownsController = true;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inherited = TransactionsProvider.maybeOf(context);
+    final next = widget.controller ?? inherited;
+    if (next == null) {
+      if (_controller == null) {
+        _controller = TransactionsController(
+          repository: _mockRepository,
+          ownerId: 'mock-user',
+        );
+        _ownsController = true;
+      }
+      _loadAccounts();
+      return;
+    }
+    if (!identical(next, _controller)) {
+      if (_ownsController) _controller?.dispose();
+      _controller = next;
+      _ownsController = false;
+      if (_controller == null) {
+        _controller = TransactionsController(
+          repository: _mockRepository,
+          ownerId: 'mock-user',
+        );
+        _ownsController = true;
+      }
+      _loadAccounts();
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
+    if (_ownsController) _controller?.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
+  Future<void> _loadAccounts() async {
+    final controller = _controller;
+    if (controller == null) return;
+    try {
+      final accounts = await controller.getAccountOptions();
+      if (!mounted) return;
+      setState(() => _accounts = accounts);
+    } catch (_) {}
+  }
+
   void _clearFilters() {
     setState(() {
-      _selectedTab = 'all';
       _selectedCategory = 'all';
-      _searchQuery = '';
       _searchController.clear();
     });
+    _controller?.setSearchQuery('');
+    _controller?.setTypeFilter(TransactionTypeFilter.all);
   }
 
   Future<void> _openDetails(LedgerTransactionView tx) async {
-    final domainTx = await _repository.getById(tx.id);
+    final domainTx = await _controller?.getById(tx.id);
     if (!mounted || domainTx == null) return;
     await context.push(AppRoutes.transactionDetails, extra: domainTx);
   }
@@ -249,53 +302,31 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
             ),
             Expanded(
-              child: StreamBuilder<List<Transaction>>(
-                initialData: _repository.getCurrentTransactions(
-                  ownerId: 'mock-user',
-                ),
-                stream: _transactionsStream,
-                builder: (context, snapshot) {
-                  final transactions = snapshot.data ?? const [];
-                  final views = transactions
-                      .map(_repository.toLedgerView)
+              child: RefreshIndicator(
+                onRefresh: _controller!.refresh,
+                child: ListenableBuilder(
+                listenable: _controller!,
+                builder: (context, _) {
+                  final filteredDomain = _controller!.filteredTransactions;
+                  final views = filteredDomain
+                      .map(
+                        (transaction) =>
+                            _controller!.repository
+                                is MockTransactionsRepository
+                            ? _mockRepository.toLedgerView(transaction)
+                            : transactionToLedgerView(transaction, _accounts),
+                      )
                       .toList();
 
                   final filtered = views.where((tx) {
-                    if (_selectedTab == 'income' && tx.kind != 'income') {
-                      return false;
-                    }
-                    if (_selectedTab == 'expense' && tx.kind != 'expense') {
-                      return false;
-                    }
-                    if (_selectedTab == 'transfer' && tx.kind != 'transfer') {
-                      return false;
-                    }
                     if (_selectedCategory != 'all' &&
                         tx.categoryEn != _selectedCategory) {
                       return false;
                     }
-                    if (_searchQuery.isNotEmpty) {
-                      final q = _searchQuery.toLowerCase();
-                      return tx.merchantEn.toLowerCase().contains(q) ||
-                          tx.merchantAr.toLowerCase().contains(q) ||
-                          tx.categoryEn.toLowerCase().contains(q) ||
-                          tx.categoryAr.toLowerCase().contains(q) ||
-                          tx.accountEn.toLowerCase().contains(q) ||
-                          tx.accountAr.toLowerCase().contains(q) ||
-                          tx.noteEn.toLowerCase().contains(q) ||
-                          tx.noteAr.toLowerCase().contains(q);
-                    }
                     return true;
                   }).toList();
-
-                  final filteredDomain = filtered
-                      .map(
-                        (view) =>
-                            transactions.firstWhere((tx) => tx.id == view.id),
-                      )
-                      .where((tx) => !tx.isDraft);
                   final cashFlow = BalanceCalculator.calculateCashFlow(
-                    transactions: filteredDomain,
+                    transactions: filteredDomain.where((tx) => !tx.isDraft),
                   );
 
                   final items = <Object>[];
@@ -358,9 +389,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                               children: [
                                 TextField(
                                   controller: _searchController,
-                                  onChanged: (value) => setState(
-                                    () => _searchQuery = value.trim(),
-                                  ),
+                                  onChanged: _controller!.setSearchQuery,
                                   decoration: InputDecoration(
                                     hintText: isArabic
                                         ? 'ابحث في المعاملات...'
@@ -444,31 +473,43 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     children: [
                                       _SegmentTab(
                                         label: isArabic ? 'الكل' : 'All',
-                                        active: _selectedTab == 'all',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'all',
-                                        ),
+                                        active:
+                                            _controller!.typeFilter ==
+                                            TransactionTypeFilter.all,
+                                        onTap: () => _controller!
+                                            .setTypeFilter(
+                                              TransactionTypeFilter.all,
+                                            ),
                                       ),
                                       _SegmentTab(
                                         label: l10n.income,
-                                        active: _selectedTab == 'income',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'income',
-                                        ),
+                                        active:
+                                            _controller!.typeFilter ==
+                                            TransactionTypeFilter.income,
+                                        onTap: () => _controller!
+                                            .setTypeFilter(
+                                              TransactionTypeFilter.income,
+                                            ),
                                       ),
                                       _SegmentTab(
                                         label: l10n.expense,
-                                        active: _selectedTab == 'expense',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'expense',
-                                        ),
+                                        active:
+                                            _controller!.typeFilter ==
+                                            TransactionTypeFilter.expense,
+                                        onTap: () => _controller!
+                                            .setTypeFilter(
+                                              TransactionTypeFilter.expense,
+                                            ),
                                       ),
                                       _SegmentTab(
                                         label: l10n.transfer,
-                                        active: _selectedTab == 'transfer',
-                                        onTap: () => setState(
-                                          () => _selectedTab = 'transfer',
-                                        ),
+                                        active:
+                                            _controller!.typeFilter ==
+                                            TransactionTypeFilter.transfer,
+                                        onTap: () => _controller!
+                                            .setTypeFilter(
+                                              TransactionTypeFilter.transfer,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -717,6 +758,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   );
                 },
               ),
+            ),
             ),
           ],
         ),

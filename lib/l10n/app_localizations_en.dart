@@ -370,4 +370,395 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get justNow => 'Just now';
+
+  @override
+  String get authErrorInvalidCredentials =>
+      'Invalid email or password. Please try again.';
+
+  @override
+  String get authErrorEmailAlreadyInUse =>
+      'An account with this email already exists.';
+
+  @override
+  String get authErrorEmailNotConfirmed =>
+      'Please confirm your email address before signing in.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'Password is too weak. Please choose a stronger password.';
+
+  @override
+  String get authErrorInvalidEmail => 'Please enter a valid email address.';
+
+  @override
+  String get authErrorInvalidOtp =>
+      'The verification code is invalid or expired.';
+
+  @override
+  String get authErrorRateLimited =>
+      'Too many attempts. Please wait a moment and try again.';
+
+  @override
+  String get authErrorNetwork =>
+      'Network connection failed. Please check your internet and try again.';
+
+  @override
+  String get authErrorNotConfigured =>
+      'Authentication is not configured for this build. Please contact support.';
+
+  @override
+  String get authErrorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get authCheckEmailConfirmation =>
+      'Account created! Please check your email to confirm your account before signing in.';
+
+  @override
+  String get authGoogleComingSoon => 'Google sign-in is coming soon.';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authOrContinueWith => 'or continue with';
+
+  @override
+  String get authGoogleUnsupportedPlatform =>
+      'Google sign-in is not available on Windows desktop.';
+
+  @override
+  String get authErrorOauthCancelled => 'Google sign-in was cancelled.';
+
+  @override
+  String get authErrorProvider =>
+      'Could not sign in with Google. Please try again.';
+
+  @override
+  String get authResetEmailSent =>
+      'If an account exists for this email, we sent a password reset link.';
+
+  @override
+  String get authDisplayNameUpdated => 'Profile name updated successfully.';
+
+  @override
+  String get authSignOutFailed =>
+      'Unable to sign out right now. Please try again.';
+
+  @override
+  String get networkErrorTitle => 'Connection Problem';
+
+  @override
+  String get networkErrorMessage =>
+      'Unable to connect. Please check your internet connection and try again.';
+
+  @override
+  String get noInternetConnection => 'No internet connection';
+
+  @override
+  String get connectionTimedOut => 'Connection timed out. Please try again.';
+
+  @override
+  String get serverUnavailable =>
+      'Service temporarily unavailable. Please try again shortly.';
+
+  @override
+  String get offlineModeBanner =>
+      'You are offline. Local records remain available and changes will sync when reconnected.';
+
+  @override
+  String get offlineActionBlocked =>
+      'This action requires an active internet connection.';
+
+  @override
+  String get syncPendingNotice => 'Changes saved locally and waiting to sync.';
+
+  @override
+  String get syncFailedError =>
+      'Sync failed. Please verify your connection and retry.';
+
+  @override
+  String get syncSucceededMessage => 'All records synced successfully.';
+
+  @override
+  String get authInvalidCredentials =>
+      'Invalid email or password. Please try again.';
+
+  @override
+  String get authEmailAlreadyInUse =>
+      'An account with this email already exists.';
+
+  @override
+  String get authEmailNotConfirmed =>
+      'Please confirm your email address before signing in.';
+
+  @override
+  String get authWeakPassword =>
+      'Password is too weak. Use at least 8 characters with letters and numbers.';
+
+  @override
+  String get authInvalidEmail => 'Please enter a valid email address.';
+
+  @override
+  String get authInvalidOtp => 'The verification code is invalid or expired.';
+
+  @override
+  String get authRateLimited =>
+      'Too many attempts. Please wait a moment before trying again.';
+
+  @override
+  String get authNetworkError =>
+      'Network unavailable. Please check your connection and try again.';
+
+  @override
+  String get authNotConfigured =>
+      'Authentication service is not configured in this build.';
+
+  @override
+  String get authUnknownError =>
+      'An unexpected authentication error occurred. Please try again.';
+
+  @override
+  String get authSessionExpired =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get authTermsRequired =>
+      'Please agree to the Terms & Conditions to continue.';
+
+  @override
+  String get otpCode => 'Verification Code';
+
+  @override
+  String get otpCodeHint => 'Enter the 6-digit code';
+
+  @override
+  String get otpInvalidError =>
+      'Verification code must be at least 6 characters.';
+
+  @override
+  String get otpSentNotice =>
+      'A verification code has been sent to your email.';
+
+  @override
+  String get resendVerificationEmail => 'Resend confirmation email';
+
+  @override
+  String get verificationEmailResent =>
+      'Confirmation email resent successfully.';
+
+  @override
+  String get resetPasswordTitle => 'Reset Password';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'Enter your email address and we will send you a reset link.';
+
+  @override
+  String resetPasswordSent(String email) {
+    return 'Password reset link sent to $email';
+  }
+
+  @override
+  String get sendResetLink => 'Send Reset Link';
+
+  @override
+  String get backToLogin => 'Back to Sign In';
+
+  @override
+  String get rememberMe => 'Remember Me';
+
+  @override
+  String get fullName => 'Full Name';
+
+  @override
+  String get fullNameHint => 'Enter your full name';
+
+  @override
+  String get importCsvTitle => 'Import CSV';
+
+  @override
+  String csvStepProgress(int current, int total) {
+    return 'Step $current of $total · Map columns';
+  }
+
+  @override
+  String get csvColumnMapping => 'Column Mapping';
+
+  @override
+  String get csvValidationPreview => 'Validation Preview';
+
+  @override
+  String get csvReadyStatus => 'Ready';
+
+  @override
+  String get csvErrorsStatus => 'Errors';
+
+  @override
+  String get csvDuplicateStatus => 'Duplicate';
+
+  @override
+  String get csvInvalidAmountRow => 'Invalid amount';
+
+  @override
+  String get csvPossibleDuplicateRow => 'Possible duplicate';
+
+  @override
+  String get csvInvalidDateRow => 'Invalid date format';
+
+  @override
+  String get csvMissingColumnsError =>
+      'Required columns (Date, Amount) are missing from the CSV file.';
+
+  @override
+  String get csvEmptyFileError =>
+      'The selected CSV file is empty or contains no valid rows.';
+
+  @override
+  String get csvUnsupportedFormatError =>
+      'Unsupported file format. Please select a valid .csv file.';
+
+  @override
+  String get csvReadFailedError =>
+      'Could not read the selected CSV file. Please check permissions and try again.';
+
+  @override
+  String get csvImportFailedError =>
+      'CSV import failed. No transactions were added.';
+
+  @override
+  String get csvSecurityNotice =>
+      'CSV content is treated as data only. Invalid and duplicate rows are skipped safely.';
+
+  @override
+  String csvImportRowsButton(int count) {
+    return 'Import $count rows';
+  }
+
+  @override
+  String csvImportSuccess(int count) {
+    return '$count transactions imported successfully';
+  }
+
+  @override
+  String get csvSelectFilePrompt => 'Select another CSV statement file';
+
+  @override
+  String get ocrScannerTitle => 'OCR Receipt Scanner';
+
+  @override
+  String get ocrDraftBadge => 'DRAFT';
+
+  @override
+  String get ocrScanningReceipt => 'Scanning receipt...';
+
+  @override
+  String get ocrScanReceipt => 'Scan Receipt';
+
+  @override
+  String get ocrPlaceReceiptPrompt =>
+      'Place the receipt inside the frame to scan and extract details';
+
+  @override
+  String get ocrDraftReviewTitle => 'Review & Confirm Draft';
+
+  @override
+  String get ocrConfirmAndSave => 'Confirm & Save';
+
+  @override
+  String get ocrDiscardDraft => 'Discard Draft';
+
+  @override
+  String get ocrDraftConfirmedSuccess =>
+      'Draft confirmed and saved to transactions';
+
+  @override
+  String get ocrDraftDiscardedNotice =>
+      'Receipt draft discarded. Balances were not affected.';
+
+  @override
+  String get ocrScanFailedError =>
+      'Receipt scan failed. Please ensure good lighting and try again.';
+
+  @override
+  String get ocrUnreadableReceiptError =>
+      'Could not extract clear amounts from this receipt. Please enter manually.';
+
+  @override
+  String get ocrCameraPermissionDenied =>
+      'Camera permission is required to scan receipts.';
+
+  @override
+  String get ocrLowConfidenceWarning =>
+      'Low scan confidence. Please verify the merchant and total before confirming.';
+
+  @override
+  String get ocrNoTextDetected =>
+      'No readable text was detected on the receipt.';
+
+  @override
+  String get aiAssistantTitle => 'AI Financial Assistant';
+
+  @override
+  String get aiWelcomeMessage =>
+      'Welcome to BudgetAI Assistant! Ask me about your budget or savings tips and I will share practical guidance.';
+
+  @override
+  String get aiInputHint => 'Ask about savings, budgets, or spending...';
+
+  @override
+  String get aiTypingIndicator => 'Analyzing your question...';
+
+  @override
+  String get aiUnavailableError =>
+      'AI assistant is temporarily unavailable. Your financial records are unaffected.';
+
+  @override
+  String get aiRateLimitedError =>
+      'Too many AI requests. Please wait a moment before sending another question.';
+
+  @override
+  String get aiResponseFailedError =>
+      'Could not generate an insight right now. Please try again.';
+
+  @override
+  String get aiOfflineNotice =>
+      'AI insights require an internet connection, while local balances remain accessible.';
+
+  @override
+  String get aiActionBlockedGuardrail =>
+      'I am an advisory assistant only and cannot execute transfers, pay bills, or cancel subscriptions on your behalf.';
+
+  @override
+  String get aiEmptyPromptError => 'Please enter a question for the assistant.';
+
+  @override
+  String get transferSelectSourceError => 'Select a source account';
+
+  @override
+  String get transferSameAccountError =>
+      'Destination must differ from the source account';
+
+  @override
+  String get transferInsufficientBalanceError =>
+      'Insufficient balance in the selected source account.';
+
+  @override
+  String get transactionSavedSuccess => 'Transaction saved successfully';
+
+  @override
+  String get transactionUpdatedSuccess => 'Transaction updated successfully';
+
+  @override
+  String get transactionDeletedSuccess => 'Transaction deleted successfully';
+
+  @override
+  String unableToSaveError(String reason) {
+    return 'Unable to save: $reason';
+  }
+
+  @override
+  String get darkModeLabel => 'Dark Mode';
+
+  @override
+  String get lightModeLabel => 'Light Mode';
 }

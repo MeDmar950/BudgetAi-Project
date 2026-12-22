@@ -6,7 +6,6 @@ import '../../features/accounts/presentation/accounts_screen.dart';
 import '../../features/accounts/presentation/create_account_screen.dart';
 import '../../features/ai_assistant/presentation/ai_chat_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
-import '../../features/auth/data/mock_auth_repository.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
@@ -21,31 +20,52 @@ import '../../features/ocr/presentation/receipt_scanner_screen.dart';
 import '../../features/recurring/presentation/recurring_bills_screen.dart';
 import '../../features/settings/presentation/import_csv_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/transactions/data/mock_transactions_repository.dart';
+import '../../features/transactions/domain/transaction.dart';
 import '../../features/transactions/presentation/manual_entry_screen.dart';
 import '../../features/transactions/presentation/transaction_details_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
-import '../../features/transactions/domain/transaction.dart';
+import '../di/app_dependencies.dart';
 import 'app_routes.dart';
+import 'auth_redirect_guard.dart';
 import 'main_shell_scaffold.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
 );
 
-/// Builds the application GoRouter with stateful shell navigation for the 5 tabs
-/// and top-level routes for launch, auth, and all Figma deep flows.
+/// Resolves auth-based navigation redirects for [location].
+String? resolveAuthRedirect({
+  required bool isAuthenticated,
+  required String location,
+}) => AuthRedirectGuard.evaluate(
+  isAuthenticated: isAuthenticated,
+  matchedLocation: location,
+  redirectAuthenticatedFromAuth: true,
+);
+
+/// Builds the application GoRouter with stateful shell navigation for the 5 tabs,
+/// reactive [AuthController] refresh notifications, and [AuthRedirectGuard]
+/// route protection.
 GoRouter createAppRouter({
-  required VoidCallback onToggleLanguage,
-  required Locale Function() getLocale,
-  required VoidCallback onToggleTheme,
-  required ThemeMode Function() getThemeMode,
-  required MockAuthRepository authRepository,
+  required AppDependencies dependencies,
   String initialLocation = AppRoutes.splash,
+  bool redirectAuthenticatedFromAuth = false,
 }) {
+  final settings = dependencies.settingsController;
+  final authRepo = dependencies.authRepository;
+  final authController = dependencies.authController;
+
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,
     debugLogDiagnostics: false,
+    refreshListenable: authController,
+    redirect: (context, state) => AuthRedirectGuard.evaluate(
+      isAuthenticated: authController.isAuthenticated,
+      matchedLocation: state.matchedLocation,
+      redirectAuthenticatedFromAuth: redirectAuthenticatedFromAuth,
+    ),
     routes: [
       // Launch & Auth Top-Level Routes (outside bottom navigation shell)
       GoRoute(
@@ -61,20 +81,19 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.login,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) =>
-            LoginScreen(authRepository: authRepository),
+        builder: (context, state) => LoginScreen(authController: authController),
       ),
       GoRoute(
         path: AppRoutes.register,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
-            RegisterScreen(authRepository: authRepository),
+            RegisterScreen(authController: authController),
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
-            ForgotPasswordScreen(authRepository: authRepository),
+            ForgotPasswordScreen(authController: authController),
       ),
 
       // Deep Flow & Secondary Figma Screens
@@ -141,7 +160,8 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.aiChat,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const AiChatScreen(),
+        builder: (context, state) =>
+            AiChatScreen(client: dependencies.aiClient),
       ),
       GoRoute(
         path: AppRoutes.importCsv,
@@ -160,10 +180,20 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.accounts,
-                builder: (context, state) => AccountsScreen(
-                  onToggleLanguage: onToggleLanguage,
-                  currentLocale: getLocale(),
-                  authRepository: authRepository,
+                builder: (context, state) => ListenableBuilder(
+                  listenable: settings,
+                  builder: (context, _) => AccountsScreen(
+                    onToggleLanguage: settings.toggleLocale,
+                    currentLocale: settings.locale,
+                    authRepository: authRepo,
+                    accountsController: dependencies.accountsController,
+                    transactionsRepository:
+                        dependencies.transactionsRepository
+                            is MockTransactionsRepository
+                        ? dependencies.transactionsRepository
+                              as MockTransactionsRepository
+                        : null,
+                  ),
                 ),
               ),
             ],
@@ -204,12 +234,15 @@ GoRouter createAppRouter({
             routes: [
               GoRoute(
                 path: AppRoutes.settings,
-                builder: (context, state) => SettingsScreen(
-                  onToggleLanguage: onToggleLanguage,
-                  currentLocale: getLocale(),
-                  onToggleTheme: onToggleTheme,
-                  themeMode: getThemeMode(),
-                  authRepository: authRepository,
+                builder: (context, state) => ListenableBuilder(
+                  listenable: settings,
+                  builder: (context, _) => SettingsScreen(
+                    onToggleLanguage: settings.toggleLocale,
+                    currentLocale: settings.locale,
+                    onToggleTheme: settings.toggleTheme,
+                    themeMode: settings.themeMode,
+                    authController: authController,
+                  ),
                 ),
               ),
             ],

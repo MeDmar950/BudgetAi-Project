@@ -4,6 +4,7 @@ import 'package:budget_ai/core/routing/app_routes.dart';
 import 'package:budget_ai/core/theme/app_theme.dart';
 import 'package:budget_ai/features/auth/domain/auth_failure.dart';
 import 'package:budget_ai/features/auth/domain/auth_repository.dart';
+import 'package:budget_ai/features/auth/presentation/auth_controller.dart';
 import 'package:budget_ai/features/auth/presentation/auth_validators.dart';
 import 'package:budget_ai/features/auth/presentation/login_screen.dart';
 import 'package:budget_ai/features/auth/presentation/register_screen.dart';
@@ -17,6 +18,8 @@ class _FakeAuthRepository implements AuthRepository {
   UserSession? _session;
 
   AuthFailure? signInError;
+  bool nextGoogleResult = true;
+  Object? googleError;
   SignUpResult nextSignUpResult = const SignUpResult(
     session: UserSession(userId: 'u1', email: 'test@budget.eg'),
     requiresEmailConfirmation: false,
@@ -42,6 +45,17 @@ class _FakeAuthRepository implements AuthRepository {
     _session = UserSession(userId: 'u1', email: email.trim());
     _controller.add(_session);
     return _session!;
+  }
+
+  @override
+  Future<bool> signInWithGoogle() async {
+    if (googleError != null) throw googleError!;
+    return nextGoogleResult;
+  }
+
+  void emitSession(UserSession? session) {
+    _session = session;
+    _controller.add(session);
   }
 
   @override
@@ -83,6 +97,18 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<UserSession> updateDisplayName(String displayName) async {
+    _session = UserSession(
+      userId: _session?.userId ?? 'u1',
+      email: _session?.email ?? 'test@budget.eg',
+      displayName: displayName.trim(),
+      emailConfirmed: true,
+    );
+    _controller.add(_session);
+    return _session!;
+  }
+
+  @override
   Future<void> signOut() async {
     _session = null;
     _controller.add(null);
@@ -92,7 +118,7 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 Widget _buildRouterApp({
-  required AuthRepository authRepository,
+  required AuthController authController,
   required String initialLocation,
   Locale locale = const Locale('en'),
 }) {
@@ -107,12 +133,12 @@ Widget _buildRouterApp({
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) =>
-            LoginScreen(authRepository: authRepository),
+            LoginScreen(authController: authController),
       ),
       GoRoute(
         path: AppRoutes.register,
         builder: (context, state) =>
-            RegisterScreen(authRepository: authRepository),
+            RegisterScreen(authController: authController),
       ),
     ],
   );
@@ -138,7 +164,10 @@ void main() {
         AuthValidators.validateEmail('ahmed@budget.eg', isArabic: false),
         isNull,
       );
-      expect(AuthValidators.validatePassword('123', isArabic: false), isNotNull);
+      expect(
+        AuthValidators.validatePassword('123', isArabic: false),
+        isNotNull,
+      );
       expect(
         AuthValidators.validatePassword('Secret123!', isArabic: false),
         isNull,
@@ -155,23 +184,26 @@ void main() {
     });
   });
 
-  group('Auth Screens with AuthRepository interface', () {
+  group('Auth Screens with AuthController', () {
     late _FakeAuthRepository fakeRepo;
+    late AuthController authController;
 
     setUp(() {
       fakeRepo = _FakeAuthRepository();
+      authController = AuthController(repository: fakeRepo);
     });
 
     tearDown(() async {
+      authController.dispose();
       await fakeRepo.dispose();
     });
 
-    testWidgets('LoginScreen signs in via AuthRepository and navigates home', (
+    testWidgets('LoginScreen signs in via AuthController and navigates home', (
       tester,
     ) async {
       await tester.pumpWidget(
         _buildRouterApp(
-          authRepository: fakeRepo,
+          authController: authController,
           initialLocation: AppRoutes.login,
         ),
       );
@@ -189,18 +221,108 @@ void main() {
       expect(find.text('Accounts Home'), findsOneWidget);
     });
 
-    testWidgets('RegisterScreen renders cleanly with AuthRepository', (
+    testWidgets(
+      'LoginScreen keeps user on screen and shows localized error on failure',
+      (tester) async {
+        fakeRepo.signInError = const AuthFailure(
+          code: AuthFailureCode.invalidCredentials,
+          message: 'raw secret should not show',
+        );
+
+        await tester.pumpWidget(
+          _buildRouterApp(
+            authController: authController,
+            initialLocation: AppRoutes.login,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'ahmed@budget.eg');
+        await tester.enterText(fields.at(1), 'WrongPass1');
+        final submitButton = find.byKey(const Key('login_submit_button'));
+        await tester.ensureVisible(submitButton);
+        await tester.tap(submitButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Accounts Home'), findsNothing);
+        expect(find.byKey(const Key('auth_error_banner')), findsOneWidget);
+        expect(
+          find.text('Invalid email or password. Please try again.'),
+          findsOneWidget,
+        );
+        expect(find.text('raw secret should not show'), findsNothing);
+      },
+    );
+
+    testWidgets('Google sign-in button renders on both Login and Register', (
       tester,
     ) async {
       await tester.pumpWidget(
         _buildRouterApp(
-          authRepository: fakeRepo,
+          authController: authController,
+          initialLocation: AppRoutes.login,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('google_sign_in_button')), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.byKey(const Key('google_sign_in_disabled')), findsNothing);
+
+      await tester.pumpWidget(
+        _buildRouterApp(
+          authController: authController,
           initialLocation: AppRoutes.register,
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(TextFormField), findsNWidgets(4));
+      expect(find.byKey(const Key('google_sign_in_button')), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
     });
+
+    testWidgets(
+      'RegisterScreen redirects to login when email confirmation is required',
+      (tester) async {
+        fakeRepo.nextSignUpResult = const SignUpResult(
+          session: null,
+          requiresEmailConfirmation: true,
+        );
+
+        await tester.pumpWidget(
+          _buildRouterApp(
+            authController: authController,
+            initialLocation: AppRoutes.register,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'Ahmed');
+        await tester.enterText(fields.at(1), 'new@budget.eg');
+        await tester.enterText(fields.at(2), 'Secret123!');
+        await tester.enterText(fields.at(3), 'Secret123!');
+
+        final termsText = find.textContaining('I agree to the');
+        await tester.ensureVisible(termsText);
+        await tester.tap(termsText);
+        await tester.pumpAndSettle();
+
+        final submitButton = find.byKey(const Key('register_submit_button'));
+        await tester.ensureVisible(submitButton);
+        await tester.tap(submitButton);
+        await tester.pumpAndSettle();
+
+        expect(authController.isAuthenticated, isFalse);
+        expect(find.byKey(const Key('login_submit_button')), findsOneWidget);
+        expect(
+          find.text(
+            'Account created! Please check your email to confirm your account before signing in.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

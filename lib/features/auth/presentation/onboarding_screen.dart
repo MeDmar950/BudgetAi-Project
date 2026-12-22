@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/state/app_settings_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
@@ -17,6 +19,15 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _currentPage = 0;
+
+  void _completeOnboarding(String route) {
+    try {
+      context.read<AppSettingsController>().markOnboardingCompleted();
+    } catch (_) {
+      // Standalone widget test without Provider above OnboardingScreen.
+    }
+    context.go(route);
+  }
 
   void _goToPage(int index, int count) {
     final clamped = index.clamp(0, count - 1);
@@ -98,7 +109,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             FigmaBrandHeader(
               trailing: TextButton(
-                onPressed: () => context.go(AppRoutes.login),
+                onPressed: () => _completeOnboarding(AppRoutes.login),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   minimumSize: Size.zero,
@@ -194,11 +205,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               const SizedBox(height: 18),
                               GradientPrimaryButton(
                                 label: isArabic ? 'ابدأ الآن' : 'Get Started',
-                                onPressed: () => context.go(AppRoutes.register),
+                                onPressed: () =>
+                                    _completeOnboarding(AppRoutes.register),
                               ),
                               const SizedBox(height: 14),
                               GestureDetector(
-                                onTap: () => context.go(AppRoutes.login),
+                                onTap: () =>
+                                    _completeOnboarding(AppRoutes.login),
                                 child: Text.rich(
                                   TextSpan(
                                     style: TextStyle(

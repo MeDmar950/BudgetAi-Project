@@ -98,11 +98,12 @@ This document tracks agreed decisions, established conventions, and unresolved p
 
 ---
 
-## UNRESOLVED DECISION 005: Backend Authorization & Atomic Transfers
+## DECISION 005: Backend Authorization & Atomic Transfers
 
-- **Status**: **TODO (Drafted in Foundation, Pending Backend Implementation)**
-- **Agreed Core Principle**: All tenant isolation is enforced at the database level with PostgreSQL Row-Level Security (RLS) linked to `auth.uid()`.
-- **Transfer Atomicity Requirement**:
-  - Creating a transfer involves debiting the source account and crediting the destination account.
-  - This operation must execute within an atomic PostgreSQL transaction (e.g. database function / RPC) so that a failure in crediting the destination cannot result in money vanishing from the source.
-- **Action Item**: Backend engineer to implement and test atomic transfer RPC function and tenant isolation unit tests in Supabase migration.
+- **Status**: **Implemented (`001`–`007` migrations & SQL test suites)**
+- **Agreed Core Principle**: All tenant isolation is enforced at the database level with PostgreSQL Row-Level Security (RLS) linked to `auth.uid()` and composite `(id, owner_id)` foreign keys.
+- **Transfer Atomicity Implementation**:
+  - `public.create_transfer(...)` (`002_atomic_transfers.sql`) executes atomically as `SECURITY INVOKER` with empty `search_path`, deterministic account row locking, and idempotency via `client_request_id`.
+  - Additional atomic `SECURITY INVOKER` RPCs added in `005`–`006`: `budget_progress`, `cash_flow_summary`, `import_transactions`, `confirm_receipt_draft`, and `record_recurring_bill_payment`.
+  - Sole `SECURITY DEFINER` exception: `public.handle_new_user()` trigger on `auth.users` (`004_profiles_and_categories.sql`).
+  - SQL test suites live in `supabase/tests/rls_and_transfers_test.sql` and `supabase/tests/004_to_007_tests.sql`.

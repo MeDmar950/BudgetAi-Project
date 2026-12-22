@@ -27,6 +27,65 @@ extension BudgetStateStyle on BudgetState {
   };
 }
 
+/// Threshold alert levels for 80% and 100% budget notifications.
+enum BudgetAlertLevel { none, warning80, reached100, exceeded100 }
+
+extension BudgetAlertLevelStyle on BudgetAlertLevel {
+  bool get isTriggered => this != BudgetAlertLevel.none;
+
+  Color get color => switch (this) {
+    BudgetAlertLevel.none => AppColors.success,
+    BudgetAlertLevel.warning80 => AppColors.warning,
+    BudgetAlertLevel.reached100 => AppColors.error,
+    BudgetAlertLevel.exceeded100 => AppColors.error,
+  };
+
+  IconData get icon => switch (this) {
+    BudgetAlertLevel.none => Icons.check_circle_outline,
+    BudgetAlertLevel.warning80 => Icons.warning_amber_rounded,
+    BudgetAlertLevel.reached100 => Icons.notifications_active_outlined,
+    BudgetAlertLevel.exceeded100 => Icons.error_outline,
+  };
+
+  String get badgeLabel => switch (this) {
+    BudgetAlertLevel.none => 'On track',
+    BudgetAlertLevel.warning80 => '80% Alert',
+    BudgetAlertLevel.reached100 => '100% Reached',
+    BudgetAlertLevel.exceeded100 => 'Over 100%',
+  };
+
+  String get description => switch (this) {
+    BudgetAlertLevel.none => 'Spending is within your limit.',
+    BudgetAlertLevel.warning80 => 'You reached 80% or more of this budget.',
+    BudgetAlertLevel.reached100 => 'You reached 100% of this budget limit.',
+    BudgetAlertLevel.exceeded100 => 'You exceeded 100% of this budget limit.',
+  };
+}
+
+/// Threshold alert for 80% warning or 100% limit reached/exceeded.
+final class BudgetAlert {
+  const BudgetAlert({
+    required this.budgetId,
+    required this.category,
+    required this.level,
+    required this.spent,
+    required this.limit,
+    required this.percent,
+    required this.remaining,
+  });
+
+  final String budgetId;
+  final String category;
+  final BudgetAlertLevel level;
+  final Money spent;
+  final Money limit;
+  final double percent;
+  final Money remaining;
+
+  String keyForMonth(DateTime month) =>
+      '${budgetId}_${level.name}_${month.year}-${month.month.toString().padLeft(2, '0')}';
+}
+
 /// One monthly budget: a spending limit for one category.
 /// Money values use the project's [Money] class (integer minor units).
 class BudgetModel {
@@ -56,6 +115,17 @@ class BudgetModel {
     if (percent >= 0.8) return BudgetState.warning;
     return BudgetState.safe;
   }
+
+  /// Alert threshold: 80% warning, 100% reached, or over 100%.
+  BudgetAlertLevel get alertLevel {
+    if (limit.minorUnits <= 0) return BudgetAlertLevel.none;
+    if (percent > 1.0) return BudgetAlertLevel.exceeded100;
+    if (percent >= 1.0) return BudgetAlertLevel.reached100;
+    if (percent >= 0.8) return BudgetAlertLevel.warning80;
+    return BudgetAlertLevel.none;
+  }
+
+  bool get hasAlert => alertLevel.isTriggered;
 
   BudgetModel copyWith({String? category, Money? limit, Money? spent}) =>
       BudgetModel(

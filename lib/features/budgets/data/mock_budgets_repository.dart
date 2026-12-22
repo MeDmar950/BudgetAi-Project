@@ -63,4 +63,10 @@ class MockBudgetsRepository {
   void delete(String id) {
     _items.removeWhere((b) => b.id == id);
   }
+
+  void replaceAll(List<BudgetModel> items) {
+    _items
+      ..clear()
+      ..addAll(items);
+  }
 }

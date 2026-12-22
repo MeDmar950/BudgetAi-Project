@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/theme/app_colors.dart';
-import '../data/mock_budgets_repository.dart';
 import '../domain/budget_model.dart';
 import 'budget_form_sheet.dart';
+import 'budgets_controller.dart';
 
 /// Budgets screen: a list of cards, each with an animated progress bar
 /// that shifts color (green / yellow / red) based on spending thresholds.
@@ -16,10 +17,27 @@ class SimpleBudgetsScreen extends StatefulWidget {
 }
 
 class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
-  final _repo = MockBudgetsRepository();
+  BudgetsController? _fallbackController;
+
+  BudgetsController _resolveController(BuildContext context, {bool listen = true}) {
+    try {
+      return listen
+          ? context.watch<BudgetsController>()
+          : context.read<BudgetsController>();
+    } catch (_) {
+      return _fallbackController ??= BudgetsController();
+    }
+  }
+
+  @override
+  void dispose() {
+    _fallbackController?.dispose();
+    super.dispose();
+  }
 
   Future<void> _openForm([BudgetModel? existing]) async {
     final messenger = ScaffoldMessenger.of(context);
+    final controller = _resolveController(context, listen: false);
     final result = await showModalBottomSheet<BudgetFormResult>(
       context: context,
       isScrollControlled: true,
@@ -33,17 +51,16 @@ class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
 
     final String message;
     if (existing == null) {
-      _repo.add(
+      await controller.createBudget(
         category: result.category,
         limit: result.limit,
-        spent: result.spent,
       );
       message = 'Budget added';
     } else if (result.delete) {
-      _repo.delete(existing.id);
+      await controller.deleteBudget(existing.id);
       message = 'Budget deleted';
     } else {
-      _repo.update(
+      await controller.updateBudget(
         existing.copyWith(
           category: result.category,
           limit: result.limit,
@@ -52,13 +69,14 @@ class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
       );
       message = 'Budget updated';
     }
+    if (!mounted) return;
     setState(() {});
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final budgets = _repo.getAll();
+    final budgets = _resolveController(context).budgets;
     return Scaffold(
       appBar: AppBar(title: const Text('Budgets')),
       floatingActionButton: FloatingActionButton.extended(

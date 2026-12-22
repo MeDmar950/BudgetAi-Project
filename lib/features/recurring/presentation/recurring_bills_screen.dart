@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/money/money.dart';
@@ -33,12 +36,72 @@ class RecurringBillsScreen extends StatefulWidget {
 }
 
 class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
+  static const String _storageKey = 'budgetai_recurring_bills_v1';
   late List<RecurringBill> _bills;
 
   @override
   void initState() {
     super.initState();
     _bills = List<RecurringBill>.from(MockRecurringData.mockBills);
+    _loadPersistedBills();
+  }
+
+  Future<void> _loadPersistedBills() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final loaded = <RecurringBill>[];
+      for (final item in decoded.whereType<Map>()) {
+        loaded.add(
+          RecurringBill(
+            id: item['id']?.toString() ?? '',
+            name: item['name']?.toString() ?? '',
+            amount: Money.fromMinorUnits(item['amountMinor'] as int),
+            category: item['category']?.toString() ?? 'Housing & Utilities',
+            frequency: BillFrequency.values.firstWhere(
+              (f) => f.name == item['frequency'],
+              orElse: () => BillFrequency.monthly,
+            ),
+            dayOfMonth: item['dayOfMonth'] as int? ?? 1,
+            isActive: item['isActive'] != false,
+            nextDueDate:
+                DateTime.tryParse(item['nextDueDate']?.toString() ?? '') ??
+                DateTime.now(),
+          ),
+        );
+      }
+      if (mounted && loaded.isNotEmpty) {
+        setState(() => _bills = loaded);
+      }
+    } catch (_) {
+      // Keep default mock bills if SharedPreferences is unavailable.
+    }
+  }
+
+  Future<void> _persistBills() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = jsonEncode(
+        _bills
+            .map(
+              (b) => <String, Object?>{
+                'id': b.id,
+                'name': b.name,
+                'amountMinor': b.amount.minorUnits,
+                'category': b.category,
+                'frequency': b.frequency.name,
+                'dayOfMonth': b.dayOfMonth,
+                'isActive': b.isActive,
+                'nextDueDate': b.nextDueDate?.toIso8601String(),
+              },
+            )
+            .toList(),
+      );
+      await prefs.setString(_storageKey, payload);
+    } catch (_) {}
   }
 
   Future<void> _showAddBillDialog() async {
@@ -48,6 +111,7 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
     );
     if (result != null && mounted) {
       setState(() => _bills.insert(0, result));
+      _persistBills();
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

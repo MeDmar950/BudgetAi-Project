@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/money/money.dart';
 import '../domain/transaction.dart';
@@ -27,9 +29,81 @@ class MockTransactionsRepository implements TransactionRepository {
   static final MockTransactionsRepository instance =
       MockTransactionsRepository._();
 
+  static const String storageKey = 'budgetai_transactions_v1';
+
   final List<Transaction> _transactions = [];
   final StreamController<List<Transaction>> _controller =
       StreamController<List<Transaction>>.broadcast();
+  SharedPreferences? _prefs;
+
+  /// Attaches [SharedPreferences] for durable local persistence across restarts.
+  void attachLocalStorage(SharedPreferences prefs) {
+    _prefs = prefs;
+    try {
+      final raw = prefs.getString(storageKey);
+      if (raw == null || raw.isEmpty) {
+        _persist();
+        return;
+      }
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        final loaded = <Transaction>[];
+        for (final item in decoded.whereType<Map>()) {
+          loaded.add(
+            Transaction(
+              id: item['id']?.toString() ?? '',
+              ownerId: item['ownerId']?.toString() ?? 'mock-user',
+              amount: Money.fromMinorUnits(item['amountMinor'] as int),
+              type: TransactionType.values.firstWhere(
+                (t) => t.name == item['type'],
+                orElse: () => TransactionType.expense,
+              ),
+              accountId: item['accountId']?.toString() ?? 'acc-cib',
+              destinationAccountId: item['destinationAccountId']?.toString(),
+              category: item['category']?.toString() ?? 'Other',
+              description: item['description']?.toString() ?? '',
+              dateTime:
+                  DateTime.tryParse(item['dateTime']?.toString() ?? '') ??
+                  DateTime.now(),
+              isDraft: item['isDraft'] == true,
+            ),
+          );
+        }
+        _transactions
+          ..clear()
+          ..addAll(loaded);
+        _emit(persist: false);
+      }
+    } catch (_) {
+      // Keep seed transactions if local cache is unreadable.
+    }
+  }
+
+  void _persist() {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    try {
+      final payload = jsonEncode(
+        _transactions
+            .map(
+              (t) => <String, Object?>{
+                'id': t.id,
+                'ownerId': t.ownerId,
+                'amountMinor': t.amount.minorUnits,
+                'type': t.type.name,
+                'accountId': t.accountId,
+                'destinationAccountId': t.destinationAccountId,
+                'category': t.category,
+                'description': t.description,
+                'dateTime': t.dateTime.toIso8601String(),
+                'isDraft': t.isDraft,
+              },
+            )
+            .toList(),
+      );
+      prefs.setString(storageKey, payload);
+    } catch (_) {}
+  }
 
   static const accounts = <MockAccountOption>[
     MockAccountOption(
@@ -178,7 +252,8 @@ class MockTransactionsRepository implements TransactionRepository {
     return null;
   }
 
-  void _emit() {
+  void _emit({bool persist = true}) {
+    if (persist) _persist();
     _controller.add(List<Transaction>.unmodifiable(_transactions));
   }
 
@@ -210,6 +285,61 @@ class MockTransactionsRepository implements TransactionRepository {
       if (transaction.id == id) return transaction;
     }
     return null;
+  }
+
+  @override
+  Future<Transaction?> getTransactionById({
+    required String id,
+    required String ownerId,
+  }) async {
+    for (final transaction in _transactions) {
+      if (transaction.id == id && transaction.ownerId == ownerId) {
+        return transaction;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<List<TransactionAccountOption>> getAccountOptions({
+    required String ownerId,
+  }) async {
+    return accounts
+        .map(
+          (account) => TransactionAccountOption(
+            id: account.id,
+            name: account.nameEn,
+            nameAr: account.nameAr,
+            currencyCode: 'EGP',
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<Transaction> createTransfer({
+    required String ownerId,
+    required String sourceAccountId,
+    required String destinationAccountId,
+    required int amountMinor,
+    required String category,
+    required String description,
+    required DateTime occurredAt,
+    required String currencyCode,
+  }) async {
+    final transaction = Transaction(
+      id: 'tx-${DateTime.now().microsecondsSinceEpoch}',
+      ownerId: ownerId,
+      amount: Money.fromMinorUnits(amountMinor),
+      type: TransactionType.transfer,
+      accountId: sourceAccountId,
+      destinationAccountId: destinationAccountId,
+      category: category,
+      description: description,
+      dateTime: occurredAt,
+    );
+    await createTransaction(transaction);
+    return transaction;
   }
 
   @override

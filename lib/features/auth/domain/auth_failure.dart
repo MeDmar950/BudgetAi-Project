@@ -8,6 +8,8 @@ enum AuthFailureCode {
   invalidOtp,
   rateLimited,
   networkError,
+  oauthCancelled,
+  providerError,
   notConfigured,
   unknown,
 }

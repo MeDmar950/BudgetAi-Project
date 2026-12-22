@@ -1,4 +1,23 @@
+import '../../../core/money/money.dart';
 import '../domain/ai_insight.dart';
+
+/// Deterministic financial snapshot passed to [AiClient] so advice is grounded
+/// in real balances and transactions computed by [BalanceCalculator].
+final class AiFinancialSnapshot {
+  const AiFinancialSnapshot({
+    required this.totalBalance,
+    required this.monthlyIncome,
+    required this.monthlyExpense,
+    this.overBudgetCategories = const [],
+  });
+
+  final Money totalBalance;
+  final Money monthlyIncome;
+  final Money monthlyExpense;
+  final List<String> overBudgetCategories;
+
+  Money get netSavings => monthlyIncome - monthlyExpense;
+}
 
 /// Represents a single message in the AI advisory chat.
 final class AiChatMessage {
@@ -70,6 +89,7 @@ class AiClient {
   Future<AiChatMessage> sendMessage(
     String prompt, {
     required bool isArabic,
+    AiFinancialSnapshot? snapshot,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     final lower = prompt.toLowerCase();
@@ -117,13 +137,24 @@ class AiClient {
     if (lower.contains('budget') ||
         lower.contains('ميزاني') ||
         lower.contains('مصاري')) {
+      final summaryLine = snapshot == null
+          ? ''
+          : (isArabic
+                ? '\n• صافي رصيدك الحالي: ${snapshot.totalBalance.format('ar')}\n• إجمالي الدخل: ${snapshot.monthlyIncome.format('ar')} | المصروف: ${snapshot.monthlyExpense.format('ar')}'
+                : '\n• Current Net Balance: ${snapshot.totalBalance.format('en')}\n• Income: ${snapshot.monthlyIncome.format('en')} | Expense: ${snapshot.monthlyExpense.format('en')}');
+      final alertLine =
+          snapshot != null && snapshot.overBudgetCategories.isNotEmpty
+          ? (isArabic
+                ? '\n• فئات تجاوزت التنبيه: ${snapshot.overBudgetCategories.join('، ')}'
+                : '\n• Categories near/over limit: ${snapshot.overBudgetCategories.join(', ')}')
+          : '';
       return AiChatMessage(
         id: 'ai-${now.millisecondsSinceEpoch}',
         isUser: false,
         timestamp: now,
         text: isArabic
-            ? 'نصيحة لإدارة ميزانيتك: راقب الفئات التي تتجاوز 80% من الحد الشهري مبكراً، وحاول ترحيل أي مشتريات غير ضرورية للشهر القادم. (ملاحظة: الأرقام النهائية والأرصدة تُحسب دائماً من دفتر المعاملات).'
-            : 'Budget tip: watch any category crossing 80% of its monthly cap and defer non-essential purchases to next month. (Note: official totals and balances are always computed by the ledger BalanceCalculator.)',
+            ? 'ملخص ميزانيتك من بياناتك الفعلية:$summaryLine$alertLine\nراقب الفئات التي تتجاوز 80% من الحد الشهري مبكراً. (الأرقام محسوبة بدقة من دفتر المعاملات).'
+            : 'Grounded summary from your live ledger:$summaryLine$alertLine\nWatch categories crossing 80% of their monthly cap. (Totals are computed deterministically by BalanceCalculator.)',
       );
     }
 

@@ -9,7 +9,11 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_transactions_repository.dart';
 import '../domain/transaction.dart';
+import '../domain/transaction_repository.dart';
 import 'transactions_screen.dart';
+import 'transaction_view_mapper.dart';
+import 'transactions_controller.dart';
+import 'transactions_provider.dart';
 
 /// BudgetAI Transaction Details screen matching Figma node `4023:186`.
 class TransactionDetailsScreen extends StatefulWidget {
@@ -17,10 +21,12 @@ class TransactionDetailsScreen extends StatefulWidget {
     super.key,
     this.transaction,
     this.ledgerView,
+    this.controller,
   });
 
   final Transaction? transaction;
   final LedgerTransactionView? ledgerView;
+  final TransactionsController? controller;
 
   @override
   State<TransactionDetailsScreen> createState() =>
@@ -28,13 +34,55 @@ class TransactionDetailsScreen extends StatefulWidget {
 }
 
 class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
-  final _repository = MockTransactionsRepository.instance;
   Transaction? _currentTransaction;
+  TransactionsController? _controller;
+  bool _ownsController = false;
+  List<TransactionAccountOption> _accounts = [];
 
   @override
   void initState() {
     super.initState();
     _currentTransaction = widget.transaction;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inherited = TransactionsProvider.maybeOf(context);
+    final next = widget.controller ?? inherited;
+    if (!identical(next, _controller)) {
+      if (_ownsController) _controller?.dispose();
+      _controller = next;
+      _ownsController = false;
+      if (_controller == null) {
+        _controller = TransactionsController(
+          repository: MockTransactionsRepository.instance,
+          ownerId: 'mock-user',
+        );
+        _ownsController = true;
+      }
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsController) _controller?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final id = _currentTransaction?.id ?? widget.ledgerView?.id;
+    if (id == null) return;
+    try {
+      final accounts = await _controller!.getAccountOptions();
+      final refreshed = await _controller!.getById(id);
+      if (!mounted) return;
+      setState(() {
+        _accounts = accounts;
+        if (refreshed != null) _currentTransaction = refreshed;
+      });
+    } catch (_) {}
   }
 
   static const _fallback = LedgerTransactionView(
@@ -88,8 +136,8 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
     if (confirmed == true && context.mounted) {
       final id = widget.transaction?.id ?? widget.ledgerView?.id;
       if (id == null) return;
-      await _repository.deleteTransaction(id: id, ownerId: 'mock-user');
-      if (context.mounted) context.pop(true);
+      final deleted = await _controller?.delete(id) ?? false;
+      if (deleted && context.mounted) context.pop(true);
     }
   }
 
@@ -97,11 +145,11 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
     final id = _currentTransaction?.id ?? widget.ledgerView?.id;
     final transaction =
         _currentTransaction ??
-        (id == null ? null : await _repository.getById(id));
+        (id == null ? null : await _controller?.getById(id));
     if (!context.mounted || transaction == null) return;
     await context.push(AppRoutes.addTransaction, extra: transaction);
     if (!mounted) return;
-    final refreshed = await _repository.getById(transaction.id);
+    final refreshed = await _controller?.getById(transaction.id);
     if (!mounted || refreshed == null) return;
     setState(() => _currentTransaction = refreshed);
   }
@@ -109,7 +157,11 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final tx = _currentTransaction != null
-        ? _repository.toLedgerView(_currentTransaction!)
+        ? (_controller?.repository is MockTransactionsRepository
+              ? MockTransactionsRepository.instance.toLedgerView(
+                  _currentTransaction!,
+                )
+              : transactionToLedgerView(_currentTransaction!, _accounts))
         : (widget.ledgerView ?? _fallback);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Theme.of(context).brightness == Brightness.dark;

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/localization/l10n_extension.dart';
@@ -10,22 +11,22 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../auth/data/mock_auth_repository.dart';
+import '../../auth/domain/auth_repository.dart';
 import '../../transactions/data/mock_transactions_repository.dart';
 import '../../transactions/domain/balance_calculator.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/presentation/transactions_screen.dart';
-import '../data/mock_accounts_repository.dart';
 import '../domain/account.dart';
 import 'account_form_sheet.dart';
 import 'account_type_ui.dart';
+import 'accounts_controller.dart';
 
 /// BudgetAI Dashboard & Accounts Home screen matching Figma node `1:478`.
 class AccountsScreen extends StatefulWidget {
   final VoidCallback onToggleLanguage;
   final Locale currentLocale;
-  final MockAuthRepository? authRepository;
-  final MockAccountsRepository? accountsRepository;
+  final AuthRepository? authRepository;
+  final AccountsController? accountsController;
   final MockTransactionsRepository? transactionsRepository;
 
   const AccountsScreen({
@@ -33,7 +34,7 @@ class AccountsScreen extends StatefulWidget {
     required this.onToggleLanguage,
     required this.currentLocale,
     this.authRepository,
-    this.accountsRepository,
+    this.accountsController,
     this.transactionsRepository,
   });
 
@@ -44,9 +45,6 @@ class AccountsScreen extends StatefulWidget {
 class _AccountsScreenState extends State<AccountsScreen> {
   bool _showAiCard = true;
   bool _sweepApproved = false;
-
-  MockAccountsRepository get _accountsRepo =>
-      widget.accountsRepository ?? MockAccountsRepository.instance;
 
   MockTransactionsRepository get _transactionsRepo =>
       widget.transactionsRepository ?? MockTransactionsRepository.instance;
@@ -59,11 +57,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
     return isArabic ? 'منة' : 'Menna';
   }
 
-  Future<void> _openAccountForm([Account? existing]) async {
+  Future<void> _openAccountForm(
+    AccountsController controller, [
+    Account? existing,
+  ]) async {
     await showAccountFormSheet(
       context,
       existing: existing,
-      repository: _accountsRepo,
+      controller: controller,
     );
   }
 
@@ -74,6 +75,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final localeCode = isArabic ? 'ar' : 'en';
     final firstName = _userFirstName(isArabic);
+    final accountsController =
+        widget.accountsController ?? context.watch<AccountsController>();
 
     return Scaffold(
       backgroundColor: isDark
@@ -106,8 +109,29 @@ class _AccountsScreenState extends State<AccountsScreen> {
             ),
             Expanded(
               child: ListenableBuilder(
-                listenable: _accountsRepo,
+                listenable: accountsController,
                 builder: (context, _) {
+                  if (accountsController.isLoading &&
+                      !accountsController.isLoaded) {
+                    return LoadingStateWidget(
+                      message: isArabic
+                          ? 'جارٍ تحميل الحسابات...'
+                          : 'Loading accounts...',
+                    );
+                  }
+                  if (accountsController.hasError &&
+                      !accountsController.isLoaded) {
+                    return ErrorStateWidget(
+                      title: isArabic
+                          ? 'تعذر تحميل الحسابات'
+                          : 'Could not load accounts',
+                      message: isArabic
+                          ? 'حدث خطأ أثناء قراءة بيانات الحسابات المحفوظة.'
+                          : 'Something went wrong while reading saved accounts.',
+                      retryLabel: isArabic ? 'إعادة المحاولة' : 'Retry',
+                      onRetry: accountsController.load,
+                    );
+                  }
                   return StreamBuilder<List<Transaction>>(
                     initialData: _transactionsRepo.getCurrentTransactions(
                       ownerId: 'mock-user',
@@ -118,8 +142,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     builder: (context, txSnapshot) {
                       final transactions =
                           txSnapshot.data ?? const <Transaction>[];
-                      final accounts = _accountsRepo.getAccounts();
-                      final totalBalance = _accountsRepo.totalBalance(
+                      final accounts = accountsController.accounts;
+                      final totalBalance = accountsController.totalBalance(
                         transactions,
                       );
                       final cashFlow = BalanceCalculator.calculateCashFlow(
@@ -174,7 +198,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 // 2. QUICK ACTIONS
                                 _QuickActionsRow(
                                   isArabic: isArabic,
-                                  onAddAccount: () => _openAccountForm(),
+                                  onAddAccount: () =>
+                                      _openAccountForm(accountsController),
                                   onAddTransaction: () =>
                                       context.push(AppRoutes.addTransaction),
                                   onScanReceipt: () =>
@@ -215,7 +240,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             child: Text(
                                               '${accounts.length}',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaptionSm,
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
                                                 fontWeight: FontWeight.w700,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -230,7 +256,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             key: const Key(
                                               'dashboard_add_account_btn',
                                             ),
-                                            onPressed: () => _openAccountForm(),
+                                            onPressed: () => _openAccountForm(
+                                              accountsController,
+                                            ),
                                             icon: const Icon(
                                               Icons.add_rounded,
                                               size: 16,
@@ -239,7 +267,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             label: Text(
                                               l10n.add,
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -260,7 +289,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                             child: Text(
                                               isArabic ? 'عرض الكل' : 'Manage',
                                               style: const TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.primaryLight,
                                               ),
@@ -282,7 +312,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                         : 'Add your first bank account or wallet to start tracking.',
                                     icon: Icons.account_balance_wallet_outlined,
                                     actionLabel: l10n.addAccount,
-                                    onActionPressed: () => _openAccountForm(),
+                                    onActionPressed: () =>
+                                        _openAccountForm(accountsController),
                                   )
                                 else
                                   ListView.builder(
@@ -293,7 +324,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                     itemCount: accounts.length,
                                     itemBuilder: (context, index) {
                                       final account = accounts[index];
-                                      final liveBalance = _accountsRepo
+                                      final liveBalance = accountsController
                                           .balanceForAccount(
                                             account,
                                             transactions,
@@ -309,8 +340,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                           balance: liveBalance,
                                           isArabic: isArabic,
                                           localeCode: localeCode,
-                                          onTap: () =>
-                                              _openAccountForm(account),
+                                          onTap: () => _openAccountForm(
+                                            accountsController,
+                                            account,
+                                          ),
                                         ),
                                       );
                                     },
@@ -1711,7 +1744,10 @@ class _MonthlyCapCard extends StatelessWidget {
                 isArabic
                     ? 'فائض آمن $bufferFormatted'
                     : '$bufferFormatted Buffer Safe',
-                style: AppTypography.mono(fontSize: AppTypography.fontCaptionSm, color: AppColors.mint),
+                style: AppTypography.mono(
+                  fontSize: AppTypography.fontCaptionSm,
+                  color: AppColors.mint,
+                ),
               ),
             ],
           ),

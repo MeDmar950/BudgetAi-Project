@@ -1,20 +1,26 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
+import '../domain/auth_failure.dart';
 import '../domain/auth_repository.dart';
 
-/// Phase 2 in-memory mock implementation of [AuthRepository].
-///
-/// Serves deterministic dummy user sessions in pure Dart with zero network or
-/// database dependencies, keeping the UI decoupled and ready for Phase 3 APIs.
+/// In-memory mock implementation of [AuthRepository] for tests and local
+/// debug development when Supabase credentials are not supplied.
 class MockAuthRepository implements AuthRepository {
-  MockAuthRepository({UserSession? initialSession})
-    : _session = initialSession ?? _defaultDemoSession;
+  MockAuthRepository({UserSession? initialSession}) : _session = initialSession;
 
-  static final UserSession _defaultDemoSession = UserSession(
+  /// Creates a mock repository pre-signed-in as a demo user (useful for tests
+  /// covering authenticated app screens).
+  factory MockAuthRepository.demo() =>
+      MockAuthRepository(initialSession: defaultDemoSession);
+
+  static final UserSession defaultDemoSession = UserSession(
     userId: 'mock-user-001',
     email: 'ahmed@budgetai.eg',
     displayName: 'أحمد محمد',
     lastSignInAt: DateTime(2026, 11, 29, 10, 0),
+    emailConfirmed: true,
   );
 
   final StreamController<UserSession?> _controller =
@@ -43,9 +49,31 @@ class MockAuthRepository implements AuthRepository {
       email: normalizedEmail,
       displayName: _session?.displayName ?? derivedName,
       lastSignInAt: DateTime.now(),
+      emailConfirmed: true,
     );
     _controller.add(_session);
     return _session!;
+  }
+
+  /// Debug/test-only fake Google sign-in. Release builds never instantiate
+  /// [MockAuthRepository].
+  @override
+  Future<bool> signInWithGoogle() async {
+    if (kReleaseMode) {
+      throw const AuthFailure(
+        code: AuthFailureCode.notConfigured,
+        message: 'Authentication service is not configured.',
+      );
+    }
+    _session = UserSession(
+      userId: 'mock-google-user',
+      email: 'google-test@example.invalid',
+      displayName: 'Test Google User',
+      lastSignInAt: DateTime.now(),
+      emailConfirmed: true,
+    );
+    _controller.add(_session);
+    return true;
   }
 
   @override
@@ -95,16 +123,18 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> resetPasswordForEmail({required String email}) async {
-    // Mock no-op: UI shows confirmation SnackBar.
+    // Mock no-op: UI shows confirmation feedback.
   }
 
-  UserSession updateDisplayName(String newName) {
-    final current = _session ?? _defaultDemoSession;
+  @override
+  Future<UserSession> updateDisplayName(String displayName) async {
+    final current = _session ?? defaultDemoSession;
     _session = UserSession(
       userId: current.userId,
       email: current.email,
-      displayName: newName.trim(),
+      displayName: displayName.trim(),
       lastSignInAt: current.lastSignInAt,
+      emailConfirmed: current.emailConfirmed,
     );
     _controller.add(_session);
     return _session!;

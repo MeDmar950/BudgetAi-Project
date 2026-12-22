@@ -1,492 +1,947 @@
 {
-  "@@locale": "en",
-  "appTitle": "BudgetAI",
-  "@appTitle": {
-    "description": "Application title"
-  },
-  "tagline": "Smart Financial Management for Egypt",
-  "@tagline": {
-    "description": "App tagline"
-  },
-  "currencyEGP": "EGP",
-  "@currencyEGP": {
-    "description": "Currency code for Egyptian Pound"
-  },
-  "currencySymbol": "EGP",
-  "@currencySymbol": {
-    "description": "Currency display symbol"
-  },
-  "piastre": "Piastre",
-  "@piastre": {
-    "description": "Egyptian minor currency unit singular"
-  },
-  "piastres": "Piastres",
-  "@piastres": {
-    "description": "Egyptian minor currency unit plural"
-  },
-  "totalBalance": "Total Balance",
-  "@totalBalance": {
-    "description": "Header label for total balance"
-  },
-  "income": "Income",
-  "@income": {
-    "description": "Transaction type income"
-  },
-  "expense": "Expense",
-  "@expense": {
-    "description": "Transaction type expense"
-  },
-  "transfer": "Transfer",
-  "@transfer": {
-    "description": "Transaction type transfer"
-  },
-  "transactions": "Transactions",
-  "@transactions": {
-    "description": "Transactions tab / section"
-  },
-  "recentTransactions": "Recent Transactions",
-  "@recentTransactions": {
-    "description": "Section header for recent transactions"
-  },
-  "noTransactionsYet": "No transactions yet",
-  "@noTransactionsYet": {
-    "description": "Empty state label for transactions"
-  },
-  "accounts": "Accounts",
-  "@accounts": {
-    "description": "Accounts tab / section"
-  },
-  "budgets": "Budgets",
-  "@budgets": {
-    "description": "Budgets tab / section"
-  },
-  "analytics": "Analytics",
-  "@analytics": {
-    "description": "Analytics tab / section"
-  },
-  "aiAssistant": "AI Assistant",
-  "@aiAssistant": {
-    "description": "AI Assistant tab / section"
-  },
-  "settings": "Settings",
-  "@settings": {
-    "description": "Settings tab / section"
-  },
-  "switchLanguage": "العربية",
-  "@switchLanguage": {
-    "description": "Button to switch language to Arabic"
-  },
-  "currentLanguage": "English",
-  "@currentLanguage": {
-    "description": "Label for current active language"
-  },
-  "ocrDraftNotice": "Scanned receipts are saved as drafts until confirmed by you.",
-  "@ocrDraftNotice": {
-    "description": "Notice explaining OCR draft status"
-  },
-  "aiDisclaimer": "AI insights are assistive and never modify balances or records automatically.",
-  "@aiDisclaimer": {
-    "description": "Disclaimer that AI does not execute financial transactions"
-  },
-
-  "save": "Save",
-  "@save": {
-    "description": "Save action button"
-  },
-  "cancel": "Cancel",
-  "@cancel": {
-    "description": "Cancel action button"
-  },
-  "confirm": "Confirm",
-  "@confirm": {
-    "description": "Confirm action button"
-  },
-  "delete": "Delete",
-  "@delete": {
-    "description": "Delete action button"
-  },
-  "edit": "Edit",
-  "@edit": {
-    "description": "Edit action button"
-  },
-  "add": "Add",
-  "@add": {
-    "description": "Add action button"
-  },
-  "back": "Back",
-  "@back": {
-    "description": "Back button"
-  },
-  "next": "Next",
-  "@next": {
-    "description": "Next button"
-  },
-  "submit": "Submit",
-  "@submit": {
-    "description": "Submit button"
-  },
-  "done": "Done",
-  "@done": {
-    "description": "Done button"
-  },
-  "close": "Close",
-  "@close": {
-    "description": "Close button"
-  },
-  "retry": "Retry",
-  "@retry": {
-    "description": "Retry button"
-  },
-  "search": "Search",
-  "@search": {
-    "description": "Search placeholder or button"
-  },
-  "filter": "Filter",
-  "@filter": {
-    "description": "Filter button"
-  },
-  "apply": "Apply",
-  "@apply": {
-    "description": "Apply button"
-  },
-  "reset": "Reset",
-  "@reset": {
-    "description": "Reset button"
-  },
-  "continueButton": "Continue",
-  "@continueButton": {
-    "description": "Generic continue button"
-  },
-
-  "login": "Log In",
-  "@login": {
-    "description": "Log In button"
-  },
-  "register": "Register",
-  "@register": {
-    "description": "Register button"
-  },
-  "createAccount": "Create Account",
-  "@createAccount": {
-    "description": "Create Account title or button"
-  },
-  "welcomeBack": "Welcome Back",
-  "@welcomeBack": {
-    "description": "Greeting on login screen"
-  },
-  "welcomeToApp": "Welcome to BudgetAI",
-  "@welcomeToApp": {
-    "description": "Welcome message on auth screens"
-  },
-  "email": "Email",
-  "@email": {
-    "description": "Email field label"
-  },
-  "emailHint": "Enter your email",
-  "@emailHint": {
-    "description": "Email field placeholder"
-  },
-  "password": "Password",
-  "@password": {
-    "description": "Password field label"
-  },
-  "passwordHint": "Enter your password",
-  "@passwordHint": {
-    "description": "Password field placeholder"
-  },
-  "confirmPassword": "Confirm Password",
-  "@confirmPassword": {
-    "description": "Confirm password field label"
-  },
-  "confirmPasswordHint": "Re-enter your password",
-  "@confirmPasswordHint": {
-    "description": "Confirm password field placeholder"
-  },
-  "forgotPassword": "Forgot Password?",
-  "@forgotPassword": {
-    "description": "Forgot password link"
-  },
-  "dontHaveAccount": "Don't have an account? Register",
-  "@dontHaveAccount": {
-    "description": "Prompt to go to registration"
-  },
-  "alreadyHaveAccount": "Already have an account? Sign In",
-  "@alreadyHaveAccount": {
-    "description": "Prompt to go to login"
-  },
-  "guestContinue": "Continue to App (Guest / Demo)",
-  "@guestContinue": {
-    "description": "Continue without logging in"
-  },
-  "logout": "Log Out",
-  "@logout": {
-    "description": "Log out action"
-  },
-  "logoutConfirmation": "Are you sure you want to log out?",
-  "@logoutConfirmation": {
-    "description": "Confirmation prompt before logging out"
-  },
-
-  "fieldRequired": "This field is required",
-  "@fieldRequired": {
-    "description": "Generic validation error for required fields"
-  },
-  "invalidEmail": "Please enter a valid email address",
-  "@invalidEmail": {
-    "description": "Validation error for invalid email"
-  },
-  "invalidPassword": "Password must be at least 6 characters",
-  "@invalidPassword": {
-    "description": "Validation error for short password"
-  },
-  "passwordsDoNotMatch": "Passwords do not match",
-  "@passwordsDoNotMatch": {
-    "description": "Validation error when passwords don't match"
-  },
-  "invalidAmount": "Please enter a valid amount",
-  "@invalidAmount": {
-    "description": "Validation error for invalid currency amount"
-  },
-  "amountMustBePositive": "Amount must be greater than zero",
-  "@amountMustBePositive": {
-    "description": "Validation error for non-positive amounts"
-  },
-
-  "addAccount": "Add Account",
-  "@addAccount": {
-    "description": "Add account button"
-  },
-  "editAccount": "Edit Account",
-  "@editAccount": {
-    "description": "Edit account screen title"
-  },
-  "deleteAccount": "Delete Account",
-  "@deleteAccount": {
-    "description": "Delete account action"
-  },
-  "accountName": "Account Name",
-  "@accountName": {
-    "description": "Account name field label"
-  },
-  "accountType": "Account Type",
-  "@accountType": {
-    "description": "Account type field label"
-  },
-  "initialBalance": "Initial Balance",
-  "@initialBalance": {
-    "description": "Initial balance field label"
-  },
-  "currentBalance": "Current Balance",
-  "@currentBalance": {
-    "description": "Current balance label"
-  },
-  "bankAccount": "Bank Account",
-  "@bankAccount": {
-    "description": "Bank account type"
-  },
-  "cashWallet": "Cash Wallet",
-  "@cashWallet": {
-    "description": "Cash account type"
-  },
-  "mobileWallet": "Mobile Wallet (Vodafone Cash, etc.)",
-  "@mobileWallet": {
-    "description": "Mobile wallet account type"
-  },
-  "creditCard": "Credit Card",
-  "@creditCard": {
-    "description": "Credit card account type"
-  },
-  "savingsAccount": "Savings Account",
-  "@savingsAccount": {
-    "description": "Savings account type"
-  },
-  "noAccountsYet": "No accounts added yet",
-  "@noAccountsYet": {
-    "description": "Empty state label for accounts"
-  },
-  "selectAccount": "Select Account",
-  "@selectAccount": {
-    "description": "Account selection dropdown placeholder"
-  },
-  "fromAccount": "From Account",
-  "@fromAccount": {
-    "description": "Transfer source account label"
-  },
-  "toAccount": "To Account",
-  "@toAccount": {
-    "description": "Transfer destination account label"
-  },
-
-  "addTransaction": "Add Transaction",
-  "@addTransaction": {
-    "description": "Add transaction button"
-  },
-  "editTransaction": "Edit Transaction",
-  "@editTransaction": {
-    "description": "Edit transaction button"
-  },
-  "deleteTransaction": "Delete Transaction",
-  "@deleteTransaction": {
-    "description": "Delete transaction button"
-  },
-  "transactionDetails": "Transaction Details",
-  "@transactionDetails": {
-    "description": "Transaction details screen title"
-  },
-  "amount": "Amount",
-  "@amount": {
-    "description": "Amount field label"
-  },
-  "amountHint": "0.00",
-  "@amountHint": {
-    "description": "Amount field placeholder"
-  },
-  "category": "Category",
-  "@category": {
-    "description": "Category field label"
-  },
-  "selectCategory": "Select Category",
-  "@selectCategory": {
-    "description": "Category selector placeholder"
-  },
-  "date": "Date",
-  "@date": {
-    "description": "Date field label"
-  },
-  "time": "Time",
-  "@time": {
-    "description": "Time field label"
-  },
-  "note": "Note",
-  "@note": {
-    "description": "Note field label"
-  },
-  "noteHint": "Add an optional note",
-  "@noteHint": {
-    "description": "Note field placeholder"
-  },
-
-  "categoryFood": "Food & Dining",
-  "@categoryFood": {
-    "description": "Food and Dining category"
-  },
-  "categoryTransportation": "Transportation",
-  "@categoryTransportation": {
-    "description": "Transportation category"
-  },
-  "categoryHousing": "Housing & Utilities",
-  "@categoryHousing": {
-    "description": "Housing and Utilities category"
-  },
-  "categoryShopping": "Shopping",
-  "@categoryShopping": {
-    "description": "Shopping category"
-  },
-  "categoryEntertainment": "Entertainment",
-  "@categoryEntertainment": {
-    "description": "Entertainment category"
-  },
-  "categoryHealth": "Health & Medical",
-  "@categoryHealth": {
-    "description": "Health and Medical category"
-  },
-  "categoryEducation": "Education",
-  "@categoryEducation": {
-    "description": "Education category"
-  },
-  "categorySalary": "Salary",
-  "@categorySalary": {
-    "description": "Salary income category"
-  },
-  "categoryInvestments": "Investments",
-  "@categoryInvestments": {
-    "description": "Investments category"
-  },
-  "categoryGroceries": "Groceries",
-  "@categoryGroceries": {
-    "description": "Groceries category"
-  },
-  "categoryOther": "Other",
-  "@categoryOther": {
-    "description": "Other category"
-  },
-
-  "addBudget": "Add Budget",
-  "@addBudget": {
-    "description": "Add budget button"
-  },
-  "budgetLimit": "Budget Limit",
-  "@budgetLimit": {
-    "description": "Budget limit amount label"
-  },
-  "spent": "Spent",
-  "@spent": {
-    "description": "Amount spent in budget"
-  },
-  "remaining": "Remaining",
-  "@remaining": {
-    "description": "Amount remaining in budget"
-  },
-  "overBudget": "Over Budget",
-  "@overBudget": {
-    "description": "Warning when budget is exceeded"
-  },
-  "monthlyBudget": "Monthly Budget",
-  "@monthlyBudget": {
-    "description": "Monthly budget label"
-  },
-  "noBudgetsYet": "No budgets set yet",
-  "@noBudgetsYet": {
-    "description": "Empty state label for budgets"
-  },
-
-  "cashFlow": "Cash Flow",
-  "@cashFlow": {
-    "description": "Cash flow section title"
-  },
-  "netSavings": "Net Savings",
-  "@netSavings": {
-    "description": "Net savings amount label"
-  },
-  "spendingByCategory": "Spending by Category",
-  "@spendingByCategory": {
-    "description": "Category breakdown title"
-  },
-  "monthlyComparison": "Monthly Comparison",
-  "@monthlyComparison": {
-    "description": "Monthly comparison title"
-  },
-  "thisMonth": "This Month",
-  "@thisMonth": {
-    "description": "Period this month"
-  },
-  "lastMonth": "Last Month",
-  "@lastMonth": {
-    "description": "Period last month"
-  },
-  "thisWeek": "This Week",
-  "@thisWeek": {
-    "description": "Period this week"
-  },
-  "allTime": "All Time",
-  "@allTime": {
-    "description": "Period all time"
-  },
-
-  "today": "Today",
-  "@today": {
-    "description": "Relative date today"
-  },
-  "yesterday": "Yesterday",
-  "@yesterday": {
-    "description": "Relative date yesterday"
-  },
-  "tomorrow": "Tomorrow",
-  "@tomorrow": {
-    "description": "Relative date tomorrow"
-  },
-  "justNow": "Just now",
-  "@justNow": {
-    "description": "Relative time just now"
-  }
+    "@@locale":  "en",
+    "appTitle":  "BudgetAI",
+    "@appTitle":  {
+                      "description":  "Application title"
+                  },
+    "tagline":  "Smart Financial Management for Egypt",
+    "@tagline":  {
+                     "description":  "App tagline"
+                 },
+    "currencyEGP":  "EGP",
+    "@currencyEGP":  {
+                         "description":  "Currency code for Egyptian Pound"
+                     },
+    "currencySymbol":  "EGP",
+    "@currencySymbol":  {
+                            "description":  "Currency display symbol"
+                        },
+    "piastre":  "Piastre",
+    "@piastre":  {
+                     "description":  "Egyptian minor currency unit singular"
+                 },
+    "piastres":  "Piastres",
+    "@piastres":  {
+                      "description":  "Egyptian minor currency unit plural"
+                  },
+    "totalBalance":  "Total Balance",
+    "@totalBalance":  {
+                          "description":  "Header label for total balance"
+                      },
+    "income":  "Income",
+    "@income":  {
+                    "description":  "Transaction type income"
+                },
+    "expense":  "Expense",
+    "@expense":  {
+                     "description":  "Transaction type expense"
+                 },
+    "transfer":  "Transfer",
+    "@transfer":  {
+                      "description":  "Transaction type transfer"
+                  },
+    "transactions":  "Transactions",
+    "@transactions":  {
+                          "description":  "Transactions tab / section"
+                      },
+    "recentTransactions":  "Recent Transactions",
+    "@recentTransactions":  {
+                                "description":  "Section header for recent transactions"
+                            },
+    "noTransactionsYet":  "No transactions yet",
+    "@noTransactionsYet":  {
+                               "description":  "Empty state label for transactions"
+                           },
+    "accounts":  "Accounts",
+    "@accounts":  {
+                      "description":  "Accounts tab / section"
+                  },
+    "budgets":  "Budgets",
+    "@budgets":  {
+                     "description":  "Budgets tab / section"
+                 },
+    "analytics":  "Analytics",
+    "@analytics":  {
+                       "description":  "Analytics tab / section"
+                   },
+    "aiAssistant":  "AI Assistant",
+    "@aiAssistant":  {
+                         "description":  "AI Assistant tab / section"
+                     },
+    "settings":  "Settings",
+    "@settings":  {
+                      "description":  "Settings tab / section"
+                  },
+    "switchLanguage":  "العربية",
+    "@switchLanguage":  {
+                            "description":  "Button to switch language to Arabic"
+                        },
+    "currentLanguage":  "English",
+    "@currentLanguage":  {
+                             "description":  "Label for current active language"
+                         },
+    "ocrDraftNotice":  "Scanned receipts are saved as drafts until confirmed by you.",
+    "@ocrDraftNotice":  {
+                            "description":  "Notice explaining OCR draft status"
+                        },
+    "aiDisclaimer":  "AI insights are assistive and never modify balances or records automatically.",
+    "@aiDisclaimer":  {
+                          "description":  "Disclaimer that AI does not execute financial transactions"
+                      },
+    "save":  "Save",
+    "@save":  {
+                  "description":  "Save action button"
+              },
+    "cancel":  "Cancel",
+    "@cancel":  {
+                    "description":  "Cancel action button"
+                },
+    "confirm":  "Confirm",
+    "@confirm":  {
+                     "description":  "Confirm action button"
+                 },
+    "delete":  "Delete",
+    "@delete":  {
+                    "description":  "Delete action button"
+                },
+    "edit":  "Edit",
+    "@edit":  {
+                  "description":  "Edit action button"
+              },
+    "add":  "Add",
+    "@add":  {
+                 "description":  "Add action button"
+             },
+    "back":  "Back",
+    "@back":  {
+                  "description":  "Back button"
+              },
+    "next":  "Next",
+    "@next":  {
+                  "description":  "Next button"
+              },
+    "submit":  "Submit",
+    "@submit":  {
+                    "description":  "Submit button"
+                },
+    "done":  "Done",
+    "@done":  {
+                  "description":  "Done button"
+              },
+    "close":  "Close",
+    "@close":  {
+                   "description":  "Close button"
+               },
+    "retry":  "Retry",
+    "@retry":  {
+                   "description":  "Retry button"
+               },
+    "search":  "Search",
+    "@search":  {
+                    "description":  "Search placeholder or button"
+                },
+    "filter":  "Filter",
+    "@filter":  {
+                    "description":  "Filter button"
+                },
+    "apply":  "Apply",
+    "@apply":  {
+                   "description":  "Apply button"
+               },
+    "reset":  "Reset",
+    "@reset":  {
+                   "description":  "Reset button"
+               },
+    "continueButton":  "Continue",
+    "@continueButton":  {
+                            "description":  "Generic continue button"
+                        },
+    "login":  "Log In",
+    "@login":  {
+                   "description":  "Log In button"
+               },
+    "register":  "Register",
+    "@register":  {
+                      "description":  "Register button"
+                  },
+    "createAccount":  "Create Account",
+    "@createAccount":  {
+                           "description":  "Create Account title or button"
+                       },
+    "welcomeBack":  "Welcome Back",
+    "@welcomeBack":  {
+                         "description":  "Greeting on login screen"
+                     },
+    "welcomeToApp":  "Welcome to BudgetAI",
+    "@welcomeToApp":  {
+                          "description":  "Welcome message on auth screens"
+                      },
+    "email":  "Email",
+    "@email":  {
+                   "description":  "Email field label"
+               },
+    "emailHint":  "Enter your email",
+    "@emailHint":  {
+                       "description":  "Email field placeholder"
+                   },
+    "password":  "Password",
+    "@password":  {
+                      "description":  "Password field label"
+                  },
+    "passwordHint":  "Enter your password",
+    "@passwordHint":  {
+                          "description":  "Password field placeholder"
+                      },
+    "confirmPassword":  "Confirm Password",
+    "@confirmPassword":  {
+                             "description":  "Confirm password field label"
+                         },
+    "confirmPasswordHint":  "Re-enter your password",
+    "@confirmPasswordHint":  {
+                                 "description":  "Confirm password field placeholder"
+                             },
+    "forgotPassword":  "Forgot Password?",
+    "@forgotPassword":  {
+                            "description":  "Forgot password link"
+                        },
+    "dontHaveAccount":  "Don\u0027t have an account? Register",
+    "@dontHaveAccount":  {
+                             "description":  "Prompt to go to registration"
+                         },
+    "alreadyHaveAccount":  "Already have an account? Sign In",
+    "@alreadyHaveAccount":  {
+                                "description":  "Prompt to go to login"
+                            },
+    "guestContinue":  "Continue to App (Guest / Demo)",
+    "@guestContinue":  {
+                           "description":  "Continue without logging in"
+                       },
+    "logout":  "Log Out",
+    "@logout":  {
+                    "description":  "Log out action"
+                },
+    "logoutConfirmation":  "Are you sure you want to log out?",
+    "@logoutConfirmation":  {
+                                "description":  "Confirmation prompt before logging out"
+                            },
+    "fieldRequired":  "This field is required",
+    "@fieldRequired":  {
+                           "description":  "Generic validation error for required fields"
+                       },
+    "invalidEmail":  "Please enter a valid email address",
+    "@invalidEmail":  {
+                          "description":  "Validation error for invalid email"
+                      },
+    "invalidPassword":  "Password must be at least 6 characters",
+    "@invalidPassword":  {
+                             "description":  "Validation error for short password"
+                         },
+    "passwordsDoNotMatch":  "Passwords do not match",
+    "@passwordsDoNotMatch":  {
+                                 "description":  "Validation error when passwords don\u0027t match"
+                             },
+    "invalidAmount":  "Please enter a valid amount",
+    "@invalidAmount":  {
+                           "description":  "Validation error for invalid currency amount"
+                       },
+    "amountMustBePositive":  "Amount must be greater than zero",
+    "@amountMustBePositive":  {
+                                  "description":  "Validation error for non-positive amounts"
+                              },
+    "addAccount":  "Add Account",
+    "@addAccount":  {
+                        "description":  "Add account button"
+                    },
+    "editAccount":  "Edit Account",
+    "@editAccount":  {
+                         "description":  "Edit account screen title"
+                     },
+    "deleteAccount":  "Delete Account",
+    "@deleteAccount":  {
+                           "description":  "Delete account action"
+                       },
+    "accountName":  "Account Name",
+    "@accountName":  {
+                         "description":  "Account name field label"
+                     },
+    "accountType":  "Account Type",
+    "@accountType":  {
+                         "description":  "Account type field label"
+                     },
+    "initialBalance":  "Initial Balance",
+    "@initialBalance":  {
+                            "description":  "Initial balance field label"
+                        },
+    "currentBalance":  "Current Balance",
+    "@currentBalance":  {
+                            "description":  "Current balance label"
+                        },
+    "bankAccount":  "Bank Account",
+    "@bankAccount":  {
+                         "description":  "Bank account type"
+                     },
+    "cashWallet":  "Cash Wallet",
+    "@cashWallet":  {
+                        "description":  "Cash account type"
+                    },
+    "mobileWallet":  "Mobile Wallet (Vodafone Cash, etc.)",
+    "@mobileWallet":  {
+                          "description":  "Mobile wallet account type"
+                      },
+    "creditCard":  "Credit Card",
+    "@creditCard":  {
+                        "description":  "Credit card account type"
+                    },
+    "savingsAccount":  "Savings Account",
+    "@savingsAccount":  {
+                            "description":  "Savings account type"
+                        },
+    "noAccountsYet":  "No accounts added yet",
+    "@noAccountsYet":  {
+                           "description":  "Empty state label for accounts"
+                       },
+    "selectAccount":  "Select Account",
+    "@selectAccount":  {
+                           "description":  "Account selection dropdown placeholder"
+                       },
+    "fromAccount":  "From Account",
+    "@fromAccount":  {
+                         "description":  "Transfer source account label"
+                     },
+    "toAccount":  "To Account",
+    "@toAccount":  {
+                       "description":  "Transfer destination account label"
+                   },
+    "addTransaction":  "Add Transaction",
+    "@addTransaction":  {
+                            "description":  "Add transaction button"
+                        },
+    "editTransaction":  "Edit Transaction",
+    "@editTransaction":  {
+                             "description":  "Edit transaction button"
+                         },
+    "deleteTransaction":  "Delete Transaction",
+    "@deleteTransaction":  {
+                               "description":  "Delete transaction button"
+                           },
+    "transactionDetails":  "Transaction Details",
+    "@transactionDetails":  {
+                                "description":  "Transaction details screen title"
+                            },
+    "amount":  "Amount",
+    "@amount":  {
+                    "description":  "Amount field label"
+                },
+    "amountHint":  "0.00",
+    "@amountHint":  {
+                        "description":  "Amount field placeholder"
+                    },
+    "category":  "Category",
+    "@category":  {
+                      "description":  "Category field label"
+                  },
+    "selectCategory":  "Select Category",
+    "@selectCategory":  {
+                            "description":  "Category selector placeholder"
+                        },
+    "date":  "Date",
+    "@date":  {
+                  "description":  "Date field label"
+              },
+    "time":  "Time",
+    "@time":  {
+                  "description":  "Time field label"
+              },
+    "note":  "Note",
+    "@note":  {
+                  "description":  "Note field label"
+              },
+    "noteHint":  "Add an optional note",
+    "@noteHint":  {
+                      "description":  "Note field placeholder"
+                  },
+    "categoryFood":  "Food \u0026 Dining",
+    "@categoryFood":  {
+                          "description":  "Food and Dining category"
+                      },
+    "categoryTransportation":  "Transportation",
+    "@categoryTransportation":  {
+                                    "description":  "Transportation category"
+                                },
+    "categoryHousing":  "Housing \u0026 Utilities",
+    "@categoryHousing":  {
+                             "description":  "Housing and Utilities category"
+                         },
+    "categoryShopping":  "Shopping",
+    "@categoryShopping":  {
+                              "description":  "Shopping category"
+                          },
+    "categoryEntertainment":  "Entertainment",
+    "@categoryEntertainment":  {
+                                   "description":  "Entertainment category"
+                               },
+    "categoryHealth":  "Health \u0026 Medical",
+    "@categoryHealth":  {
+                            "description":  "Health and Medical category"
+                        },
+    "categoryEducation":  "Education",
+    "@categoryEducation":  {
+                               "description":  "Education category"
+                           },
+    "categorySalary":  "Salary",
+    "@categorySalary":  {
+                            "description":  "Salary income category"
+                        },
+    "categoryInvestments":  "Investments",
+    "@categoryInvestments":  {
+                                 "description":  "Investments category"
+                             },
+    "categoryGroceries":  "Groceries",
+    "@categoryGroceries":  {
+                               "description":  "Groceries category"
+                           },
+    "categoryOther":  "Other",
+    "@categoryOther":  {
+                           "description":  "Other category"
+                       },
+    "addBudget":  "Add Budget",
+    "@addBudget":  {
+                       "description":  "Add budget button"
+                   },
+    "budgetLimit":  "Budget Limit",
+    "@budgetLimit":  {
+                         "description":  "Budget limit amount label"
+                     },
+    "spent":  "Spent",
+    "@spent":  {
+                   "description":  "Amount spent in budget"
+               },
+    "remaining":  "Remaining",
+    "@remaining":  {
+                       "description":  "Amount remaining in budget"
+                   },
+    "overBudget":  "Over Budget",
+    "@overBudget":  {
+                        "description":  "Warning when budget is exceeded"
+                    },
+    "monthlyBudget":  "Monthly Budget",
+    "@monthlyBudget":  {
+                           "description":  "Monthly budget label"
+                       },
+    "noBudgetsYet":  "No budgets set yet",
+    "@noBudgetsYet":  {
+                          "description":  "Empty state label for budgets"
+                      },
+    "cashFlow":  "Cash Flow",
+    "@cashFlow":  {
+                      "description":  "Cash flow section title"
+                  },
+    "netSavings":  "Net Savings",
+    "@netSavings":  {
+                        "description":  "Net savings amount label"
+                    },
+    "spendingByCategory":  "Spending by Category",
+    "@spendingByCategory":  {
+                                "description":  "Category breakdown title"
+                            },
+    "monthlyComparison":  "Monthly Comparison",
+    "@monthlyComparison":  {
+                               "description":  "Monthly comparison title"
+                           },
+    "thisMonth":  "This Month",
+    "@thisMonth":  {
+                       "description":  "Period this month"
+                   },
+    "lastMonth":  "Last Month",
+    "@lastMonth":  {
+                       "description":  "Period last month"
+                   },
+    "thisWeek":  "This Week",
+    "@thisWeek":  {
+                      "description":  "Period this week"
+                  },
+    "allTime":  "All Time",
+    "@allTime":  {
+                     "description":  "Period all time"
+                 },
+    "today":  "Today",
+    "@today":  {
+                   "description":  "Relative date today"
+               },
+    "yesterday":  "Yesterday",
+    "@yesterday":  {
+                       "description":  "Relative date yesterday"
+                   },
+    "tomorrow":  "Tomorrow",
+    "@tomorrow":  {
+                      "description":  "Relative date tomorrow"
+                  },
+    "justNow":  "Just now",
+    "@justNow":  {
+                     "description":  "Relative time just now"
+                 },
+    "authErrorInvalidCredentials":  "Invalid email or password. Please try again.",
+    "@authErrorInvalidCredentials":  {
+                                         "description":  "Localized error when login credentials are incorrect"
+                                     },
+    "authErrorEmailAlreadyInUse":  "An account with this email already exists.",
+    "@authErrorEmailAlreadyInUse":  {
+                                        "description":  "Localized error when registering an existing email"
+                                    },
+    "authErrorEmailNotConfirmed":  "Please confirm your email address before signing in.",
+    "@authErrorEmailNotConfirmed":  {
+                                        "description":  "Localized error when email verification is still pending"
+                                    },
+    "authErrorWeakPassword":  "Password is too weak. Please choose a stronger password.",
+    "@authErrorWeakPassword":  {
+                                   "description":  "Localized error when password does not meet policy"
+                               },
+    "authErrorInvalidEmail":  "Please enter a valid email address.",
+    "@authErrorInvalidEmail":  {
+                                   "description":  "Localized error when backend rejects email format"
+                               },
+    "authErrorInvalidOtp":  "The verification code is invalid or expired.",
+    "@authErrorInvalidOtp":  {
+                                 "description":  "Localized error when OTP verification fails"
+                             },
+    "authErrorRateLimited":  "Too many attempts. Please wait a moment and try again.",
+    "@authErrorRateLimited":  {
+                                  "description":  "Localized error when auth requests are rate limited"
+                              },
+    "authErrorNetwork":  "Network connection failed. Please check your internet and try again.",
+    "@authErrorNetwork":  {
+                              "description":  "Localized error for offline or network failures during auth"
+                          },
+    "authErrorNotConfigured":  "Authentication is not configured for this build. Please contact support.",
+    "@authErrorNotConfigured":  {
+                                    "description":  "Localized error when Supabase config is missing in release builds"
+                                },
+    "authErrorUnknown":  "Something went wrong. Please try again.",
+    "@authErrorUnknown":  {
+                              "description":  "Generic safe error message for unexpected auth failures"
+                          },
+    "authCheckEmailConfirmation":  "Account created! Please check your email to confirm your account before signing in.",
+    "@authCheckEmailConfirmation":  {
+                                        "description":  "Shown after registration when email confirmation is required"
+                                    },
+    "authGoogleComingSoon":  "Google sign-in is coming soon.",
+    "@authGoogleComingSoon":  {
+                                  "description":  "Shown when Google sign-in button is disabled/out of scope"
+                              },
+    "authContinueWithGoogle":  "Continue with Google",
+    "@authContinueWithGoogle":  {
+                                    "description":  "Button label to sign in or sign up with Google"
+                                },
+    "authOrContinueWith":  "or continue with",
+    "@authOrContinueWith":  {
+                                "description":  "Divider label above social sign-in buttons"
+                            },
+    "authGoogleUnsupportedPlatform":  "Google sign-in is not available on Windows desktop.",
+    "@authGoogleUnsupportedPlatform":  {
+                                           "description":  "Message shown when Google OAuth deep-link is unavailable on desktop"
+                                       },
+    "authErrorOauthCancelled":  "Google sign-in was cancelled.",
+    "@authErrorOauthCancelled":  {
+                                     "description":  "Localized label when an OAuth flow is cancelled"
+                                 },
+    "authErrorProvider":  "Could not sign in with Google. Please try again.",
+    "@authErrorProvider":  {
+                               "description":  "Generic safe error when OAuth provider returns an error"
+                           },
+    "authResetEmailSent":  "If an account exists for this email, we sent a password reset link.",
+    "@authResetEmailSent":  {
+                                "description":  "Confirmation message after requesting a password reset email"
+                            },
+    "authDisplayNameUpdated":  "Profile name updated successfully.",
+    "@authDisplayNameUpdated":  {
+                                    "description":  "Success message after updating user display name"
+                                },
+    "authSignOutFailed":  "Unable to sign out right now. Please try again.",
+    "@authSignOutFailed":  {
+                               "description":  "Error message when signing out fails"
+                           },
+    "networkErrorTitle":  "Connection Problem",
+    "@networkErrorTitle":  {
+                               "description":  "Title displayed when a network request fails"
+                           },
+    "networkErrorMessage":  "Unable to connect. Please check your internet connection and try again.",
+    "@networkErrorMessage":  {
+                                 "description":  "Generic network error explanation"
+                             },
+    "noInternetConnection":  "No internet connection",
+    "@noInternetConnection":  {
+                                  "description":  "Offline status label when device has no connectivity"
+                              },
+    "connectionTimedOut":  "Connection timed out. Please try again.",
+    "@connectionTimedOut":  {
+                                "description":  "Error shown when a network request times out"
+                            },
+    "serverUnavailable":  "Service temporarily unavailable. Please try again shortly.",
+    "@serverUnavailable":  {
+                               "description":  "Error shown when backend service is unreachable or returning 5xx"
+                           },
+    "offlineModeBanner":  "You are offline. Local records remain available and changes will sync when reconnected.",
+    "@offlineModeBanner":  {
+                               "description":  "Banner explaining offline read/local mode behavior"
+                           },
+    "offlineActionBlocked":  "This action requires an active internet connection.",
+    "@offlineActionBlocked":  {
+                                  "description":  "Notice shown when a network-dependent action is attempted offline"
+                              },
+    "syncPendingNotice":  "Changes saved locally and waiting to sync.",
+    "@syncPendingNotice":  {
+                               "description":  "Notice indicating queued local changes pending sync"
+                           },
+    "syncFailedError":  "Sync failed. Please verify your connection and retry.",
+    "@syncFailedError":  {
+                             "description":  "Error displayed when synchronization fails"
+                         },
+    "syncSucceededMessage":  "All records synced successfully.",
+    "@syncSucceededMessage":  {
+                                  "description":  "Confirmation displayed after sync completes"
+                              },
+    "authInvalidCredentials":  "Invalid email or password. Please try again.",
+    "@authInvalidCredentials":  {
+                                    "description":  "Auth failure when email or password is incorrect"
+                                },
+    "authEmailAlreadyInUse":  "An account with this email already exists.",
+    "@authEmailAlreadyInUse":  {
+                                   "description":  "Auth failure when registering with an existing email"
+                               },
+    "authEmailNotConfirmed":  "Please confirm your email address before signing in.",
+    "@authEmailNotConfirmed":  {
+                                   "description":  "Auth failure when email verification is still pending"
+                               },
+    "authWeakPassword":  "Password is too weak. Use at least 8 characters with letters and numbers.",
+    "@authWeakPassword":  {
+                              "description":  "Auth failure when password fails strength requirements"
+                          },
+    "authInvalidEmail":  "Please enter a valid email address.",
+    "@authInvalidEmail":  {
+                              "description":  "Auth failure when email format is rejected"
+                          },
+    "authInvalidOtp":  "The verification code is invalid or expired.",
+    "@authInvalidOtp":  {
+                            "description":  "Auth failure when OTP verification fails"
+                        },
+    "authRateLimited":  "Too many attempts. Please wait a moment before trying again.",
+    "@authRateLimited":  {
+                             "description":  "Auth failure when rate limit is exceeded"
+                         },
+    "authNetworkError":  "Network unavailable. Please check your connection and try again.",
+    "@authNetworkError":  {
+                              "description":  "Auth failure caused by offline or network error"
+                          },
+    "authNotConfigured":  "Authentication service is not configured in this build.",
+    "@authNotConfigured":  {
+                               "description":  "Auth failure when backend credentials are missing"
+                           },
+    "authUnknownError":  "An unexpected authentication error occurred. Please try again.",
+    "@authUnknownError":  {
+                              "description":  "Fallback auth failure message"
+                          },
+    "authSessionExpired":  "Your session has expired. Please sign in again.",
+    "@authSessionExpired":  {
+                                "description":  "Message shown when stored auth session expires"
+                            },
+    "authTermsRequired":  "Please agree to the Terms \u0026 Conditions to continue.",
+    "@authTermsRequired":  {
+                               "description":  "Validation warning when registration terms are not accepted"
+                           },
+    "otpCode":  "Verification Code",
+    "@otpCode":  {
+                     "description":  "Label for OTP input field"
+                 },
+    "otpCodeHint":  "Enter the 6-digit code",
+    "@otpCodeHint":  {
+                         "description":  "Placeholder for OTP input field"
+                     },
+    "otpInvalidError":  "Verification code must be at least 6 characters.",
+    "@otpInvalidError":  {
+                             "description":  "Validation error for short or empty OTP"
+                         },
+    "otpSentNotice":  "A verification code has been sent to your email.",
+    "@otpSentNotice":  {
+                           "description":  "Confirmation when OTP email is dispatched"
+                       },
+    "resendVerificationEmail":  "Resend confirmation email",
+    "@resendVerificationEmail":  {
+                                     "description":  "Action button to resend email confirmation"
+                                 },
+    "verificationEmailResent":  "Confirmation email resent successfully.",
+    "@verificationEmailResent":  {
+                                     "description":  "SnackBar confirmation after resending verification email"
+                                 },
+    "resetPasswordTitle":  "Reset Password",
+    "@resetPasswordTitle":  {
+                                "description":  "Header title on forgot password screen"
+                            },
+    "resetPasswordSubtitle":  "Enter your email address and we will send you a reset link.",
+    "@resetPasswordSubtitle":  {
+                                   "description":  "Instructions on forgot password screen"
+                               },
+    "resetPasswordSent":  "Password reset link sent to {email}",
+    "@resetPasswordSent":  {
+                               "description":  "Confirmation after requesting password reset",
+                               "placeholders":  {
+                                                    "email":  {
+                                                                  "type":  "String"
+                                                              }
+                                                }
+                           },
+    "sendResetLink":  "Send Reset Link",
+    "@sendResetLink":  {
+                           "description":  "Button to trigger password reset email"
+                       },
+    "backToLogin":  "Back to Sign In",
+    "@backToLogin":  {
+                         "description":  "Link to navigate back to login screen"
+                     },
+    "rememberMe":  "Remember Me",
+    "@rememberMe":  {
+                        "description":  "Remember me checkbox label on login screen"
+                    },
+    "fullName":  "Full Name",
+    "@fullName":  {
+                      "description":  "Full name input label"
+                  },
+    "fullNameHint":  "Enter your full name",
+    "@fullNameHint":  {
+                          "description":  "Full name input placeholder"
+                      },
+    "importCsvTitle":  "Import CSV",
+    "@importCsvTitle":  {
+                            "description":  "Title for CSV import screen"
+                        },
+    "csvStepProgress":  "Step {current} of {total} · Map columns",
+    "@csvStepProgress":  {
+                             "description":  "Step progress header in CSV import wizard",
+                             "placeholders":  {
+                                                  "current":  {
+                                                                  "type":  "int"
+                                                              },
+                                                  "total":  {
+                                                                "type":  "int"
+                                                            }
+                                              }
+                         },
+    "csvColumnMapping":  "Column Mapping",
+    "@csvColumnMapping":  {
+                              "description":  "Section title for CSV column mapping"
+                          },
+    "csvValidationPreview":  "Validation Preview",
+    "@csvValidationPreview":  {
+                                  "description":  "Section title for CSV validation preview"
+                              },
+    "csvReadyStatus":  "Ready",
+    "@csvReadyStatus":  {
+                            "description":  "CSV row status when valid and ready to import"
+                        },
+    "csvErrorsStatus":  "Errors",
+    "@csvErrorsStatus":  {
+                             "description":  "CSV summary tile label for error rows"
+                         },
+    "csvDuplicateStatus":  "Duplicate",
+    "@csvDuplicateStatus":  {
+                                "description":  "CSV summary tile label for duplicate rows"
+                            },
+    "csvInvalidAmountRow":  "Invalid amount",
+    "@csvInvalidAmountRow":  {
+                                 "description":  "CSV row error when amount cannot be parsed"
+                             },
+    "csvPossibleDuplicateRow":  "Possible duplicate",
+    "@csvPossibleDuplicateRow":  {
+                                     "description":  "CSV row warning when row looks like an existing transaction"
+                                 },
+    "csvInvalidDateRow":  "Invalid date format",
+    "@csvInvalidDateRow":  {
+                               "description":  "CSV row error when date cannot be parsed"
+                           },
+    "csvMissingColumnsError":  "Required columns (Date, Amount) are missing from the CSV file.",
+    "@csvMissingColumnsError":  {
+                                    "description":  "Error when CSV file lacks mandatory columns"
+                                },
+    "csvEmptyFileError":  "The selected CSV file is empty or contains no valid rows.",
+    "@csvEmptyFileError":  {
+                               "description":  "Error when CSV file has no data rows"
+                           },
+    "csvUnsupportedFormatError":  "Unsupported file format. Please select a valid .csv file.",
+    "@csvUnsupportedFormatError":  {
+                                       "description":  "Error when selected file is not a CSV"
+                                   },
+    "csvReadFailedError":  "Could not read the selected CSV file. Please check permissions and try again.",
+    "@csvReadFailedError":  {
+                                "description":  "Error when reading CSV file fails"
+                            },
+    "csvImportFailedError":  "CSV import failed. No transactions were added.",
+    "@csvImportFailedError":  {
+                                  "description":  "Error when importing parsed CSV rows fails"
+                              },
+    "csvSecurityNotice":  "CSV content is treated as data only. Invalid and duplicate rows are skipped safely.",
+    "@csvSecurityNotice":  {
+                               "description":  "Safety notice for CSV formula/data handling"
+                           },
+    "csvImportRowsButton":  "Import {count} rows",
+    "@csvImportRowsButton":  {
+                                 "description":  "Primary button label to import valid CSV rows",
+                                 "placeholders":  {
+                                                      "count":  {
+                                                                    "type":  "int"
+                                                                }
+                                                  }
+                             },
+    "csvImportSuccess":  "{count} transactions imported successfully",
+    "@csvImportSuccess":  {
+                              "description":  "Success message after CSV import completes",
+                              "placeholders":  {
+                                                   "count":  {
+                                                                 "type":  "int"
+                                                             }
+                                               }
+                          },
+    "csvSelectFilePrompt":  "Select another CSV statement file",
+    "@csvSelectFilePrompt":  {
+                                 "description":  "Prompt to pick a CSV file"
+                             },
+    "ocrScannerTitle":  "OCR Receipt Scanner",
+    "@ocrScannerTitle":  {
+                             "description":  "App bar title for OCR receipt scanner"
+                         },
+    "ocrDraftBadge":  "DRAFT",
+    "@ocrDraftBadge":  {
+                           "description":  "Badge indicating OCR result stays an isolated draft"
+                       },
+    "ocrScanningReceipt":  "Scanning receipt...",
+    "@ocrScanningReceipt":  {
+                                "description":  "Loading label while scanning receipt image"
+                            },
+    "ocrScanReceipt":  "Scan Receipt",
+    "@ocrScanReceipt":  {
+                            "description":  "Button label to start receipt scan"
+                        },
+    "ocrPlaceReceiptPrompt":  "Place the receipt inside the frame to scan and extract details",
+    "@ocrPlaceReceiptPrompt":  {
+                                   "description":  "Camera overlay guidance for OCR scanning"
+                               },
+    "ocrDraftReviewTitle":  "Review \u0026 Confirm Draft",
+    "@ocrDraftReviewTitle":  {
+                                 "description":  "Title on OCR draft review screen"
+                             },
+    "ocrConfirmAndSave":  "Confirm \u0026 Save",
+    "@ocrConfirmAndSave":  {
+                               "description":  "Button to promote OCR draft into a confirmed transaction"
+                           },
+    "ocrDiscardDraft":  "Discard Draft",
+    "@ocrDiscardDraft":  {
+                             "description":  "Button to discard an unconfirmed OCR draft"
+                         },
+    "ocrDraftConfirmedSuccess":  "Draft confirmed and saved to transactions",
+    "@ocrDraftConfirmedSuccess":  {
+                                      "description":  "Confirmation after saving OCR draft"
+                                  },
+    "ocrDraftDiscardedNotice":  "Receipt draft discarded. Balances were not affected.",
+    "@ocrDraftDiscardedNotice":  {
+                                     "description":  "Notice when OCR draft is discarded"
+                                 },
+    "ocrScanFailedError":  "Receipt scan failed. Please ensure good lighting and try again.",
+    "@ocrScanFailedError":  {
+                                "description":  "Error when OCR scanning fails"
+                            },
+    "ocrUnreadableReceiptError":  "Could not extract clear amounts from this receipt. Please enter manually.",
+    "@ocrUnreadableReceiptError":  {
+                                       "description":  "Error when OCR returns unreadable text or missing total"
+                                   },
+    "ocrCameraPermissionDenied":  "Camera permission is required to scan receipts.",
+    "@ocrCameraPermissionDenied":  {
+                                       "description":  "Error when camera permission is denied for OCR"
+                                   },
+    "ocrLowConfidenceWarning":  "Low scan confidence. Please verify the merchant and total before confirming.",
+    "@ocrLowConfidenceWarning":  {
+                                     "description":  "Warning when OCR confidence score is low"
+                                 },
+    "ocrNoTextDetected":  "No readable text was detected on the receipt.",
+    "@ocrNoTextDetected":  {
+                               "description":  "Error when OCR detects zero text"
+                           },
+    "aiAssistantTitle":  "AI Financial Assistant",
+    "@aiAssistantTitle":  {
+                              "description":  "App bar title for AI chat screen"
+                          },
+    "aiWelcomeMessage":  "Welcome to BudgetAI Assistant! Ask me about your budget or savings tips and I will share practical guidance.",
+    "@aiWelcomeMessage":  {
+                              "description":  "Initial greeting message in AI chat"
+                          },
+    "aiInputHint":  "Ask about savings, budgets, or spending...",
+    "@aiInputHint":  {
+                         "description":  "Input field hint in AI chat"
+                     },
+    "aiTypingIndicator":  "Analyzing your question...",
+    "@aiTypingIndicator":  {
+                               "description":  "Typing status while AI prepares an advisory response"
+                           },
+    "aiUnavailableError":  "AI assistant is temporarily unavailable. Your financial records are unaffected.",
+    "@aiUnavailableError":  {
+                                "description":  "Error when AI endpoint or model cannot be reached"
+                            },
+    "aiRateLimitedError":  "Too many AI requests. Please wait a moment before sending another question.",
+    "@aiRateLimitedError":  {
+                                "description":  "Error when AI rate limit is reached"
+                            },
+    "aiResponseFailedError":  "Could not generate an insight right now. Please try again.",
+    "@aiResponseFailedError":  {
+                                   "description":  "Error when AI response parsing or generation fails"
+                               },
+    "aiOfflineNotice":  "AI insights require an internet connection, while local balances remain accessible.",
+    "@aiOfflineNotice":  {
+                             "description":  "Notice when user opens AI assistant while offline"
+                         },
+    "aiActionBlockedGuardrail":  "I am an advisory assistant only and cannot execute transfers, pay bills, or cancel subscriptions on your behalf.",
+    "@aiActionBlockedGuardrail":  {
+                                      "description":  "Non-authoritative AI guardrail refusal message"
+                                  },
+    "aiEmptyPromptError":  "Please enter a question for the assistant.",
+    "@aiEmptyPromptError":  {
+                                "description":  "Validation warning when sending an empty AI prompt"
+                            },
+    "transferSelectSourceError":  "Select a source account",
+    "@transferSelectSourceError":  {
+                                       "description":  "Validation error when source account is missing"
+                                   },
+    "transferSameAccountError":  "Destination must differ from the source account",
+    "@transferSameAccountError":  {
+                                      "description":  "Validation error when source and destination transfer accounts are identical"
+                                  },
+    "transferInsufficientBalanceError":  "Insufficient balance in the selected source account.",
+    "@transferInsufficientBalanceError":  {
+                                              "description":  "Error when transfer exceeds available balance"
+                                          },
+    "transactionSavedSuccess":  "Transaction saved successfully",
+    "@transactionSavedSuccess":  {
+                                     "description":  "Confirmation when a new transaction or transfer is saved"
+                                 },
+    "transactionUpdatedSuccess":  "Transaction updated successfully",
+    "@transactionUpdatedSuccess":  {
+                                       "description":  "Confirmation when an existing transaction is updated"
+                                   },
+    "transactionDeletedSuccess":  "Transaction deleted successfully",
+    "@transactionDeletedSuccess":  {
+                                       "description":  "Confirmation when a transaction is deleted"
+                                   },
+    "unableToSaveError":  "Unable to save: {reason}",
+    "@unableToSaveError":  {
+                               "description":  "Generic save error with reason",
+                               "placeholders":  {
+                                                    "reason":  {
+                                                                   "type":  "String"
+                                                               }
+                                                }
+                           },
+    "darkModeLabel":  "Dark Mode",
+    "@darkModeLabel":  {
+                           "description":  "Dark theme setting label"
+                       },
+    "lightModeLabel":  "Light Mode",
+    "@lightModeLabel":  {
+                            "description":  "Light theme setting label"
+                        }
 }

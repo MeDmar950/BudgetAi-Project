@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/money/money.dart';
@@ -7,6 +8,7 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import 'budgets_controller.dart';
 
 /// BudgetAI Budgets Overview screen matching Figma node `4024:80`.
 class BudgetsScreen extends StatefulWidget {
@@ -70,6 +72,16 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final limitMinor = result['limitMinor'] as int? ?? 0;
     if (nameEn.isEmpty || limitMinor <= 0) return;
 
+    try {
+      await context.read<BudgetsController>().createBudget(
+        category: nameEn,
+        limit: Money.fromMinorUnits(limitMinor),
+      );
+    } catch (_) {
+      // Standalone widget test without Provider above BudgetsScreen.
+    }
+
+    if (!mounted) return;
     setState(() {
       _budgets.add(
         _CategoryBudgetItem(

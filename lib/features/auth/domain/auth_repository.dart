@@ -53,6 +53,13 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  /// Starts the browser-based Google OAuth (PKCE) sign-in flow.
+  ///
+  /// Returns `true` when the OAuth browser flow was launched (actual session
+  /// completion arrives via [watchAuthState]), or `false` when the flow was
+  /// cancelled/dismissed before launching.
+  Future<bool> signInWithGoogle();
+
   /// Register a new user with email, password, and optional display name.
   Future<SignUpResult> signUpWithEmail({
     required String email,
@@ -71,6 +78,9 @@ abstract interface class AuthRepository {
 
   /// Send a password recovery email.
   Future<void> resetPasswordForEmail({required String email});
+
+  /// Update the authenticated user's display name.
+  Future<UserSession> updateDisplayName(String displayName);
 
   /// Sign out current session.
   Future<void> signOut();

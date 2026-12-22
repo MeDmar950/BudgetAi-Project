@@ -1,81 +1,162 @@
 import 'package:budget_ai/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import 'core/config/supabase_config.dart';
+import 'core/di/app_dependencies.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/app_routes.dart';
+import 'core/state/app_settings_controller.dart';
 import 'core/theme/app_theme.dart';
+import 'features/accounts/data/mock_accounts_repository.dart';
+import 'features/accounts/presentation/accounts_controller.dart';
+import 'features/ai_assistant/data/ai_client.dart';
 import 'features/auth/data/mock_auth_repository.dart';
+import 'features/auth/domain/auth_repository.dart';
+import 'features/auth/presentation/auth_controller.dart';
+import 'features/budgets/data/mock_budgets_repository.dart';
+import 'features/budgets/presentation/budgets_controller.dart';
+import 'features/settings/domain/profile_repository.dart';
+import 'features/transactions/domain/transaction_repository.dart';
+import 'features/transactions/presentation/transactions_controller.dart';
+import 'features/transactions/presentation/transactions_provider.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const BudgetAiApp());
+  final dependencies = await AppDependencies.bootstrap();
+  runApp(
+    BudgetAiApp(
+      dependencies: dependencies,
+      redirectAuthenticatedFromAuth: true,
+    ),
+  );
 }
 
 class BudgetAiApp extends StatefulWidget {
-  const BudgetAiApp({super.key, this.initialLocation = AppRoutes.splash});
+  const BudgetAiApp({
+    super.key,
+    this.initialLocation = AppRoutes.splash,
+    this.dependencies,
+    this.redirectAuthenticatedFromAuth = false,
+  });
 
   final String initialLocation;
+  final AppDependencies? dependencies;
+  final bool redirectAuthenticatedFromAuth;
 
   @override
   State<BudgetAiApp> createState() => _BudgetAiAppState();
 }
 
 class _BudgetAiAppState extends State<BudgetAiApp> {
-  Locale _locale = const Locale('ar'); // Default to Egypt-first Arabic (RTL)
-  ThemeMode _themeMode = ThemeMode.dark;
-  late final MockAuthRepository _authRepository;
+  late final AppDependencies _dependencies;
+  late final bool _ownsDependencies;
   late final GoRouter _router;
+  late TransactionsController _transactionsController;
+  bool _hasTransactionsController = false;
 
   @override
   void initState() {
     super.initState();
-    _authRepository = MockAuthRepository();
+    _ownsDependencies = widget.dependencies == null;
+    _dependencies = widget.dependencies ?? AppDependencies.defaults();
+    _dependencies.authController.addListener(_syncTransactionsController);
+    _syncTransactionsController();
     _router = createAppRouter(
-      onToggleLanguage: _toggleLocale,
-      getLocale: () => _locale,
-      onToggleTheme: _toggleTheme,
-      getThemeMode: () => _themeMode,
-      authRepository: _authRepository,
+      dependencies: _dependencies,
       initialLocation: widget.initialLocation,
+      redirectAuthenticatedFromAuth: widget.redirectAuthenticatedFromAuth,
     );
+  }
+
+  void _syncTransactionsController() {
+    final session = _dependencies.authController.session;
+    final isLocalMock =
+        _dependencies.authRepository is MockAuthRepository &&
+        !SupabaseConfig.isInitialized;
+    final desiredOwnerId = isLocalMock ? 'mock-user' : (session?.userId ?? '');
+
+    if (!_hasTransactionsController ||
+        _transactionsController.ownerId != desiredOwnerId) {
+      if (_hasTransactionsController) {
+        _transactionsController.dispose();
+      }
+      _transactionsController = TransactionsController(
+        repository: _dependencies.transactionsRepository,
+        ownerId: desiredOwnerId,
+      );
+      _hasTransactionsController = true;
+      if (mounted) setState(() {});
+    }
   }
 
   @override
   void dispose() {
-    _authRepository.dispose();
+    _dependencies.authController.removeListener(_syncTransactionsController);
+    if (_hasTransactionsController) {
+      _transactionsController.dispose();
+    }
     _router.dispose();
+    if (_ownsDependencies) {
+      _dependencies.dispose();
+    }
     super.dispose();
-  }
-
-  void _toggleLocale() {
-    setState(() {
-      _locale = _locale.languageCode == 'ar'
-          ? const Locale('en')
-          : const Locale('ar');
-    });
-  }
-
-  void _toggleTheme() {
-    setState(() {
-      _themeMode = _themeMode == ThemeMode.dark
-          ? ThemeMode.light
-          : ThemeMode.dark;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'BudgetAI',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: _themeMode,
-      locale: _locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      routerConfig: _router,
+    return MultiProvider(
+      providers: [
+        Provider<AppDependencies>.value(value: _dependencies),
+        ChangeNotifierProvider<AppSettingsController>.value(
+          value: _dependencies.settingsController,
+        ),
+        ChangeNotifierProvider<AuthController>.value(
+          value: _dependencies.authController,
+        ),
+        ChangeNotifierProvider<MockAccountsRepository>.value(
+          value: _dependencies.accountsRepository,
+        ),
+        ChangeNotifierProvider<AccountsController>.value(
+          value: _dependencies.accountsController,
+        ),
+        ChangeNotifierProvider<TransactionsController>.value(
+          value: _transactionsController,
+        ),
+        ChangeNotifierProvider<BudgetsController>.value(
+          value: _dependencies.budgetsController,
+        ),
+        Provider<AuthRepository>.value(value: _dependencies.authRepository),
+        Provider<ProfileRepository>.value(
+          value: _dependencies.profileRepository,
+        ),
+        Provider<TransactionRepository>.value(
+          value: _dependencies.transactionsRepository,
+        ),
+        Provider<MockBudgetsRepository>.value(
+          value: _dependencies.budgetsRepository,
+        ),
+        Provider<AiClient>.value(value: _dependencies.aiClient),
+      ],
+      child: TransactionsProvider(
+        controller: _transactionsController,
+        child: Consumer<AppSettingsController>(
+          builder: (context, settings, _) {
+            return MaterialApp.router(
+              title: 'BudgetAI',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: settings.themeMode,
+              locale: settings.locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              routerConfig: _router,
+            );
+          },
+        ),
+      ),
     );
   }
 }

@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/state/app_settings_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import 'auth_controller.dart';
 
 /// Animated obsidian brand splash screen shown on app launch.
 class SplashScreen extends StatefulWidget {
@@ -39,6 +42,22 @@ class _SplashScreenState extends State<SplashScreen> {
 
   void _navigateNext() {
     if (!mounted) return;
+    AppSettingsController? settings;
+    AuthController? auth;
+    try {
+      settings = context.read<AppSettingsController>();
+      auth = context.read<AuthController>();
+    } catch (_) {
+      settings = null;
+      auth = null;
+    }
+
+    if (settings != null && settings.onboardingCompleted) {
+      context.go(
+        (auth?.isAuthenticated ?? false) ? AppRoutes.accounts : AppRoutes.login,
+      );
+      return;
+    }
     context.go(AppRoutes.onboarding);
   }
 

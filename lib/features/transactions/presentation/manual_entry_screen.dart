@@ -9,11 +9,15 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../data/mock_transactions_repository.dart';
 import '../domain/transaction.dart';
+import '../domain/transaction_repository.dart';
+import 'transactions_controller.dart';
+import 'transactions_provider.dart';
 
 class ManualEntryScreen extends StatefulWidget {
-  const ManualEntryScreen({super.key, this.transaction});
+  const ManualEntryScreen({super.key, this.transaction, this.controller});
 
   final Transaction? transaction;
+  final TransactionsController? controller;
 
   @override
   State<ManualEntryScreen> createState() => _ManualEntryScreenState();
@@ -24,7 +28,9 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
   final _amountController = TextEditingController();
   final _merchantController = TextEditingController();
   final _noteController = TextEditingController();
-  final _repository = MockTransactionsRepository.instance;
+  TransactionsController? _controller;
+  List<TransactionAccountOption> _accounts = [];
+  bool _ownsController = false;
 
   late TransactionType _type;
   late String _sourceAccount;
@@ -33,6 +39,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
   late DateTime _dateTime;
   bool _isRecurring = false;
   bool _trackInBudget = true;
+  bool _isSaving = false;
 
   static const _categories = [
     ('Dining & Drinks', 'طعام ومشروبات', Icons.local_cafe_outlined),
@@ -71,10 +78,39 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
 
   @override
   void dispose() {
+    if (_ownsController) _controller?.dispose();
     _amountController.dispose();
     _merchantController.dispose();
     _noteController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inherited = TransactionsProvider.maybeOf(context);
+    final next = widget.controller ?? inherited;
+    if (!identical(next, _controller)) {
+      if (_ownsController) _controller?.dispose();
+      _controller = next;
+      _ownsController = false;
+      if (_controller == null) {
+        _controller = TransactionsController(
+          repository: MockTransactionsRepository.instance,
+          ownerId: 'mock-user',
+        );
+        _ownsController = true;
+      }
+      _loadAccounts();
+    }
+  }
+
+  Future<void> _loadAccounts() async {
+    try {
+      final accounts = await _controller?.getAccountOptions();
+      if (!mounted || accounts == null) return;
+      setState(() => _accounts = accounts);
+    } catch (_) {}
   }
 
   Future<void> _pickAccount({required bool source}) async {
@@ -86,14 +122,14 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (final account in MockTransactionsRepository.accounts)
+            for (final account in _accounts)
               if (!(_type == TransactionType.transfer &&
                   (source
                       ? account.id == _destinationAccount
                       : account.id == _sourceAccount)))
                 ListTile(
                   leading: const Icon(Icons.account_balance_wallet_outlined),
-                  title: Text(isArabic ? account.nameAr : account.nameEn),
+                    title: Text(account.localizedName(isArabic)),
                   trailing:
                       (source ? _sourceAccount : _destinationAccount) ==
                           account.id
@@ -142,6 +178,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_isSaving || _controller == null) return;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     if (_sourceAccount.isEmpty) {
@@ -175,6 +212,14 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
         _amountController.text.replaceAll(',', '').trim(),
       );
       if (!amount.isPositive) throw const FormatException();
+      if (_accounts.isEmpty) {
+        throw ArgumentError(
+          isArabic
+              ? 'لا توجد حسابات نشطة متاحة'
+              : 'No active accounts are available',
+        );
+      }
+      setState(() => _isSaving = true);
       final merchantText = _merchantController.text.trim();
       final noteText = _noteController.text.trim();
       final combinedDescription = [
@@ -185,7 +230,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
         id:
             widget.transaction?.id ??
             'tx-${DateTime.now().microsecondsSinceEpoch}',
-        ownerId: 'mock-user',
+        ownerId: _controller!.ownerId,
         amount: amount,
         type: _type,
         accountId: _sourceAccount,
@@ -197,12 +242,29 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
         dateTime: _dateTime,
         isDraft: false,
       );
-      if (_isEdit) {
-        await _repository.updateTransaction(transaction);
+      bool saved;
+      if (_type == TransactionType.transfer) {
+        saved = await _controller!.createTransfer(
+          sourceAccountId: _sourceAccount,
+          destinationAccountId: _destinationAccount!,
+          amountMinor: amount.minorUnits,
+          category: 'Transfer',
+          description: combinedDescription,
+          occurredAt: _dateTime,
+          currencyCode: amount.currency.code,
+        );
+      } else if (_isEdit) {
+        saved = await _controller!.update(transaction);
       } else {
-        await _repository.createTransaction(transaction);
+        saved = await _controller!.create(transaction);
       }
       if (!mounted) return;
+      if (!saved) {
+        throw StateError(
+          _controller!.error ??
+              (isArabic ? 'تعذر حفظ المعاملة' : 'Unable to save transaction'),
+        );
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -218,9 +280,11 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
       );
       context.pop();
     } on FormatException {
+      if (mounted) setState(() => _isSaving = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l10n.invalidAmount)));
     } on ArgumentError catch (error) {
+      if (mounted) setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -230,12 +294,25 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
           ),
         ),
       );
+    } catch (error) {
+      if (mounted) setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تعذر حفظ المعاملة'
+                : 'Unable to save transaction',
+          ),
+        ),
+      );
     }
   }
 
   String _accountName(String id, bool isArabic) {
-    final account = _repository.accountById(id);
-    return account == null ? id : (isArabic ? account.nameAr : account.nameEn);
+    for (final account in _accounts) {
+      if (account.id == id) return account.localizedName(isArabic);
+    }
+    return id;
   }
 
   @override
@@ -673,7 +750,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                               size: 18,
                               color: AppColors.onPrimary,
                             ),
-                            onPressed: _save,
+                            onPressed: _isSaving ? null : _save,
                           ),
                           const SizedBox(height: 14),
                           FigmaPrivacyFooter(

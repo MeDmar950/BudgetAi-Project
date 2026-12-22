@@ -1,3 +1,4 @@
+import 'package:budget_ai/core/money/currency.dart';
 import 'package:budget_ai/core/money/money.dart';
 
 /// Supported financial account channels in Egypt and BudgetAI.
@@ -48,11 +49,11 @@ final class Account {
   Account copyWith({
     String? id,
     String? name,
-    String? nameAr,
+    Object? nameAr = _sentinel,
     AccountType? type,
     Money? initialBalance,
-    String? subtitle,
-    String? subtitleAr,
+    Object? subtitle = _sentinel,
+    Object? subtitleAr = _sentinel,
     bool? includeInTotal,
     bool? isArchived,
     DateTime? createdAt,
@@ -60,15 +61,96 @@ final class Account {
     return Account(
       id: id ?? this.id,
       name: name ?? this.name,
-      nameAr: nameAr ?? this.nameAr,
+      nameAr: identical(nameAr, _sentinel) ? this.nameAr : nameAr as String?,
       type: type ?? this.type,
       initialBalance: initialBalance ?? this.initialBalance,
-      subtitle: subtitle ?? this.subtitle,
-      subtitleAr: subtitleAr ?? this.subtitleAr,
+      subtitle: identical(subtitle, _sentinel)
+          ? this.subtitle
+          : subtitle as String?,
+      subtitleAr: identical(subtitleAr, _sentinel)
+          ? this.subtitleAr
+          : subtitleAr as String?,
       includeInTotal: includeInTotal ?? this.includeInTotal,
       isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
     );
+  }
+
+  static const Object _sentinel = Object();
+
+  /// Serializes this account using integer minor units for the balance.
+  Map<String, Object?> toJson() {
+    return <String, Object?>{
+      'id': id,
+      'name': name,
+      'nameAr': nameAr,
+      'type': type.name,
+      'initialBalanceMinor': initialBalance.minorUnits,
+      'currencyCode': initialBalance.currency.code,
+      'subtitle': subtitle,
+      'subtitleAr': subtitleAr,
+      'includeInTotal': includeInTotal,
+      'isArchived': isArchived,
+      'createdAt': createdAt.toUtc().toIso8601String(),
+    };
+  }
+
+  /// Restores an account previously written by [toJson].
+  factory Account.fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final name = json['name'];
+    final initialBalanceMinor = json['initialBalanceMinor'];
+    final createdAt = DateTime.tryParse('${json['createdAt']}');
+
+    if (id is! String || id.trim().isEmpty) {
+      throw const FormatException('Stored account is missing a valid id.');
+    }
+    if (name is! String || name.trim().isEmpty) {
+      throw const FormatException('Stored account is missing a valid name.');
+    }
+    if (initialBalanceMinor is! int) {
+      throw const FormatException(
+        'Stored account balance must use integer minor units.',
+      );
+    }
+    if (createdAt == null) {
+      throw const FormatException('Stored account has an invalid createdAt.');
+    }
+
+    final currencyCode = json['currencyCode'];
+    final currency = currencyCode == Currency.egp.code
+        ? Currency.egp
+        : Currency(
+            code: currencyCode is String && currencyCode.trim().isNotEmpty
+                ? currencyCode.trim()
+                : Currency.egp.code,
+            symbolEn: currencyCode is String && currencyCode.trim().isNotEmpty
+                ? currencyCode.trim()
+                : Currency.egp.symbolEn,
+            symbolAr: Currency.egp.symbolAr,
+          );
+
+    return Account(
+      id: id,
+      name: name,
+      nameAr: _optionalString(json['nameAr']),
+      type: AccountType.values.firstWhere(
+        (type) => type.name == json['type'],
+        orElse: () => AccountType.other,
+      ),
+      initialBalance: Money.fromMinorUnits(initialBalanceMinor, currency),
+      subtitle: _optionalString(json['subtitle']),
+      subtitleAr: _optionalString(json['subtitleAr']),
+      includeInTotal: json['includeInTotal'] != false,
+      isArchived: json['isArchived'] == true,
+      createdAt: createdAt,
+    );
+  }
+
+  static String? _optionalString(Object? value) {
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   @override

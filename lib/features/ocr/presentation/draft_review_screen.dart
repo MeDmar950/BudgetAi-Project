@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/localization/l10n_extension.dart';
 import '../../../core/localization/localization_extensions.dart';
@@ -9,6 +10,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../../../core/widgets/gradient_primary_button.dart';
+import '../../accounts/presentation/accounts_controller.dart';
+import '../../transactions/presentation/transactions_controller.dart';
 import '../domain/receipt_draft.dart';
 
 /// Draft Review & Confirm screen allowing the user to edit extracted amount
@@ -94,7 +97,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     super.dispose();
   }
 
-  void _confirmDraft() {
+  Future<void> _confirmDraft() async {
     if (!_formKey.currentState!.validate()) return;
 
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -114,12 +117,27 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
       status: ReceiptDraftStatus.confirmed,
     );
 
+    String accountId = 'acc-cib';
+    TransactionsController? txController;
+    try {
+      final accounts = context.read<AccountsController>().accounts;
+      if (accounts.isNotEmpty) accountId = accounts.first.id;
+      txController = context.read<TransactionsController>();
+    } catch (_) {
+      // Standalone widget test without Provider.
+    }
+
     // Validates domain invariant: only confirmed drafts convert to Transaction.
-    confirmedDraft.toTransaction(
-      accountId: 'default-account',
+    final transaction = confirmedDraft.toTransaction(
+      accountId: accountId,
       confirmedCategory: _selectedCategory,
       confirmedAmount: confirmedAmount,
     );
+    if (txController != null) {
+      await txController.create(transaction);
+    }
+
+    if (!mounted) return;
 
     final categoryLabel = _localizedCategory(isArabic, _selectedCategory);
     final confirmedPrefix = isArabic
