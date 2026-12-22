@@ -1,15 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../accounts/presentation/accounts_controller.dart';
-import '../../budgets/presentation/budgets_controller.dart';
-import '../../transactions/domain/balance_calculator.dart';
-import '../../transactions/presentation/transactions_controller.dart';
 import '../data/ai_client.dart';
 import 'widgets/ai_insight_bubble.dart';
 
@@ -86,30 +81,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
     _scrollToBottom();
 
-    AiFinancialSnapshot? snapshot;
-    try {
-      final accountsCtrl = context.read<AccountsController>();
-      final txCtrl = context.read<TransactionsController>();
-      final budgetsCtrl = context.read<BudgetsController>();
-      final txs = txCtrl.transactions;
-      final cashFlow = BalanceCalculator.calculateCashFlow(transactions: txs);
-      snapshot = AiFinancialSnapshot(
-        totalBalance: accountsCtrl.totalBalance(txs),
-        monthlyIncome: cashFlow.totalIncome,
-        monthlyExpense: cashFlow.totalExpense,
-        overBudgetCategories: budgetsCtrl.activeAlerts
-            .map((a) => a.category)
-            .toList(growable: false),
-      );
-    } catch (_) {
-      snapshot = null;
-    }
-
-    final reply = await _client.sendMessage(
-      text,
-      isArabic: isArabic,
-      snapshot: snapshot,
-    );
+    final reply = await _client.sendMessage(text, isArabic: isArabic);
     if (!mounted) return;
 
     setState(() {
