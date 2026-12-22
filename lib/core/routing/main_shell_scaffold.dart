@@ -54,7 +54,9 @@ class MainShellScaffold extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: navigationShell,
       bottomNavigationBar: SafeArea(
         top: false,

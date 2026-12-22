@@ -31,7 +31,7 @@ void main() {
       await tester.tap(find.byKey(const Key('nav_tab_3')));
       await tester.pumpAndSettle();
       expect(find.text('التحليلات'), findsWidgets);
-      expect(find.text('الإنفاق المتوقع بنهاية الفترة'), findsOneWidget);
+      expect(find.text('ملخص التدفق النقدي'), findsOneWidget);
 
       // Switch to Settings tab
       await tester.tap(find.byKey(const Key('nav_tab_4')));

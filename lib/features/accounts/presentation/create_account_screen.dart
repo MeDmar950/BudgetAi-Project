@@ -307,7 +307,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                             physics: const NeverScrollableScrollPhysics(),
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,
-                            childAspectRatio: 1.55,
+                            childAspectRatio: 1.0,
                             children: _types.map((type) {
                               final selected = type == _selectedType;
                               return GlassCard(

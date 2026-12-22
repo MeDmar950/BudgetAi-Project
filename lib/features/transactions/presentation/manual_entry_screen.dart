@@ -671,12 +671,14 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      isArabic
-                                          ? 'تضمين في متابعة الميزانية'
-                                          : 'Include in budget envelope',
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
+                                    Expanded(
+                                      child: Text(
+                                        isArabic
+                                            ? 'تضمين في متابعة الميزانية'
+                                            : 'Include in budget envelope',
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
                                     ),
                                     Switch(

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -132,7 +133,7 @@ class AppDependencies {
 
   /// Synchronous zero-I/O defaults for widget construction without async
   /// bootstrap (preserves `const BudgetAiApp()` compatibility).
-  factory AppDependencies.defaults() {
+  factory AppDependencies.defaults({Locale? initialLocale}) {
     final authRepository = MockAuthRepository.demo();
     final localBudgetsRepo = MockBudgetsRepository();
     final accountsController = AccountsController(
@@ -140,7 +141,9 @@ class AppDependencies {
     )..load();
     return AppDependencies._(
       dataSourceMode: DataSourceMode.localOnly,
-      settingsController: AppSettingsController(),
+      settingsController: AppSettingsController(
+        initialLocale: initialLocale ?? const Locale('ar'),
+      ),
       authRepository: authRepository,
       authController: AuthController(repository: authRepository),
       profileRepository: MockProfileRepository(),

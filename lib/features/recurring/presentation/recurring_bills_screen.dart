@@ -401,7 +401,10 @@ class _RecurringBillTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -420,22 +423,25 @@ class _RecurringBillTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (bill.nextDueDate != null) ...[
-                          const SizedBox(width: 8),
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 12,
-                            color: textSecondary,
+                        if (bill.nextDueDate != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.calendar_today_outlined,
+                                size: 12,
+                                color: textSecondary,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '$dueDayLabel ${bill.dayOfMonth}',
+                                style: TextStyle(
+                                  color: textSecondary,
+                                  fontSize: AppTypography.fontCaptionSm,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 3),
-                          Text(
-                            '$dueDayLabel ${bill.dayOfMonth}',
-                            style: TextStyle(
-                              color: textSecondary,
-                              fontSize: AppTypography.fontCaptionSm,
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ],

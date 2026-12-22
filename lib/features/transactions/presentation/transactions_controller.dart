@@ -7,6 +7,9 @@ import '../domain/transaction_repository.dart';
 
 enum TransactionTypeFilter { all, income, expense, transfer }
 
+/// Time window used by [AnalyticsScreen] for live cash-flow aggregations.
+enum AnalyticsPeriod { week, month, threeMonths }
+
 final class TransactionsController extends ChangeNotifier {
   TransactionsController({
     required this.repository,
@@ -31,6 +34,20 @@ final class TransactionsController extends ChangeNotifier {
   bool _disposed = false;
 
   List<Transaction> get transactions => List.unmodifiable(_transactions);
+
+  /// Returns transactions falling within [period] relative to [now].
+  List<Transaction> inPeriod(AnalyticsPeriod period, {DateTime? now}) {
+    final reference = now ?? DateTime.now();
+    final days = switch (period) {
+      AnalyticsPeriod.week => 7,
+      AnalyticsPeriod.month => 30,
+      AnalyticsPeriod.threeMonths => 90,
+    };
+    final cutoff = reference.subtract(Duration(days: days));
+    return _transactions
+        .where((tx) => !tx.dateTime.isBefore(cutoff))
+        .toList(growable: false);
+  }
   bool get isLoading => _isLoading;
   String? get error => _error;
   String get searchQuery => _searchQuery;

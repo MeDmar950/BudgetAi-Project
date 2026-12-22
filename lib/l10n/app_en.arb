@@ -943,5 +943,65 @@
     "lightModeLabel":  "Light Mode",
     "@lightModeLabel":  {
                             "description":  "Light theme setting label"
-                        }
+                        },
+    "loadingData":  "Loading your data...",
+    "@loadingData":  {
+                         "description":  "Loading state message"
+                     },
+    "somethingWentWrong":  "Something went wrong",
+    "@somethingWentWrong":  {
+                                "description":  "Error state title"
+                            },
+    "dataLoadError":  "We couldn\u0027t load your data. Check your connection and try again.",
+    "checkConnectionRetry":  "Please check your connection and try again.",
+    "failedToLoadAccounts":  "Failed to load accounts",
+    "loadingAccounts":  "Loading accounts...",
+    "failedToLoadAnalytics":  "Failed to load analytics",
+    "loadingAnalytics":  "Loading analytics...",
+    "failedToLoadTransactions":  "Failed to load transactions",
+    "loadingTransactions":  "Loading transactions...",
+    "@dataLoadError":  {
+                           "description":  "Error state message when data fails to load"
+                       },
+    "nothingHereYet":  "Nothing here yet",
+    "@nothingHereYet":  {
+                            "description":  "Generic empty state title"
+                        },
+    "noBudgetsSubtitle":  "Add your first budget to start tracking your monthly limits.",
+    "@noBudgetsSubtitle":  {
+                               "description":  "Empty state subtitle for budgets"
+                           },
+    "budgetAdded":  "Budget added",
+    "@budgetAdded":  {
+                         "description":  "Confirmation after adding a budget"
+                     },
+    "budgetUpdated":  "Budget updated",
+    "@budgetUpdated":  {
+                           "description":  "Confirmation after updating a budget"
+                       },
+    "budgetDeleted":  "Budget deleted",
+    "@budgetDeleted":  {
+                           "description":  "Confirmation after deleting a budget"
+                       },
+    "noRecurringBillsYet":  "No recurring bills yet",
+    "noRecurringBillsSubtitle":  "Add your rent or subscriptions to track them easily.",
+    "@noRecurringBillsYet":  {
+                                 "description":  "Empty state title for recurring bills"
+                             },
+    "addRecurringBill":  "Add Bill",
+    "@addRecurringBill":  {
+                              "description":  "Action to add a recurring bill"
+                          },
+    "noAnalyticsData":  "No analytics yet",
+    "@noAnalyticsData":  {
+                             "description":  "Empty state title for analytics"
+                         },
+    "noAnalyticsDataSubtitle":  "Add transactions and your spending insights will appear here.",
+    "@noAnalyticsDataSubtitle":  {
+                                     "description":  "Empty state subtitle for analytics"
+                                 },
+    "clearFilters":  "Clear filters",
+    "@clearFilters":  {
+                          "description":  "Action to clear active filters"
+                      }
 }

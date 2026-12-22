@@ -669,21 +669,25 @@ class _DashboardAccountCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryContainer,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        account.type.label(isArabic),
-                        style: const TextStyle(
-                          fontSize: AppTypography.fontMicro,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryLight,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          account.type.label(isArabic),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: AppTypography.fontMicro,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryLight,
+                          ),
                         ),
                       ),
                     ),
@@ -1342,20 +1346,27 @@ class _FinancialHealthCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.monitor_heart_outlined,
-                    size: 18,
-                    color: AppColors.primaryLight,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    isArabic ? 'الصحة المالية' : 'Financial Health',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ],
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.monitor_heart_outlined,
+                      size: 18,
+                      color: AppColors.primaryLight,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        isArabic ? 'الصحة المالية' : 'Financial Health',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(

@@ -5,11 +5,7 @@ import '../theme/app_colors.dart';
 
 /// Frosted brand header matching Figma's Onboarding, Login, and Sign Up headers.
 class FigmaBrandHeader extends StatelessWidget {
-  const FigmaBrandHeader({
-    super.key,
-    this.trailing,
-    this.title = 'BudgetAI',
-  });
+  const FigmaBrandHeader({super.key, this.trailing, this.title = 'BudgetAI'});
 
   final Widget? trailing;
   final String title;
@@ -40,19 +36,14 @@ class FigmaBrandHeader extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppColors.surfaceElevated,
-              border: Border.all(
-                color: const Color(0x66464554),
-                width: 1,
-              ),
+              border: Border.all(color: const Color(0x66464554), width: 1),
             ),
             clipBehavior: Clip.antiAlias,
             child: Image.asset(
               AppAssets.brandAvatar,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Image.asset(
-                AppAssets.logo,
-                fit: BoxFit.cover,
-              ),
+              errorBuilder: (_, _, _) =>
+                  Image.asset(AppAssets.logo, fit: BoxFit.cover),
             ),
           ),
           const SizedBox(width: 8),
@@ -194,10 +185,8 @@ class FigmaTabHeader extends StatelessWidget {
             child: Image.asset(
               AppAssets.brandAvatar,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Image.asset(
-                AppAssets.logo,
-                fit: BoxFit.cover,
-              ),
+              errorBuilder: (_, _, _) =>
+                  Image.asset(AppAssets.logo, fit: BoxFit.cover),
             ),
           ),
           const SizedBox(width: 10),
@@ -299,10 +288,7 @@ class FigmaSubHeader extends StatelessWidget {
 }
 
 class _CircleIconButton extends StatelessWidget {
-  const _CircleIconButton({
-    required this.icon,
-    required this.onTap,
-  });
+  const _CircleIconButton({required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;
@@ -347,11 +333,7 @@ class FigmaPrivacyFooter extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(
-          Icons.lock_outline_rounded,
-          size: 13,
-          color: AppColors.mint,
-        ),
+        const Icon(Icons.lock_outline_rounded, size: 13, color: AppColors.mint),
         const SizedBox(width: 6),
         Flexible(
           child: Text(

@@ -37,11 +37,13 @@ class BudgetAiApp extends StatefulWidget {
   const BudgetAiApp({
     super.key,
     this.initialLocation = AppRoutes.splash,
+    this.initialLocale,
     this.dependencies,
     this.redirectAuthenticatedFromAuth = false,
   });
 
   final String initialLocation;
+  final Locale? initialLocale;
   final AppDependencies? dependencies;
   final bool redirectAuthenticatedFromAuth;
 
@@ -60,7 +62,9 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
   void initState() {
     super.initState();
     _ownsDependencies = widget.dependencies == null;
-    _dependencies = widget.dependencies ?? AppDependencies.defaults();
+    _dependencies =
+        widget.dependencies ??
+        AppDependencies.defaults(initialLocale: widget.initialLocale);
     _dependencies.authController.addListener(_syncTransactionsController);
     _syncTransactionsController();
     _router = createAppRouter(

@@ -130,10 +130,15 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              isArabic ? 'ملخص الالتزامات' : 'Summary Metrics',
-                              style: Theme.of(context).textTheme.titleLarge,
+                            Expanded(
+                              child: Text(
+                                isArabic ? 'ملخص الالتزامات' : 'Summary Metrics',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             CopilotStatusChip(
                               label: isArabic ? 'تتبع تلقائي' : 'Autopay Sync',
                               compact: true,
@@ -690,12 +695,17 @@ class _BillsTrackerScreenState extends State<BillsTrackerScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              isArabic
-                                  ? 'الالتزامات القادمة'
-                                  : 'Upcoming Commitments',
-                              style: Theme.of(context).textTheme.titleLarge,
+                            Expanded(
+                              child: Text(
+                                isArabic
+                                    ? 'الالتزامات القادمة'
+                                    : 'Upcoming Commitments',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               isArabic ? '4 عناصر' : '4 items',
                               style: const TextStyle(
