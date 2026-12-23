@@ -1,6 +1,6 @@
-# BudgetAI — Egypt-First Personal Finance App (Phase 2)
+# BudgetAI — Egypt-First Personal Finance App (Final Submission — Group 8)
 
-BudgetAI is a smart personal finance Flutter application tailored for Egypt, supporting **Arabic (RTL)** and **English (LTR)**, **Egyptian Pound (EGP)** integer minor units (`Money`), Dark & Light Material 3 themes inspired by our Figma Obsidian Glassmorphism design, and a clean repository architecture powered purely by local Dart mock data for Phase 2.
+**BudgetAI** is a full-stack Flutter personal finance application tailored for Egypt, supporting **Arabic (RTL)** and **English (LTR)**, **Egyptian Pound (EGP)** integer minor units (`Money`), Dark & Light Material 3 themes inspired by our Obsidian Glassmorphism design, and a **Hybrid Persistence Architecture** powered by **Supabase PostgreSQL (with Row-Level Security)** and automatic **Local-First (`SharedPreferences`) fallback**.
 
 ---
 
@@ -16,41 +16,65 @@ BudgetAI is a smart personal finance Flutter application tailored for Egypt, sup
 
 ---
 
-## ✨ Implemented Features (Phase 2 — Pure Mock Data UI)
+## ✨ Key Implemented Features
 
-- **Design System & Custom Assets**: Centralized `AppColors`, `AppTypography`, `AppSpacing`, `AppTheme` (Dark & Light), Cairo fonts, custom app launcher icons, and reusable widgets (`GlassCard`, `GradientPrimaryButton`, `AppTextField`, `EmptyStateWidget`, `ErrorStateWidget`, `LoadingStateWidget`, `MoneyDisplay`).
-- **Full Navigation Shell (`go_router`)**: 5-tab floating glassmorphic bottom dock + deep-flow routes (`Splash`, `Onboarding`, `Login`, `Register`, `Forgot Password`, `Accounts List`, `Create Account`, `Add/Edit Transaction`, `Transaction Details`, `Create Budget`, `Quick Budgets`, `Bills Tracker`, `Recurring Bills`, `OCR Scanner`, `Draft Review`, `AI Assistant Chat`, `Import CSV`).
-- **Accounts & Dashboard**: `MockAccountsRepository` (CIB Bank, Cash, Vodafone Cash, InstaPay) with Add/Edit/Archive/Delete BottomSheet and deterministic total balance calculation.
-- **Transactions Ledger**: `MockTransactionsRepository` with live Search, Type Filters (`All / Income / Expense / Transfer`), `EmptyStateWidget`, Add/Edit screen enforcing distinct accounts on transfers, and Transaction Details screen.
-- **Budgets & Categories**: `MockBudgetsRepository`, `BudgetModel`, animated progress bars (`AnimatedContainer`) shifting green / yellow / red, and Add/Edit/Delete form sheet.
-- **Analytics & Cash Flow**: Live `BalanceCalculator` cash flow overview (strictly excluding internal transfers and drafts), custom spend trajectory curve, and dynamic category breakdown.
-- **OCR Receipt Scanner & Recurring Bills**: Simulated OCR receipt scanning -> isolated Draft Review & Confirm flow (`SnackBar`), plus Recurring Bills & Subscriptions list with Add Bill dialog.
-- **AI Financial Assistant**: Interactive advisory chat (`AiChatScreen`) with prominent non-authoritative disclaimer and guardrails refusing direct financial mutations.
+- **Hybrid Backend & Cloud Sync (Supabase + SharedPreferences)**:
+  - Automatic `DataSourceMode.hybridCloud` when `SUPABASE_URL` & `SUPABASE_ANON_KEY` are supplied via `--dart-define-from-file=.env`, with seamless `DataSourceMode.localOnly` fallback when run without `.env`.
+  - Complete SQL schema (`supabase/migrations/001`–`007` + bundled [`supabase/all_migrations.sql`](supabase/all_migrations.sql)) with **Row-Level Security (RLS)** on every table, `handle_new_user()` profile trigger, atomic `create_transfer` RPC, `budget_progress` RPC, and `receipts` storage bucket.
+- **Authentication & Route Protection**:
+  - Email/Password sign-up & login, Password Reset, and **real Google OAuth (PKCE)** via Supabase (`io.budgetai.app://login-callback` on Android/iOS, `Uri.base.origin` on Web).
+  - Centralized `Provider` (`ChangeNotifier`) DI container (`AppDependencies`) and reactive `GoRouter` `AuthRedirectGuard`.
+- **Accounts & Dashboard**: Full CRUD (Add, Edit, Archive/Unarchive, Delete) for Egyptian channels (Bank, Cash, Vodafone Cash, InstaPay) synced with Supabase `public.accounts` and deterministic `BalanceCalculator` balances.
+- **Transactions Ledger & Atomic Transfers**: Live search, type/category filters, Add/Edit/Delete transactions, distinct-account atomic transfers (`create_transfer` RPC), and CSV import.
+- **Budgets, Alerts & Recurring Bills**: Monthly budgets synced with `public.budgets`, live expense tracking (excluding internal transfers & drafts), 80% / 100% threshold alerts, and `public.recurring_bills` management.
+- **Analytics & Cash Flow**: Live period-filtered cash flow metrics, spend trajectory chart, and category breakdown driven by official `TransactionsController` & `AccountsController`.
+- **OCR Receipt Scanner & Draft Isolation**: Scan receipt -> review/edit isolated draft -> confirm into a real transaction (never mutates balances while unconfirmed).
+- **Grounded AI Financial Assistant**: Advisory chat (`AiChatScreen`) grounded in live user balances, spending, and budget limits from `BalanceCalculator`, with strict guardrails refusing direct financial mutations.
+- **Bilingual Localization & Responsive Polish**: Full AR (RTL) / EN (LTR) localization (`LocalizedErrorMapper`, ARB bundles), unified `AppStateLayout`, and verified **0 overflows across all 22 routes at 320×568 @ 1.3× text scale**.
 
 ---
 
 ## 🚀 Quick Start & How to Run
 
 ### Prerequisites
-- Flutter SDK **3.27+** (Dart 3.7+)
-- Chrome / Android Emulator / Windows Desktop
+- Flutter SDK **3.27+** (Dart **3.7+**)
+- Chrome / Android Emulator / Android Device / Windows Desktop
 
-### Run Commands
+### Option A — Instant Run (Local-First Offline Mode, No Setup Needed)
 
 ```bash
-# 1. Clone and enter the repository
+# 1. Clone the repository
 git clone https://github.com/MeDmar950/BudgetAi-Project.git
 cd BudgetAi-Project
 
-# 2. Fetch dependencies (pure Flutter UI packages, zero backend/API packages)
+# 2. Fetch dependencies & generate localizations
 flutter pub get
-
-# 3. Generate localization files (Arabic & English)
 flutter gen-l10n
 
-# 4. Run the application
+# 3. Run immediately (falls back cleanly to SharedPreferences local mode)
 flutter run
 ```
+
+### Option B — Full Cloud Mode (Supabase PostgreSQL + Google Sign-In)
+
+1. Run [`supabase/all_migrations.sql`](supabase/all_migrations.sql) once in your **Supabase SQL Editor**.
+2. In **Supabase Dashboard → Authentication → Providers → Google**, enable Google with your Web OAuth Client ID & Secret, and add `io.budgetai.app://login-callback` (mobile) and `http://localhost:3000` (web) under **URL Configuration → Redirect URLs**.
+3. Copy `.env.example` to `.env` (never committed to git) and fill in your `SUPABASE_URL` and `SUPABASE_ANON_KEY`:
+   ```env
+   SUPABASE_URL=https://<your-project-ref>.supabase.co
+   SUPABASE_ANON_KEY=<your-supabase-anon-key>
+   ```
+4. Run or build with `--dart-define-from-file=.env`:
+   ```bash
+   # Android Emulator / Device
+   flutter run --dart-define-from-file=.env
+
+   # Chrome Web
+   flutter run -d chrome --web-port=3000 --dart-define-from-file=.env
+
+   # Release Android APK
+   flutter build apk --release --dart-define-from-file=.env
+   ```
 
 ---
 
@@ -60,24 +84,43 @@ flutter run
 # Static analysis (0 warnings / 0 errors)
 flutter analyze
 
-# Run full unit & widget test suite (110+ tests)
+# Full unit & widget test suite (228 tests passing)
 flutter test
 ```
 
 ---
 
-## 🏛️ Architecture & Principles
+## 🏛️ Architecture Overview
 
 BudgetAI follows a **Feature-First Clean Architecture**:
-- `lib/core/`: `Money`, design tokens (`AppColors`, `AppTypography`, `AppSpacing`, `AppTheme`), Egyptian formatters, reusable widgets, and `go_router` navigation.
-- `lib/features/<feature>/`: Self-contained features (`accounts`, `transactions`, `budgets`, `analytics`, `ocr`, `recurring`, `ai_assistant`, `auth`, `settings`) split into `domain/`, `data/` (mock repositories ready to swap in Phase 3), and `presentation/`.
-- `lib/l10n/`: Arabic (`app_ar.arb`) and English (`app_en.arb`) localization bundles.
+- `lib/core/`: `Money` (integer minor units), `SupabaseConfig`, `AppDependencies` (DI), `AppSettingsController`, `AuthRedirectGuard` & `AppRouter`, design tokens (`AppColors`, `AppTypography`, `AppSpacing`, `AppTheme`), `LocalizedErrorMapper`, and shared widgets.
+- `lib/features/<feature>/`: Self-contained modules (`auth`, `accounts`, `transactions`, `budgets`, `analytics`, `ocr`, `recurring`, `ai_assistant`, `settings`) cleanly split into `domain/`, `data/` (Supabase + Local fallback repositories), and `presentation/`.
+- `supabase/`: PostgreSQL migrations (`001`–`007` + `all_migrations.sql`), Edge Function (`ai-assistant`), and SQL verification tests.
 
 ---
 
-## 📚 Documentation Index
+## 👥 Group 8 Team Members
 
-- [Phase 2 Submission Document](docs/PHASE2_SUBMISSION.md): Complete Part 1 documentation (Phase 1 updates, `lib/` folder tree, screens mapping, and team distribution).
-- [Architecture Guide](docs/ARCHITECTURE.md): System architecture and layer boundaries.
-- [Data Contracts](docs/DATA_CONTRACTS.md): Domain models and financial invariants.
-- [Team Task Breakdown](docs/TEAM_TASK_BREAKDOWN.md): Contributor ownership matrix.
+| Member | Student ID | Primary Ownership |
+|---|---|---|
+| **Ziad Ahmed Mohamed** *(Team Lead)* | `241008872` | Unified DI/Provider State, `AuthRedirectGuard`, Hybrid Integration & Final Deliverables |
+| **Mostafa Salama Mostafa** | `251008755` | Supabase Schema (`001`–`007`), RLS, Edge Function, `SupabaseAuthRepository` & Google OAuth |
+| **Menna Qassem** | `241009090` | Hybrid `AccountsRepository`, `AccountsController`, Accounts CRUD & Dashboard |
+| **Abdallah Mostafa Gaber** | `241008572` | `SupabaseTransactionsRepository`, Atomic `create_transfer`, `TransactionsController` & Ledger UI |
+| **Abdelrhman Ahmed Mohamed** | `241008607` | Hybrid `BudgetsController`, 80%/100% Alerts, Bills Tracker & Budgets UI |
+| **Mohammed Ahmed** | `241008731` | Live `AnalyticsScreen`, Period Filtering & Cash Flow Visualizations |
+| **Mohamed Gaber** | `241008648` | OCR Draft Review & Confirmation Flow, Recurring Bills Persistence |
+| **Mohamed Hossam** | `241008729` | Grounded `AiFinancialSnapshot` / `AiClient` / `AiChatScreen`, Onboarding & CSV Import |
+| **Shahd Khaled** | `241008844` | `AppStateLayout`, Responsive Polish & 22-Screen Overflow Audit |
+| **Renad Hussein** | `241009319` | `LocalizedErrorMapper`, AR/EN Localization Audit & QA E2E Report |
+
+---
+
+## 📚 Final Submission Deliverables & Documentation
+
+- [Final Project Report (PDF)](docs/Group8_Final_Report.pdf)
+- [Final Project Presentation (PPTX)](docs/Group8_Final_Presentation.pptx)
+- [QA & E2E Test Report](docs/QA_E2E_REPORT.md)
+- [Architecture Guide](docs/ARCHITECTURE.md)
+- [Data Contracts](docs/DATA_CONTRACTS.md)
+- [Bundled Supabase Migrations SQL](supabase/all_migrations.sql)
