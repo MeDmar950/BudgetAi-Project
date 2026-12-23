@@ -15,6 +15,7 @@ import '../../auth/domain/auth_repository.dart';
 import '../../transactions/data/mock_transactions_repository.dart';
 import '../../transactions/domain/balance_calculator.dart';
 import '../../transactions/domain/transaction.dart';
+import '../../transactions/presentation/transactions_controller.dart';
 import '../../transactions/presentation/transactions_screen.dart';
 import '../domain/account.dart';
 import 'account_form_sheet.dart';
@@ -132,47 +133,45 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       onRetry: accountsController.load,
                     );
                   }
-                  return StreamBuilder<List<Transaction>>(
-                    initialData: _transactionsRepo.getCurrentTransactions(
-                      ownerId: 'mock-user',
-                    ),
-                    stream: _transactionsRepo.watchTransactions(
-                      ownerId: 'mock-user',
-                    ),
-                    builder: (context, txSnapshot) {
-                      final transactions =
-                          txSnapshot.data ?? const <Transaction>[];
-                      final accounts = accountsController.accounts;
-                      final totalBalance = accountsController.totalBalance(
-                        transactions,
-                      );
-                      final cashFlow = BalanceCalculator.calculateCashFlow(
-                        transactions: transactions,
-                      );
-                      const monthlyCapLimit = Money.fromMinorUnits(450000);
-                      final monthlyBuffer =
-                          monthlyCapLimit - cashFlow.totalExpense;
+                  TransactionsController? liveTxController;
+                  try {
+                    liveTxController = context.watch<TransactionsController>();
+                  } catch (_) {
+                    liveTxController = null;
+                  }
 
-                      final recentViews = transactions
-                          .take(4)
-                          .map(_transactionsRepo.toLedgerView)
-                          .toList(growable: false);
+                  Widget buildDashboard(List<Transaction> transactions) {
+                    final accounts = accountsController.accounts;
+                    final totalBalance = accountsController.totalBalance(
+                      transactions,
+                    );
+                    final cashFlow = BalanceCalculator.calculateCashFlow(
+                      transactions: transactions,
+                    );
+                    const monthlyCapLimit = Money.fromMinorUnits(450000);
+                    final monthlyBuffer =
+                        monthlyCapLimit - cashFlow.totalExpense;
 
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 448),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                // 1. HERO CARD: Total Net Balance & Cashflow Split
-                                GestureDetector(
-                                  onTap: () =>
-                                      context.push(AppRoutes.accountsList),
-                                  child: _HeroBalanceCard(
-                                    label: isArabic
-                                        ? 'إجمالي صافي الرصيد'
+                    final recentViews = transactions
+                        .take(4)
+                        .map(_transactionsRepo.toLedgerView)
+                        .toList(growable: false);
+
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 448),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // 1. HERO CARD: Total Net Balance & Cashflow Split
+                              GestureDetector(
+                                onTap: () =>
+                                    context.push(AppRoutes.accountsList),
+                                child: _HeroBalanceCard(
+                                  label: isArabic
+                                      ? 'إجمالي صافي الرصيد'
                                         : 'TOTAL NET BALANCE',
                                     balanceValue: totalBalance.format(
                                       localeCode,
@@ -477,8 +476,21 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           ),
                         ),
                       );
-                    },
-                  );
+                    }
+
+                    if (liveTxController != null) {
+                      return buildDashboard(liveTxController.transactions);
+                    }
+                    return StreamBuilder<List<Transaction>>(
+                      initialData: _transactionsRepo.getCurrentTransactions(
+                        ownerId: 'mock-user',
+                      ),
+                      stream: _transactionsRepo.watchTransactions(
+                        ownerId: 'mock-user',
+                      ),
+                      builder: (context, txSnapshot) =>
+                          buildDashboard(txSnapshot.data ?? const []),
+                    );
                 },
               ),
             ),

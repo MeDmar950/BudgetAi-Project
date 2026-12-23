@@ -9,6 +9,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../transactions/data/mock_transactions_repository.dart';
 import '../../transactions/domain/transaction.dart';
+import '../../transactions/presentation/transactions_controller.dart';
 import '../domain/account.dart';
 import 'account_form_sheet.dart';
 import 'account_type_ui.dart';
@@ -112,47 +113,45 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                       onRetry: accountsController.load,
                     );
                   }
-                  return StreamBuilder<List<Transaction>>(
-                    initialData: _transactionsRepo.getCurrentTransactions(
-                      ownerId: 'mock-user',
-                    ),
-                    stream: _transactionsRepo.watchTransactions(
-                      ownerId: 'mock-user',
-                    ),
-                    builder: (context, txSnapshot) {
-                      final transactions =
-                          txSnapshot.data ?? const <Transaction>[];
-                      final accounts = accountsController.accounts;
-                      final archivedAccounts =
-                          accountsController.archivedAccounts;
-                      final totalBalance = accountsController.totalBalance(
-                        transactions,
-                      );
+                  TransactionsController? liveTxController;
+                  try {
+                    liveTxController = context.watch<TransactionsController>();
+                  } catch (_) {
+                    liveTxController = null;
+                  }
 
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 448),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  l10n.accounts,
-                                  style: TextStyle(
-                                    fontSize: AppTypography.fontDisplaySm,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.5,
-                                    color: isDark
-                                        ? AppColors.textPrimary
-                                        : AppColors.lightTextPrimary,
-                                  ),
+                  Widget buildList(List<Transaction> transactions) {
+                    final accounts = accountsController.accounts;
+                    final archivedAccounts =
+                        accountsController.archivedAccounts;
+                    final totalBalance = accountsController.totalBalance(
+                      transactions,
+                    );
+
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 448),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                l10n.accounts,
+                                style: TextStyle(
+                                  fontSize: AppTypography.fontDisplaySm,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.5,
+                                  color: isDark
+                                      ? AppColors.textPrimary
+                                      : AppColors.lightTextPrimary,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  isArabic
-                                      ? 'أرصدتك المتابعة يدوياً في مكان واحد.'
-                                      : 'Manually tracked balances in one place.',
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                isArabic
+                                    ? 'أرصدتك المتابعة يدوياً في مكان واحد.'
+                                    : 'Manually tracked balances in one place.',
                                   style: TextStyle(
                                     fontSize: AppTypography.fontBodySm,
                                     color: isDark
@@ -475,8 +474,21 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                           ),
                         ),
                       );
-                    },
-                  );
+                    }
+
+                    if (liveTxController != null) {
+                      return buildList(liveTxController.transactions);
+                    }
+                    return StreamBuilder<List<Transaction>>(
+                      initialData: _transactionsRepo.getCurrentTransactions(
+                        ownerId: 'mock-user',
+                      ),
+                      stream: _transactionsRepo.watchTransactions(
+                        ownerId: 'mock-user',
+                      ),
+                      builder: (context, txSnapshot) =>
+                          buildList(txSnapshot.data ?? const []),
+                    );
                 },
               ),
             ),

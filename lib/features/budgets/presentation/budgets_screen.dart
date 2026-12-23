@@ -95,6 +95,27 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     });
   }
 
+  static String _arabicBudgetLabel(String category) => switch (category) {
+    'Food & Groceries' => 'طعام وبقالة',
+    'Dining & Drinks' => 'طعام ومشروبات',
+    'Transportation' || 'Transport' => 'مواصلات',
+    'Entertainment' => 'ترفيه وخروج',
+    'Shopping' => 'تسوق',
+    'Bills & Utilities' => 'فواتير ومرافق',
+    'Housing' => 'سكن وفواتير',
+    _ => category,
+  };
+
+  static IconData _budgetIcon(String category) => switch (category) {
+    'Food & Groceries' || 'Dining & Drinks' => Icons.local_cafe_outlined,
+    'Transportation' || 'Transport' => Icons.directions_car_outlined,
+    'Entertainment' => Icons.sports_esports_outlined,
+    'Shopping' => Icons.shopping_bag_outlined,
+    'Bills & Utilities' => Icons.bolt_rounded,
+    'Housing' => Icons.home_outlined,
+    _ => Icons.pie_chart_outline_rounded,
+  };
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -102,13 +123,43 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final localeCode = isArabic ? 'ar' : 'en';
 
+    BudgetsController? budgetsController;
+    try {
+      budgetsController = context.watch<BudgetsController>();
+    } catch (_) {
+      budgetsController = null;
+    }
+
+    final activeBudgets =
+        budgetsController != null && budgetsController.budgets.isNotEmpty
+        ? budgetsController.budgets
+              .map(
+                (b) => _CategoryBudgetItem(
+                  nameEn: b.category,
+                  nameAr: _arabicBudgetLabel(b.category),
+                  spentMinor: b.spent.minorUnits,
+                  limitMinor: b.limit.minorUnits,
+                  icon: _budgetIcon(b.category),
+                ),
+              )
+              .toList(growable: false)
+        : _budgets;
+
     final monthIdx = (_monthOffset + 1).clamp(0, 2);
     final monthLabel = isArabic ? _monthsAr[monthIdx] : _monthsEn[monthIdx];
 
-    const overallLimitMinor = 450000;
-    const overallSpentMinor = 318000;
-    const overallRemainingMinor = overallLimitMinor - overallSpentMinor;
-    const usedRatio = overallSpentMinor / overallLimitMinor;
+    final overallLimitMinor = activeBudgets.fold<int>(
+      0,
+      (sum, item) => sum + item.limitMinor,
+    );
+    final overallSpentMinor = activeBudgets.fold<int>(
+      0,
+      (sum, item) => sum + item.spentMinor,
+    );
+    final overallRemainingMinor = overallLimitMinor - overallSpentMinor;
+    final usedRatio = overallLimitMinor > 0
+        ? (overallSpentMinor / overallLimitMinor).clamp(0.0, 1.0)
+        : 0.0;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
@@ -442,7 +493,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                         ),
                         const SizedBox(height: 12),
 
-                        for (final item in _budgets) ...[
+                        for (final item in activeBudgets) ...[
                           _CategoryBudgetCard(
                             item: item,
                             isArabic: isArabic,

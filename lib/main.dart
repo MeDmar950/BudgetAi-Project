@@ -84,21 +84,31 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
     if (!_hasTransactionsController ||
         _transactionsController.ownerId != desiredOwnerId) {
       if (_hasTransactionsController) {
+        _transactionsController.removeListener(_syncBudgetsWithTransactions);
         _transactionsController.dispose();
       }
       _transactionsController = TransactionsController(
         repository: _dependencies.transactionsRepository,
         ownerId: desiredOwnerId,
       );
+      _transactionsController.addListener(_syncBudgetsWithTransactions);
+      _syncBudgetsWithTransactions();
       _hasTransactionsController = true;
       if (mounted) setState(() {});
     }
+  }
+
+  void _syncBudgetsWithTransactions() {
+    _dependencies.budgetsController.syncTransactions(
+      _transactionsController.transactions,
+    );
   }
 
   @override
   void dispose() {
     _dependencies.authController.removeListener(_syncTransactionsController);
     if (_hasTransactionsController) {
+      _transactionsController.removeListener(_syncBudgetsWithTransactions);
       _transactionsController.dispose();
     }
     _router.dispose();
