@@ -127,13 +127,20 @@ final class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<bool> signInWithGoogle() async {
     try {
-      final launched = await _auth.signInWithOAuth(
+      var launched = await _auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: SupabaseConfig.oauthRedirectUrl,
         authScreenLaunchMode: kIsWeb
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,
       );
+      if (!launched && !kIsWeb) {
+        launched = await _auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: SupabaseConfig.oauthRedirectUrl,
+          authScreenLaunchMode: LaunchMode.inAppBrowserView,
+        );
+      }
       return launched;
     } on AuthFailure {
       rethrow;
