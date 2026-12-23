@@ -30,8 +30,12 @@ final class BudgetsController extends ChangeNotifier {
          (initialMonth ?? DateTime.now()).month,
        ),
        _transactions = List<Transaction>.unmodifiable(initialTransactions) {
-    _loadLocalCache();
-    _budgets = _computeBudgetsWithSpent(_localRepository.getAll());
+    if (_remoteRepository == null) {
+      _loadLocalCache();
+      _budgets = _computeBudgetsWithSpent(_localRepository.getAll());
+    } else {
+      _budgets = const [];
+    }
   }
 
   final BudgetsRepository? _remoteRepository;
@@ -58,8 +62,13 @@ final class BudgetsController extends ChangeNotifier {
   void updateOwner(String ownerId) {
     if (_ownerId == ownerId) return;
     _ownerId = ownerId;
-    if (_remoteRepository != null && ownerId.isNotEmpty) {
-      refresh();
+    if (_remoteRepository != null) {
+      if (ownerId.isNotEmpty) {
+        refresh();
+      } else {
+        _budgets = const [];
+        notifyListeners();
+      }
     } else {
       _budgets = _computeBudgetsWithSpent(_localRepository.getAll());
       notifyListeners();

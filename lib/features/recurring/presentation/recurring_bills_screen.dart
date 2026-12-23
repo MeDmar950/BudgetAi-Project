@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/localization_extensions.dart';
 import '../../../core/money/money.dart';
 import '../../../core/routing/app_routes.dart';
@@ -13,6 +15,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/glass_card.dart';
 import '../data/mock_recurring_data.dart';
+import '../data/supabase_recurring_bills_repository.dart';
 import '../domain/recurring_bill.dart';
 
 String _localizedFrequency(bool isArabic, BillFrequency frequency) {
@@ -42,11 +45,31 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
   @override
   void initState() {
     super.initState();
-    _bills = List<RecurringBill>.from(MockRecurringData.mockBills);
+    _bills = SupabaseConfig.isInitialized
+        ? <RecurringBill>[]
+        : List<RecurringBill>.from(MockRecurringData.mockBills);
     _loadPersistedBills();
   }
 
   Future<void> _loadPersistedBills() async {
+    if (SupabaseConfig.isInitialized) {
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      if (userId != null && userId.isNotEmpty) {
+        try {
+          final repo = SupabaseRecurringBillsRepository(
+            Supabase.instance.client,
+          );
+          final remoteBills = await repo.getRecurringBills(ownerId: userId);
+          if (mounted) {
+            setState(() => _bills = List<RecurringBill>.from(remoteBills));
+          }
+          return;
+        } catch (_) {
+          // Fall through to local cache if offline.
+        }
+      }
+    }
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
@@ -77,7 +100,7 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
         setState(() => _bills = loaded);
       }
     } catch (_) {
-      // Keep default mock bills if SharedPreferences is unavailable.
+      // Keep default bills if SharedPreferences is unavailable.
     }
   }
 
@@ -110,13 +133,31 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
       builder: (context) => const _AddRecurringBillDialog(),
     );
     if (result != null && mounted) {
-      setState(() => _bills.insert(0, result));
+      var savedBill = result;
+      if (SupabaseConfig.isInitialized) {
+        final userId = Supabase.instance.client.auth.currentUser?.id;
+        if (userId != null && userId.isNotEmpty) {
+          try {
+            final repo = SupabaseRecurringBillsRepository(
+              Supabase.instance.client,
+            );
+            savedBill = await repo.createRecurringBill(
+              ownerId: userId,
+              bill: result,
+            );
+          } catch (_) {
+            // Keep optimistic local copy if offline.
+          }
+        }
+      }
+      if (!mounted) return;
+      setState(() => _bills.insert(0, savedBill));
       _persistBills();
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${isArabic ? 'تمت إضافة الفاتورة' : 'Recurring bill added'}: ${result.name}',
+            '${isArabic ? 'تمت إضافة الفاتورة' : 'Recurring bill added'}: ${savedBill.name}',
           ),
           backgroundColor: AppColors.primaryDark,
           behavior: SnackBarBehavior.floating,

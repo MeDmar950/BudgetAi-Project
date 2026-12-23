@@ -117,6 +117,25 @@ class AccountsRepository {
     });
   }
 
+  /// Forces a fresh reload from remote Supabase (when configured) or local
+  /// storage, bypassing the cached `_isLoaded` guard.
+  Future<void> reload() {
+    _throwIfDisposed();
+    _isLoaded = false;
+    _loadFuture = null;
+    return load();
+  }
+
+  /// Clears in-memory accounts when signing out in cloud mode so the next
+  /// authenticated user starts cleanly from Supabase.
+  Future<void> clearForUnauthenticated() async {
+    _throwIfDisposed();
+    _accounts = const <Account>[];
+    _isLoaded = false;
+    _loadFuture = null;
+    _emit();
+  }
+
   Future<void> _load() async {
     final remote = _remoteRepository;
     if (remote != null) {
@@ -129,7 +148,12 @@ class AccountsRepository {
         _emit();
         return;
       } catch (_) {
-        // Offline or unauthenticated fallback: read cached local storage below.
+        // In cloud mode, never inject mock seed accounts. Keep empty until
+        // authenticated or reloaded from Supabase.
+        _accounts = const <Account>[];
+        _isLoaded = false;
+        _emit();
+        return;
       }
     }
 
@@ -197,20 +221,13 @@ class AccountsRepository {
     if (remote != null) {
       account = await remote.createAccount(
         name: trimmedName,
+        nameAr: _trimOrNull(nameAr) ?? trimmedName,
         type: type,
         openingBalance: initialBalance,
+        subtitle: trimmedSubtitle,
+        subtitleAr: _trimOrNull(subtitleAr) ?? trimmedSubtitle,
         includeInTotal: includeInTotal,
       );
-      if ((nameAr != null && nameAr.trim().isNotEmpty) ||
-          trimmedSubtitle != null) {
-        account = await remote.updateAccount(
-          account.copyWith(
-            nameAr: _trimOrNull(nameAr) ?? trimmedName,
-            subtitle: trimmedSubtitle,
-            subtitleAr: _trimOrNull(subtitleAr) ?? trimmedSubtitle,
-          ),
-        );
-      }
     } else {
       account = Account(
         id: _nextId(),
@@ -323,8 +340,16 @@ class AccountsRepository {
   Future<void> _commit(List<Account> nextAccounts) async {
     _throwIfDisposed();
     final snapshot = List<Account>.unmodifiable(nextAccounts);
-    // Persist first: if storage fails, in-memory/UI state remains unchanged.
-    await _persist(snapshot);
+    if (_remoteRepository != null) {
+      // Remote Supabase is the source of truth; mirror to local cache without
+      // failing the save if browser/device local storage is unavailable.
+      try {
+        await _persist(snapshot);
+      } catch (_) {}
+    } else {
+      // Local-only mode: persist first so failed storage leaves UI unchanged.
+      await _persist(snapshot);
+    }
     _accounts = snapshot;
     _emit();
   }

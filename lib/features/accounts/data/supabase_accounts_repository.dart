@@ -37,22 +37,35 @@ final class SupabaseAccountsRepository {
 
   Future<Account> createAccount({
     required String name,
+    String? nameAr,
     required AccountType type,
     required Money openingBalance,
+    String? subtitle,
+    String? subtitleAr,
     required bool includeInTotal,
   }) async {
     final ownerId = _ownerId;
     if (openingBalance.currency != Currency.egp) {
       throw ArgumentError('Only EGP accounts are supported');
     }
+    final trimmedName = name.trim();
+    final trimmedNameAr = nameAr?.trim();
+    final trimmedSubtitle = subtitle?.trim();
+    final trimmedSubtitleAr = subtitleAr?.trim();
     final row = await _client
         .from('accounts')
         .insert({
           'owner_id': ownerId,
-          'name': name,
-          'name_ar': name,
+          'name': trimmedName,
+          'name_ar': (trimmedNameAr != null && trimmedNameAr.isNotEmpty)
+              ? trimmedNameAr
+              : trimmedName,
           'type': _accountTypeToString(type),
           'opening_balance_minor': openingBalance.minorUnits,
+          if (trimmedSubtitle != null && trimmedSubtitle.isNotEmpty)
+            'subtitle': trimmedSubtitle,
+          if (trimmedSubtitleAr != null && trimmedSubtitleAr.isNotEmpty)
+            'subtitle_ar': trimmedSubtitleAr,
           'include_in_total': includeInTotal,
           'is_archived': false,
           'currency_code': 'EGP',

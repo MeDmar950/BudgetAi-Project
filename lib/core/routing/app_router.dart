@@ -30,10 +30,6 @@ import 'app_routes.dart';
 import 'auth_redirect_guard.dart';
 import 'main_shell_scaffold.dart';
 
-final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
-  debugLabel: 'root',
-);
-
 /// Resolves auth-based navigation redirects for [location].
 String? resolveAuthRedirect({
   required bool isAuthenticated,
@@ -51,7 +47,10 @@ GoRouter createAppRouter({
   required AppDependencies dependencies,
   String initialLocation = AppRoutes.splash,
   bool redirectAuthenticatedFromAuth = false,
+  GlobalKey<NavigatorState>? navigatorKey,
 }) {
+  final rootNavigatorKey =
+      navigatorKey ?? GlobalKey<NavigatorState>(debugLabel: 'root');
   final settings = dependencies.settingsController;
   final authRepo = dependencies.authRepository;
   final authController = dependencies.authController;

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/auth_failure.dart';
@@ -129,6 +130,9 @@ final class SupabaseAuthRepository implements AuthRepository {
       final launched = await _auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: SupabaseConfig.oauthRedirectUrl,
+        authScreenLaunchMode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
       );
       return launched;
     } on AuthFailure {

@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import '../domain/auth_failure.dart';
 import '../domain/auth_repository.dart';
 
@@ -55,25 +53,15 @@ class MockAuthRepository implements AuthRepository {
     return _session!;
   }
 
-  /// Debug/test-only fake Google sign-in. Release builds never instantiate
-  /// [MockAuthRepository].
+  /// Google Sign-In requires a live Supabase OAuth provider and is never faked
+  /// in local fallback mode.
   @override
   Future<bool> signInWithGoogle() async {
-    if (kReleaseMode) {
-      throw const AuthFailure(
-        code: AuthFailureCode.notConfigured,
-        message: 'Authentication service is not configured.',
-      );
-    }
-    _session = UserSession(
-      userId: 'mock-google-user',
-      email: 'google-test@example.invalid',
-      displayName: 'Test Google User',
-      lastSignInAt: DateTime.now(),
-      emailConfirmed: true,
+    throw const AuthFailure(
+      code: AuthFailureCode.notConfigured,
+      message:
+          'Google Sign-In requires Supabase configuration (SUPABASE_URL & SUPABASE_ANON_KEY).',
     );
-    _controller.add(_session);
-    return true;
   }
 
   @override

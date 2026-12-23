@@ -12,9 +12,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/domain/auth_repository.dart';
+import '../../budgets/presentation/budgets_controller.dart';
 import '../../transactions/data/mock_transactions_repository.dart';
 import '../../transactions/domain/balance_calculator.dart';
 import '../../transactions/domain/transaction.dart';
+import '../../transactions/domain/transaction_repository.dart';
+import '../../transactions/presentation/transaction_view_mapper.dart';
 import '../../transactions/presentation/transactions_controller.dart';
 import '../../transactions/presentation/transactions_screen.dart';
 import '../domain/account.dart';
@@ -55,7 +58,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     if (fullName != null && fullName.isNotEmpty) {
       return fullName.split(' ').first;
     }
-    return isArabic ? 'منة' : 'Menna';
+    return isArabic ? 'بك' : 'there';
   }
 
   Future<void> _openAccountForm(
@@ -140,6 +143,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     liveTxController = null;
                   }
 
+                  BudgetsController? budgetsController;
+                  try {
+                    budgetsController = context.watch<BudgetsController>();
+                  } catch (_) {
+                    budgetsController = null;
+                  }
+
                   Widget buildDashboard(List<Transaction> transactions) {
                     final accounts = accountsController.accounts;
                     final totalBalance = accountsController.totalBalance(
@@ -148,13 +158,39 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     final cashFlow = BalanceCalculator.calculateCashFlow(
                       transactions: transactions,
                     );
-                    const monthlyCapLimit = Money.fromMinorUnits(450000);
+                    final totalBudgetLimitMinor =
+                        budgetsController?.budgets.fold<int>(
+                          0,
+                          (sum, b) => sum + b.limit.minorUnits,
+                        ) ??
+                        0;
+                    final monthlyCapLimit = totalBudgetLimitMinor > 0
+                        ? Money.fromMinorUnits(totalBudgetLimitMinor)
+                        : const Money.zero();
                     final monthlyBuffer =
                         monthlyCapLimit - cashFlow.totalExpense;
 
+                    final accountOptions = accountsController.allAccounts
+                        .map(
+                          (a) => TransactionAccountOption(
+                            id: a.id,
+                            name: a.name,
+                            nameAr: a.nameAr,
+                            currencyCode: a.initialBalance.currency.code,
+                            isArchived: a.isArchived,
+                          ),
+                        )
+                        .toList(growable: false);
+
                     final recentViews = transactions
                         .take(4)
-                        .map(_transactionsRepo.toLedgerView)
+                        .map(
+                          (tx) => liveTxController != null &&
+                                  liveTxController.repository
+                                      is! MockTransactionsRepository
+                              ? transactionToLedgerView(tx, accountOptions)
+                              : _transactionsRepo.toLedgerView(tx),
+                        )
                         .toList(growable: false);
 
                     return SingleChildScrollView(
@@ -172,26 +208,26 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 child: _HeroBalanceCard(
                                   label: isArabic
                                       ? 'إجمالي صافي الرصيد'
-                                        : 'TOTAL NET BALANCE',
-                                    balanceValue: totalBalance.format(
-                                      localeCode,
-                                    ),
-                                    currencyCode: l10n.currencyEGP,
-                                    deltaText: '+12.4%',
-                                    monthlyInLabel: isArabic
-                                        ? 'الدخل الشهري'
-                                        : 'Monthly In',
-                                    monthlyInAmount: cashFlow.totalIncome
-                                        .format(localeCode),
-                                    monthlyInDelta: '+8.1%',
-                                    monthlyOutLabel: isArabic
-                                        ? 'المصروف الشهري'
-                                        : 'Monthly Out',
-                                    monthlyOutAmount: cashFlow.totalExpense
-                                        .format(localeCode),
-                                    monthlyOutDelta: '-3.4%',
+                                      : 'TOTAL NET BALANCE',
+                                  balanceValue: totalBalance.format(
+                                    localeCode,
                                   ),
+                                  currencyCode: l10n.currencyEGP,
+                                  deltaText: transactions.isEmpty ? '0%' : '',
+                                  monthlyInLabel: isArabic
+                                      ? 'الدخل الشهري'
+                                      : 'Monthly In',
+                                  monthlyInAmount: cashFlow.totalIncome
+                                      .format(localeCode),
+                                  monthlyInDelta: '',
+                                  monthlyOutLabel: isArabic
+                                      ? 'المصروف الشهري'
+                                      : 'Monthly Out',
+                                  monthlyOutAmount: cashFlow.totalExpense
+                                      .format(localeCode),
+                                  monthlyOutDelta: '',
                                 ),
+                              ),
                                 const SizedBox(height: 16),
 
                                 // 2. QUICK ACTIONS
@@ -938,35 +974,36 @@ class _HeroBalanceCard extends StatelessWidget {
                       : AppColors.lightTextSecondary,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.mint.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: AppColors.mint.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.trending_up_rounded,
-                      size: 13,
-                      color: AppColors.mint,
+              if (deltaText.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.mint.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.mint.withValues(alpha: 0.25),
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      deltaText,
-                      style: AppTypography.mono(
-                        fontSize: AppTypography.fontCaption,
-                        fontWeight: FontWeight.w600,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.trending_up_rounded,
+                        size: 13,
                         color: AppColors.mint,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        deltaText,
+                        style: AppTypography.mono(
+                          fontSize: AppTypography.fontCaption,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.mint,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 8),

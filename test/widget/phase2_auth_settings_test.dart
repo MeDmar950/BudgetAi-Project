@@ -99,5 +99,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('مرحباً بعودتك!'), findsOneWidget);
     });
+
+    testWidgets(
+      'Settings Edit Profile Name dialog saves and cancels without disposed controller errors',
+      (tester) async {
+        await tester.pumpWidget(
+          const BudgetAiApp(initialLocation: AppRoutes.settings),
+        );
+        await tester.pumpAndSettle();
+
+        // Open Edit Profile Name dialog and cancel during exit animation
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+        expect(find.text('تعديل الاسم'), findsOneWidget);
+
+        await tester.tap(find.text('إلغاء'));
+        // Pump intermediate frames while dialog exit transition animates
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        // Re-open, edit name, and save
+        await tester.tap(find.byIcon(Icons.edit_outlined));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField), 'سارة علي');
+        await tester.tap(find.text('حفظ'));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('سارة علي'), findsOneWidget);
+      },
+    );
   });
 }

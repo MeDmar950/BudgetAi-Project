@@ -56,7 +56,9 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
   late final bool _ownsDependencies;
   late final GoRouter _router;
   late TransactionsController _transactionsController;
+  final List<TransactionsController> _pendingDisposals = [];
   bool _hasTransactionsController = false;
+  String? _lastSyncedOwnerId;
 
   @override
   void initState() {
@@ -65,8 +67,8 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
     _dependencies =
         widget.dependencies ??
         AppDependencies.defaults(initialLocale: widget.initialLocale);
-    _dependencies.authController.addListener(_syncTransactionsController);
-    _syncTransactionsController();
+    _dependencies.authController.addListener(_syncAuthBoundControllers);
+    _syncAuthBoundControllers();
     _router = createAppRouter(
       dependencies: _dependencies,
       initialLocation: widget.initialLocation,
@@ -74,18 +76,31 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
     );
   }
 
-  void _syncTransactionsController() {
+  void _syncAuthBoundControllers() {
     final session = _dependencies.authController.session;
     final isLocalMock =
         _dependencies.authRepository is MockAuthRepository &&
         !SupabaseConfig.isInitialized;
     final desiredOwnerId = isLocalMock ? 'mock-user' : (session?.userId ?? '');
 
+    if (_lastSyncedOwnerId != desiredOwnerId) {
+      _lastSyncedOwnerId = desiredOwnerId;
+      _dependencies.budgetsController.updateOwner(desiredOwnerId);
+      if (SupabaseConfig.isInitialized) {
+        if (desiredOwnerId.isNotEmpty) {
+          _dependencies.accountsController.reload();
+        } else {
+          _dependencies.accountsController.clear();
+        }
+      }
+    }
+
     if (!_hasTransactionsController ||
         _transactionsController.ownerId != desiredOwnerId) {
+      TransactionsController? previousController;
       if (_hasTransactionsController) {
-        _transactionsController.removeListener(_syncBudgetsWithTransactions);
-        _transactionsController.dispose();
+        previousController = _transactionsController;
+        previousController.removeListener(_syncBudgetsWithTransactions);
       }
       _transactionsController = TransactionsController(
         repository: _dependencies.transactionsRepository,
@@ -95,6 +110,14 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
       _syncBudgetsWithTransactions();
       _hasTransactionsController = true;
       if (mounted) setState(() {});
+      if (previousController != null) {
+        _pendingDisposals.add(previousController);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_pendingDisposals.remove(previousController)) {
+            previousController!.dispose();
+          }
+        });
+      }
     }
   }
 
@@ -106,7 +129,11 @@ class _BudgetAiAppState extends State<BudgetAiApp> {
 
   @override
   void dispose() {
-    _dependencies.authController.removeListener(_syncTransactionsController);
+    _dependencies.authController.removeListener(_syncAuthBoundControllers);
+    for (final stale in _pendingDisposals) {
+      stale.dispose();
+    }
+    _pendingDisposals.clear();
     if (_hasTransactionsController) {
       _transactionsController.removeListener(_syncBudgetsWithTransactions);
       _transactionsController.dispose();

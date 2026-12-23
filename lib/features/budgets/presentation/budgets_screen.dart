@@ -72,13 +72,25 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final limitMinor = result['limitMinor'] as int? ?? 0;
     if (nameEn.isEmpty || limitMinor <= 0) return;
 
+    BudgetsController? budgetsController;
     try {
-      await context.read<BudgetsController>().createBudget(
+      budgetsController = context.read<BudgetsController>();
+    } catch (_) {
+      budgetsController = null;
+    }
+
+    if (budgetsController != null) {
+      final error = await budgetsController.createBudget(
         category: nameEn,
         limit: Money.fromMinorUnits(limitMinor),
       );
-    } catch (_) {
-      // Standalone widget test without Provider above BudgetsScreen.
+      if (!mounted) return;
+      if (error != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(error)));
+      }
+      return;
     }
 
     if (!mounted) return;
@@ -130,8 +142,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
       budgetsController = null;
     }
 
-    final activeBudgets =
-        budgetsController != null && budgetsController.budgets.isNotEmpty
+    final activeBudgets = budgetsController != null
         ? budgetsController.budgets
               .map(
                 (b) => _CategoryBudgetItem(

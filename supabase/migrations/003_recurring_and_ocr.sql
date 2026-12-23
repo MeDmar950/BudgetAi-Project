@@ -103,7 +103,7 @@ CREATE TABLE public.receipt_drafts (
     receipt_image_path IS NULL
     OR (
       pg_catalog.char_length(pg_catalog.btrim(receipt_image_path)) > 0
-      AND receipt_image_path NOT OPERATOR(pg_catalog.~*) '^https?://'
+      AND NOT (receipt_image_path OPERATOR(pg_catalog.~*) '^https?://')
     )
   ),
   status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'confirmed', 'discarded')),

@@ -38,32 +38,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _editProfileName() async {
     final l10n = context.l10n;
     final isArabic = widget.currentLocale.languageCode == 'ar';
-    final nameController = TextEditingController(
-      text: _authController.session?.displayName ?? '',
-    );
 
     final updatedName = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(isArabic ? 'تعديل الاسم' : 'Edit Profile Name'),
-        content: AppTextField(
-          controller: nameController,
-          labelText: isArabic ? 'الاسم' : 'Name',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(nameController.text.trim()),
-            child: Text(l10n.save),
-          ),
-        ],
+      builder: (_) => _EditProfileNameDialog(
+        initialName: _authController.session?.displayName ?? '',
+        title: isArabic ? 'تعديل الاسم' : 'Edit Profile Name',
+        label: isArabic ? 'الاسم' : 'Name',
+        cancelLabel: l10n.cancel,
+        saveLabel: l10n.save,
       ),
     );
-    nameController.dispose();
 
     if (updatedName == null || updatedName.isEmpty || !mounted) return;
     final ok = await _authController.updateDisplayName(updatedName);
@@ -908,6 +893,62 @@ class _SettingsLinkRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EditProfileNameDialog extends StatefulWidget {
+  const _EditProfileNameDialog({
+    required this.initialName,
+    required this.title,
+    required this.label,
+    required this.cancelLabel,
+    required this.saveLabel,
+  });
+
+  final String initialName;
+  final String title;
+  final String label;
+  final String cancelLabel;
+  final String saveLabel;
+
+  @override
+  State<_EditProfileNameDialog> createState() => _EditProfileNameDialogState();
+}
+
+class _EditProfileNameDialogState extends State<_EditProfileNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: AppTextField(
+        controller: _controller,
+        labelText: widget.label,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: Text(widget.saveLabel),
+        ),
+      ],
     );
   }
 }

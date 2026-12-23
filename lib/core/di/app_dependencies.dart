@@ -103,8 +103,13 @@ class AppDependencies {
       remoteRepository: remoteBudgetsRepo,
       localRepository: localBudgetsRepo,
       prefs: prefs,
-      ownerId: authController.session?.userId ?? 'mock-user',
+      ownerId: cloudReady
+          ? (authController.session?.userId ?? '')
+          : 'mock-user',
     );
+    if (cloudReady && authController.isAuthenticated) {
+      await budgetsController.refresh();
+    }
 
     final accountsRepo = AccountsRepository(
       storage: SharedPreferencesAccountsStorage(),
@@ -113,7 +118,9 @@ class AppDependencies {
           : null,
     );
     final accountsController = AccountsController(accountsRepo);
-    await accountsController.load();
+    if (!cloudReady || authController.isAuthenticated) {
+      await accountsController.load();
+    }
 
     return AppDependencies._(
       dataSourceMode: mode,

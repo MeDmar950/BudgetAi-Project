@@ -69,6 +69,31 @@ class AccountsController extends ChangeNotifier {
     }
   }
 
+  /// Forces a fresh reload from remote Supabase (when configured) or storage.
+  Future<bool> reload() async {
+    _isLoading = true;
+    _error = null;
+    _notify();
+
+    try {
+      await _repository.reload();
+      return true;
+    } catch (error) {
+      _error = error;
+      return false;
+    } finally {
+      _isLoading = false;
+      _notify();
+    }
+  }
+
+  /// Clears in-memory accounts on sign-out in cloud mode.
+  Future<void> clear() async {
+    _error = null;
+    await _repository.clearForUnauthenticated();
+    _notify();
+  }
+
   Future<Account?> addAccount({
     required String name,
     String? nameAr,
@@ -123,8 +148,11 @@ class AccountsController extends ChangeNotifier {
 
     try {
       return await action();
-    } catch (error) {
+    } catch (error, stackTrace) {
       _error = error;
+      if (kDebugMode) {
+        debugPrint('AccountsController save error: $error\n$stackTrace');
+      }
       return null;
     } finally {
       _isSaving = false;
