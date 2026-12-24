@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build_apk:
     runs-on: ubuntu-latest
@@ -26,13 +29,42 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Accept Android SDK Licenses
+        run: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          mkdir -p "$SDK_DIR/licenses"
+          printf "24333f8a63b6825ea9c5514f83c2829b004d1fb\n84831b9409646a918e30573bab4c9c91346d8abd\nd975f751698a77b662f1254ddbeed3901e976f5a\n" > "$SDK_DIR/licenses/android-sdk-license"
+          printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
       - name: Install Dependencies & Generate Localizations
         run: |
           flutter pub get
           flutter gen-l10n
 
       - name: Build Android Release APK
-        run: flutter build apk --release --verbose
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee build_apk.log
+
+      - name: Show Failure Diagnostics
+        if: failure()
+        run: |
+          echo "=== LAST 150 LINES OF build_apk.log ==="
+          tail -n 150 build_apk.log || true
+          if [ -f build/app/outputs/mapping/release/missing_rules.txt ]; then
+            echo "=== R8 missing_rules.txt ==="
+            cat build/app/outputs/mapping/release/missing_rules.txt
+          fi
+
+      - name: Upload Failure Build Log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-failure-log
+          path: build_apk.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload BudgetAI APK Artifact
         uses: actions/upload-artifact@v4
@@ -41,3 +73,18 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish Direct APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk BudgetAI-release.apk
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk BudgetAI-release.apk --clobber
+            gh release edit latest-apk --notes "Direct Android APK built from commit ${{ github.sha }}."
+          else
+            gh release create latest-apk BudgetAI-release.apk \
+              --title "BudgetAI Latest Android APK" \
+              --notes "Direct Android APK built from commit ${{ github.sha }}." \
+              --prerelease
+          fi
