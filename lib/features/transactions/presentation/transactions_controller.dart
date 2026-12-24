@@ -11,10 +11,7 @@ enum TransactionTypeFilter { all, income, expense, transfer }
 enum AnalyticsPeriod { week, month, threeMonths }
 
 final class TransactionsController extends ChangeNotifier {
-  TransactionsController({
-    required this.repository,
-    required this.ownerId,
-  }) {
+  TransactionsController({required this.repository, required this.ownerId}) {
     if (ownerId.isNotEmpty) {
       load();
     } else {
@@ -48,6 +45,7 @@ final class TransactionsController extends ChangeNotifier {
         .where((tx) => !tx.dateTime.isBefore(cutoff))
         .toList(growable: false);
   }
+
   bool get isLoading => _isLoading;
   String? get error => _error;
   String get searchQuery => _searchQuery;
@@ -56,23 +54,25 @@ final class TransactionsController extends ChangeNotifier {
 
   List<Transaction> get filteredTransactions {
     final query = _searchQuery.trim().toLowerCase();
-    return _transactions.where((transaction) {
-      if (_typeFilter != TransactionTypeFilter.all) {
-        final matches = switch (_typeFilter) {
-          TransactionTypeFilter.income =>
-            transaction.type == TransactionType.income,
-          TransactionTypeFilter.expense =>
-            transaction.type == TransactionType.expense,
-          TransactionTypeFilter.transfer =>
-            transaction.type == TransactionType.transfer,
-          TransactionTypeFilter.all => true,
-        };
-        if (!matches) return false;
-      }
-      if (query.isEmpty) return true;
-      return transaction.description.toLowerCase().contains(query) ||
-          transaction.category.toLowerCase().contains(query);
-    }).toList(growable: false);
+    return _transactions
+        .where((transaction) {
+          if (_typeFilter != TransactionTypeFilter.all) {
+            final matches = switch (_typeFilter) {
+              TransactionTypeFilter.income =>
+                transaction.type == TransactionType.income,
+              TransactionTypeFilter.expense =>
+                transaction.type == TransactionType.expense,
+              TransactionTypeFilter.transfer =>
+                transaction.type == TransactionType.transfer,
+              TransactionTypeFilter.all => true,
+            };
+            if (!matches) return false;
+          }
+          if (query.isEmpty) return true;
+          return transaction.description.toLowerCase().contains(query) ||
+              transaction.category.toLowerCase().contains(query);
+        })
+        .toList(growable: false);
   }
 
   void setSearchQuery(String value) {

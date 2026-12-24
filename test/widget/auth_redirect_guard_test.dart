@@ -52,10 +52,7 @@ void main() {
         final deps = AppDependencies.forTesting(authRepository: authRepo);
 
         await tester.pumpWidget(
-          BudgetAiApp(
-            initialLocation: AppRoutes.register,
-            dependencies: deps,
-          ),
+          BudgetAiApp(initialLocation: AppRoutes.register, dependencies: deps),
         );
         await tester.pumpAndSettle();
 
@@ -95,10 +92,7 @@ void main() {
         final deps = AppDependencies.forTesting(authRepository: authRepo);
 
         await tester.pumpWidget(
-          BudgetAiApp(
-            initialLocation: AppRoutes.accounts,
-            dependencies: deps,
-          ),
+          BudgetAiApp(initialLocation: AppRoutes.accounts, dependencies: deps),
         );
         await tester.pumpAndSettle();
 

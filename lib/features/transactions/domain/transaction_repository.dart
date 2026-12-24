@@ -16,9 +16,7 @@ final class TransactionAccountOption {
   final bool isArchived;
 
   String localizedName(bool isArabic) =>
-      isArabic && nameAr != null && nameAr!.trim().isNotEmpty
-      ? nameAr!
-      : name;
+      isArabic && nameAr != null && nameAr!.trim().isNotEmpty ? nameAr! : name;
 }
 
 /// Contract for transaction data persistence and retrieval.

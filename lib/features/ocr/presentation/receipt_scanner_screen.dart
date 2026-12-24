@@ -1,16 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/localization/l10n_extension.dart';
-import '../../../core/money/money.dart';
+import '../../../core/localization/localization_extensions.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../transactions/presentation/transactions_controller.dart';
+import '../../transactions/presentation/transactions_provider.dart';
+import '../data/receipt_draft_repository_impl.dart';
+import '../data/receipt_image_picker_service.dart';
+import '../data/receipt_ocr_extractor.dart';
+import '../domain/receipt_draft.dart';
+import 'draft_review_screen.dart';
 
-/// BudgetAI AI Receipt Scanner screen matching Figma node `1:266`.
+/// BudgetAI AI Receipt Scanner screen matching Figma node `1:266`, powered by
+/// real `image_picker` camera/gallery capture, on-device ML Kit OCR extraction,
+/// and `receipt_drafts` persistence (`status = 'draft'`) before confirming.
 class ReceiptScannerScreen extends StatefulWidget {
-  const ReceiptScannerScreen({super.key});
+  const ReceiptScannerScreen({
+    super.key,
+    this.imagePicker,
+    this.ocrExtractor,
+    this.draftRepository,
+  });
+
+  final ReceiptImagePicker? imagePicker;
+  final ReceiptOcrExtractor? ocrExtractor;
+  final ReceiptDraftRepository? draftRepository;
 
   @override
   State<ReceiptScannerScreen> createState() => _ReceiptScannerScreenState();
@@ -19,7 +39,227 @@ class ReceiptScannerScreen extends StatefulWidget {
 class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   bool _flashOn = false;
   bool _itemsExpanded = true;
-  bool _confirmed = false;
+  bool _isProcessing = false;
+
+  PickedReceiptImage? _pickedImage;
+  ReceiptDraft? _activeDraft;
+  List<ReceiptDraft> _savedDrafts = const [];
+
+  late final ReceiptImagePicker _imagePicker;
+  late final ReceiptOcrExtractor _ocrExtractor;
+  late final ReceiptDraftRepository _draftRepository;
+
+  @override
+  void initState() {
+    super.initState();
+    _imagePicker = widget.imagePicker ?? ImagePickerReceiptService();
+    _ocrExtractor = widget.ocrExtractor ?? const ReceiptOcrExtractorService();
+    _draftRepository = widget.draftRepository ?? ReceiptDraftRepository();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadSavedDrafts());
+  }
+
+  String _resolveOwnerId() {
+    final inherited = TransactionsProvider.maybeOf(context);
+    if (inherited != null && inherited.ownerId.isNotEmpty) {
+      return inherited.ownerId;
+    }
+    try {
+      final ownerId = context.read<TransactionsController>().ownerId;
+      if (ownerId.isNotEmpty) return ownerId;
+    } catch (_) {}
+    return 'mock-user';
+  }
+
+  Future<void> _loadSavedDrafts() async {
+    if (!mounted) return;
+    final drafts = await _draftRepository.getDrafts(ownerId: _resolveOwnerId());
+    if (mounted) {
+      setState(() => _savedDrafts = drafts);
+    }
+  }
+
+  Future<void> _captureAndExtract(ImageSource source) async {
+    if (_isProcessing) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() => _isProcessing = true);
+
+    try {
+      final picked = await _imagePicker.pickImage(source);
+      if (!mounted) return;
+      if (picked == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isArabic
+                  ? 'لم يتم اختيار صورة — التقط الفاتورة بالكاميرا أو اخترها من المعرض'
+                  : 'No photo selected — capture with Camera or pick from Gallery',
+            ),
+          ),
+        );
+        return;
+      }
+
+      setState(() => _pickedImage = picked);
+
+      final extracted = await _ocrExtractor.extractDraft(
+        ownerId: _resolveOwnerId(),
+        image: picked,
+      );
+      final savedDraft = await _draftRepository.saveDraft(extracted);
+      final refreshed = await _draftRepository.getDrafts(
+        ownerId: _resolveOwnerId(),
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _activeDraft = savedDraft;
+        _savedDrafts = refreshed;
+      });
+    } on ReceiptImagePickerException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تعذر فتح ${source == ImageSource.camera ? 'الكاميرا' : 'المعرض'}: ${e.message}'
+                : 'Could not access ${source.name}: ${e.message}',
+          ),
+          backgroundColor: AppColors.expense,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تعذر تشغيل الكاميرا — يمكنك اختيار صورة الفاتورة من المعرض'
+                : 'Could not open camera — try picking a receipt photo from Gallery',
+          ),
+          backgroundColor: AppColors.expense,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
+  }
+
+  Future<void> _openDraftReview(ReceiptDraft draft) async {
+    final confirmed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) =>
+            DraftReviewScreen(draft: draft, draftRepository: _draftRepository),
+      ),
+    );
+    if (!mounted) return;
+    await _loadSavedDrafts();
+    if (!mounted) return;
+    if (confirmed == true) {
+      setState(() {
+        _pickedImage = null;
+        _activeDraft = null;
+      });
+      final router = GoRouter.maybeOf(context);
+      if (router != null && router.canPop()) {
+        router.pop();
+      }
+    } else if (confirmed == false) {
+      setState(() {
+        _pickedImage = null;
+        _activeDraft = null;
+      });
+    }
+  }
+
+  Future<void> _openSavedDraftsSheet(bool isArabic) async {
+    final selected = await showModalBottomSheet<ReceiptDraft>(
+      context: context,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isArabic
+                  ? 'مسودات الفواتير (${_savedDrafts.length})'
+                  : 'Saved Receipt Drafts (${_savedDrafts.length})',
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: AppTypography.fontTitleSm,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isArabic
+                  ? 'محفوظة في receipt_drafts ولا تؤثر على الرصيد قبل التأكيد.'
+                  : 'Saved in receipt_drafts as isolated drafts until confirmed.',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: AppTypography.fontCaption,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_savedDrafts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: Text(
+                    isArabic
+                        ? 'لا توجد مسودات قيد المراجعة'
+                        : 'No pending receipt drafts',
+                    style: const TextStyle(color: AppColors.textMuted),
+                  ),
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _savedDrafts.length,
+                  separatorBuilder: (_, _) =>
+                      const Divider(height: 1, color: AppColors.borderSubtle),
+                  itemBuilder: (_, idx) {
+                    final d = _savedDrafts[idx];
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.receipt_long_outlined,
+                        color: AppColors.warning,
+                      ),
+                      title: Text(
+                        d.detectedMerchant ??
+                            (isArabic ? 'فاتورة مسودة' : 'Draft Receipt'),
+                        style: const TextStyle(color: AppColors.textPrimary),
+                      ),
+                      subtitle: Text(
+                        d.extractedAmount.isPositive
+                            ? context.formatMoney(d.extractedAmount)
+                            : (isArabic
+                                  ? 'بانتظار إدخال المبلغ'
+                                  : 'Amount pending'),
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                      onTap: () => Navigator.of(ctx).pop(d),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      await _openDraftReview(selected);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,58 +267,97 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final localeCode = isArabic ? 'ar' : 'en';
-
-    final items = [
-      (
-        isArabic ? 'حليب عضوي وخبز طازج' : 'Organic Milk & Sourdough',
-        Money.fromMinorUnits(2850).format(localeCode),
-      ),
-      (
-        isArabic ? 'خضروات وفواكه طازجة' : 'Fresh Produce Pack',
-        Money.fromMinorUnits(3620).format(localeCode),
-      ),
-      (
-        isArabic ? 'حبوب قهوة محمصة' : 'Artisan Coffee Beans',
-        Money.fromMinorUnits(1962).format(localeCode),
-      ),
-    ];
+    final draft = _activeDraft;
+    final previewBytes = draft?.imageBytes ?? _pickedImage?.bytes;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
             FigmaSubHeader(
               title: isArabic ? 'الماسح الذكي للإيصالات' : 'AI Receipt Scanner',
-              onBack: () => context.pop(),
-              trailing: Material(
-                color: _flashOn
-                    ? AppColors.primaryContainer
-                    : (isDark
-                          ? AppColors.surfaceElevated
-                          : AppColors.lightBackground),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => setState(() => _flashOn = !_flashOn),
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _flashOn ? AppColors.primary : AppColors.border,
+              onBack: () {
+                final router = GoRouter.maybeOf(context);
+                if (router != null) {
+                  if (router.canPop()) {
+                    router.pop();
+                  } else {
+                    router.go(AppRoutes.accounts);
+                  }
+                } else {
+                  Navigator.of(context).maybePop();
+                }
+              },
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_savedDrafts.isNotEmpty) ...[
+                    InkWell(
+                      onTap: () => _openSavedDraftsSheet(isArabic),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.warningContainer,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AppColors.warning.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          isArabic
+                              ? 'المسودات (${_savedDrafts.length})'
+                              : 'Drafts (${_savedDrafts.length})',
+                          style: const TextStyle(
+                            color: AppColors.warning,
+                            fontSize: AppTypography.fontCaptionSm,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                    child: Icon(
-                      _flashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                      size: 16,
-                      color: _flashOn
-                          ? AppColors.primaryLight
-                          : AppColors.textSecondary,
+                    const SizedBox(width: 8),
+                  ],
+                  Material(
+                    color: _flashOn
+                        ? AppColors.primaryContainer
+                        : (isDark
+                              ? AppColors.surfaceElevated
+                              : AppColors.lightBackground),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => setState(() => _flashOn = !_flashOn),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _flashOn
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Icon(
+                          _flashOn
+                              ? Icons.flash_on_rounded
+                              : Icons.flash_off_rounded,
+                          size: 16,
+                          color: _flashOn
+                              ? AppColors.primaryLight
+                              : AppColors.textSecondary,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
             Expanded(
@@ -104,7 +383,11 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                 AppColors.scannerBgBottom,
                               ],
                             ),
-                            border: Border.all(color: AppColors.aiCardBorder),
+                            border: Border.all(
+                              color: draft != null
+                                  ? AppColors.mint
+                                  : AppColors.aiCardBorder,
+                            ),
                             boxShadow: const [
                               BoxShadow(
                                 color: AppColors.aiCardGlow,
@@ -117,39 +400,40 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                             borderRadius: BorderRadius.circular(14),
                             child: Stack(
                               children: [
-                                // Subtle 3x3 Reticle Grid
+                                if (previewBytes != null)
+                                  Positioned.fill(
+                                    child: Opacity(
+                                      opacity: _isProcessing ? 0.35 : 0.85,
+                                      child: Image.memory(
+                                        previewBytes,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  ),
                                 Positioned.fill(
                                   child: CustomPaint(
                                     painter: _ScannerReticlePainter(),
                                   ),
                                 ),
-                                // Glowing Laser Beam
-                                Positioned(
-                                  left: 26,
-                                  right: 26,
-                                  top: 112,
-                                  child: Container(
-                                    height: 2,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          AppColors.mint.withValues(alpha: 0.0),
-                                          AppColors.mint,
-                                          AppColors.primaryLight,
-                                          AppColors.mint.withValues(alpha: 0.0),
-                                        ],
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.mint.withValues(
-                                            alpha: 0.65,
-                                          ),
-                                          blurRadius: 10,
+                                if (_isProcessing)
+                                  Positioned(
+                                    left: 26,
+                                    right: 26,
+                                    top: 112,
+                                    child: Container(
+                                      height: 2,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            AppColors.mint.withValues(alpha: 0),
+                                            AppColors.mint,
+                                            AppColors.primaryLight,
+                                            AppColors.mint.withValues(alpha: 0),
+                                          ],
                                         ),
-                                      ],
+                                      ),
                                     ),
                                   ),
-                                ),
                                 // Top HUD Pills
                                 Positioned(
                                   top: 12,
@@ -159,12 +443,19 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      CopilotStatusChip(
-                                        label: isArabic
-                                            ? 'مسح مباشر'
-                                            : 'LIVE OCR',
-                                        compact: true,
+                                      Flexible(
+                                        child: CopilotStatusChip(
+                                          label: _isProcessing
+                                              ? (isArabic
+                                                    ? 'جاري الفحص...'
+                                                    : 'SCANNING...')
+                                              : (isArabic
+                                                    ? 'كاميرا + OCR'
+                                                    : 'CAMERA OCR'),
+                                          compact: true,
+                                        ),
                                       ),
+                                      const SizedBox(width: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 10,
@@ -182,82 +473,65 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                           ),
                                         ),
                                         child: Text(
-                                          '98.4% OCR',
+                                          draft != null
+                                              ? 'is_draft'
+                                              : 'OCR READY',
+                                          overflow: TextOverflow.ellipsis,
                                           style: AppTypography.mono(
-                                            fontSize: AppTypography.fontCaptionSm,
+                                            fontSize:
+                                                AppTypography.fontCaptionSm,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.primaryLight,
+                                            color: draft != null
+                                                ? AppColors.warning
+                                                : AppColors.primaryLight,
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                // Center Mock Receipt Card Preview
-                                Center(
-                                  child: Container(
-                                    width: 136,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
+                                if (_isProcessing)
+                                  const Center(
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.mint,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.white.withValues(
-                                        alpha: 0.06,
+                                  )
+                                else if (previewBytes == null)
+                                  Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 28,
                                       ),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: AppColors.white.withValues(
-                                          alpha: 0.12,
-                                        ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.camera_alt_outlined,
+                                            size: 38,
+                                            color: AppColors.primaryLight,
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            isArabic
+                                                ? 'اضغط على الكاميرا أو المعرض لفحص الفاتورة الفعلية'
+                                                : 'Tap Camera or Gallery to scan a real receipt',
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontSize:
+                                                  AppTypography.fontBodySm,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          isArabic ? 'كارفور مصر' : 'WHOLE FOODS',
-                                          style: AppTypography.mono(
-                                            fontSize: AppTypography.fontMicro,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Container(
-                                          height: 3,
-                                          color: AppColors.white.withValues(
-                                            alpha: 0.2,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Container(
-                                          height: 3,
-                                          width: 84,
-                                          color: AppColors.white.withValues(
-                                            alpha: 0.14,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          Money.fromMinorUnits(8432).format(
-                                            localeCode,
-                                          ),
-                                          style: AppTypography.mono(
-                                            fontSize: AppTypography.fontCaption,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.mint,
-                                          ),
-                                        ),
-                                      ],
                                     ),
                                   ),
-                                ),
-                                // Bottom Shutter Status Pill
+                                // Bottom Status Pill
                                 Positioned(
                                   bottom: 12,
-                                  left: 0,
-                                  right: 0,
+                                  left: 12,
+                                  right: 12,
                                   child: Center(
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
@@ -266,32 +540,49 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: AppColors.surface.withValues(
-                                          alpha: 0.88,
+                                          alpha: 0.9,
                                         ),
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
                                         border: Border.all(
-                                          color: AppColors.mintBorder,
+                                          color: draft != null
+                                              ? AppColors.mintBorder
+                                              : AppColors.border,
                                         ),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(
-                                            Icons.check_circle_outline_rounded,
+                                          Icon(
+                                            draft != null
+                                                ? Icons
+                                                      .check_circle_outline_rounded
+                                                : Icons
+                                                      .document_scanner_outlined,
                                             size: 13,
-                                            color: AppColors.mint,
+                                            color: draft != null
+                                                ? AppColors.mint
+                                                : AppColors.primaryLight,
                                           ),
                                           const SizedBox(width: 6),
-                                          Text(
-                                            isArabic
-                                                ? 'تم التقاط الإيصال كمسودة آمنة'
-                                                : 'Receipt Captured · Draft Ready',
-                                            style: const TextStyle(
-                                              fontSize: AppTypography.fontCaption,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.textPrimary,
+                                          Flexible(
+                                            child: Text(
+                                              draft != null
+                                                  ? (isArabic
+                                                        ? 'تم استخراج البيانات كمسودة آمنة'
+                                                        : 'Extracted & Saved as Draft')
+                                                  : (isArabic
+                                                        ? 'جاهز لتصوير الفاتورة'
+                                                        : 'Ready to capture receipt'),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize:
+                                                    AppTypography.fontCaption,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.textPrimary,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -302,6 +593,76 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                               ],
                             ),
                           ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Real Camera & Gallery Capture Controls
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GlassCard(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                onTap: _isProcessing
+                                    ? null
+                                    : () => _captureAndExtract(
+                                        ImageSource.camera,
+                                      ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.photo_camera_outlined,
+                                      size: 17,
+                                      color: AppColors.mint,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      isArabic ? 'الكاميرا' : 'Camera',
+                                      style: const TextStyle(
+                                        fontSize: AppTypography.fontBodySm,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: GlassCard(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                onTap: _isProcessing
+                                    ? null
+                                    : () => _captureAndExtract(
+                                        ImageSource.gallery,
+                                      ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.photo_library_outlined,
+                                      size: 17,
+                                      color: AppColors.primaryLight,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      isArabic ? 'المعرض' : 'Gallery',
+                                      style: const TextStyle(
+                                        fontSize: AppTypography.fontBodySm,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 14),
 
@@ -363,462 +724,409 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                               ),
                               const SizedBox(height: 14),
 
-                              // Primary Amount & Merchant Bento Row
-                              Row(
-                                children: [
-                                  Expanded(
-                                    flex: 7,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: isDark
-                                            ? AppColors.inputSurface
-                                            : AppColors.lightBackground,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: AppColors.borderSubtle,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Container(
-                                                width: 32,
-                                                height: 32,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color:
-                                                      AppColors.surfaceElevated,
-                                                ),
-                                                child: const Icon(
-                                                  Icons.shopping_cart_outlined,
-                                                  size: 16,
-                                                  color: AppColors.primaryLight,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      isArabic
-                                                          ? 'كارفور ماركت'
-                                                          : 'Whole Foods',
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: TextStyle(
-                                                        fontSize: AppTypography.fontBody,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color: isDark
-                                                            ? AppColors
-                                                                  .textPrimary
-                                                            : AppColors
-                                                                  .lightTextPrimary,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      isArabic
-                                                          ? 'فرع المعادي'
-                                                          : 'Cairo Branch',
-                                                      style: const TextStyle(
-                                                        fontSize: AppTypography.fontCaptionSm,
-                                                        color:
-                                                            AppColors.textMuted,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          const Divider(
-                                            color: AppColors.borderSubtle,
-                                            height: 1,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Text(
-                                                isArabic ? 'الحالة' : 'Status',
-                                                style: const TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
-                                                  color: AppColors.textMuted,
-                                                ),
-                                              ),
-                                              Text(
-                                                _confirmed
-                                                    ? (isArabic
-                                                          ? 'مؤكد'
-                                                          : 'Confirmed')
-                                                    : (isArabic
-                                                          ? 'مسودة'
-                                                          : 'Draft'),
-                                                style: TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: _confirmed
-                                                      ? AppColors.mint
-                                                      : AppColors.warning,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    flex: 5,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: isDark
-                                            ? AppColors.inputSurface
-                                            : AppColors.lightBackground,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: AppColors.borderSubtle,
-                                        ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            isArabic ? 'الإجمالي' : 'TOTAL',
-                                            style: const TextStyle(
-                                              fontSize: AppTypography.fontCaptionSm,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.textMuted,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            alignment:
-                                                AlignmentDirectional.centerStart,
-                                            child: Text(
-                                              Money.fromMinorUnits(8432).format(
-                                                localeCode,
-                                              ),
-                                              style: AppTypography.mono(
-                                                fontSize: AppTypography.fontHeadingSm,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.mint,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 10),
-                                          const Divider(
-                                            color: AppColors.borderSubtle,
-                                            height: 1,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            isArabic
-                                                ? 'شامل ضريبة 14%'
-                                                : 'Incl. 14% VAT',
-                                            style: const TextStyle(
-                                              fontSize: AppTypography.fontCaptionSm,
-                                              color: AppColors.textMuted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-
-                              // Metadata Matrix (2-Column Grid)
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _MicroInfoTile(
-                                      icon: Icons.calendar_today_outlined,
-                                      label: isArabic ? 'التاريخ' : 'Date',
-                                      value: isArabic
-                                          ? '6 نوفمبر · 6:15 م'
-                                          : 'Nov 6 · 6:15 PM',
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: _MicroInfoTile(
-                                      icon: Icons.credit_card_outlined,
-                                      label: isArabic ? 'الدفع' : 'Method',
-                                      value: 'Visa · 4821',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-
-                              // Line Items Accordion
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.inputSurface
-                                      : AppColors.lightBackground,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: AppColors.borderSubtle,
-                                  ),
-                                ),
-                                child: Column(
+                              if (draft != null) ...[
+                                // Real Extracted Amount & Merchant Bento Row
+                                Row(
                                   children: [
-                                    InkWell(
-                                      onTap: () => setState(
-                                        () => _itemsExpanded = !_itemsExpanded,
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 10,
+                                    Expanded(
+                                      flex: 7,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? AppColors.inputSurface
+                                              : AppColors.lightBackground,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          border: Border.all(
+                                            color: AppColors.borderSubtle,
+                                          ),
                                         ),
-                                        child: Row(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
-                                            const Icon(
-                                              Icons.receipt_outlined,
-                                              size: 15,
-                                              color: AppColors.primaryLight,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              isArabic
-                                                  ? 'الأصناف المستخرجة'
-                                                  : 'Line Items',
-                                              style: TextStyle(
-                                                fontSize: AppTypography.fontBodySm,
-                                                fontWeight: FontWeight.w600,
-                                                color: isDark
-                                                    ? AppColors.textPrimary
-                                                    : AppColors
-                                                          .lightTextPrimary,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 1,
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  width: 32,
+                                                  height: 32,
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                        shape: BoxShape.circle,
+                                                        color: AppColors
+                                                            .surfaceElevated,
+                                                      ),
+                                                  child: const Icon(
+                                                    Icons.store_outlined,
+                                                    size: 16,
+                                                    color:
+                                                        AppColors.primaryLight,
                                                   ),
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    AppColors.primaryContainer,
-                                                borderRadius:
-                                                    BorderRadius.circular(999),
-                                              ),
-                                              child: const Text(
-                                                '3',
-                                                style: TextStyle(
-                                                  fontSize: AppTypography.fontCaptionSm,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.primaryLight,
                                                 ),
-                                              ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        draft.detectedMerchant ??
+                                                            (isArabic
+                                                                ? 'تاجر غير محدد'
+                                                                : 'Unidentified Merchant'),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize:
+                                                              AppTypography
+                                                                  .fontBody,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: isDark
+                                                              ? AppColors
+                                                                    .textPrimary
+                                                              : AppColors
+                                                                    .lightTextPrimary,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        draft.suggestedCategory ??
+                                                            'Other',
+                                                        style: const TextStyle(
+                                                          fontSize: AppTypography
+                                                              .fontCaptionSm,
+                                                          color: AppColors
+                                                              .textMuted,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                            const Spacer(),
-                                            Icon(
-                                              _itemsExpanded
-                                                  ? Icons
-                                                        .keyboard_arrow_up_rounded
-                                                  : Icons
-                                                        .keyboard_arrow_down_rounded,
-                                              size: 18,
-                                              color: AppColors.textMuted,
+                                            const SizedBox(height: 10),
+                                            const Divider(
+                                              color: AppColors.borderSubtle,
+                                              height: 1,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Text(
+                                                  isArabic
+                                                      ? 'الحالة'
+                                                      : 'Status',
+                                                  style: const TextStyle(
+                                                    fontSize: AppTypography
+                                                        .fontCaptionSm,
+                                                    color: AppColors.textMuted,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Flexible(
+                                                  child: Text(
+                                                    isArabic
+                                                        ? 'مسودة آمنة'
+                                                        : 'Draft',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: AppTypography
+                                                          .fontCaptionSm,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: AppColors.warning,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ],
                                         ),
                                       ),
                                     ),
-                                    if (_itemsExpanded) ...[
-                                      const Divider(
-                                        color: AppColors.borderSubtle,
-                                        height: 1,
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      flex: 5,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? AppColors.inputSurface
+                                              : AppColors.lightBackground,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          border: Border.all(
+                                            color: AppColors.borderSubtle,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              isArabic ? 'الإجمالي' : 'TOTAL',
+                                              style: const TextStyle(
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.textMuted,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: AlignmentDirectional
+                                                  .centerStart,
+                                              child: Text(
+                                                draft.extractedAmount.isPositive
+                                                    ? draft.extractedAmount
+                                                          .format(localeCode)
+                                                    : (isArabic
+                                                          ? 'غير محدد'
+                                                          : 'Enter manually'),
+                                                style: AppTypography.mono(
+                                                  fontSize: AppTypography
+                                                      .fontHeadingSm,
+                                                  fontWeight: FontWeight.w700,
+                                                  color:
+                                                      draft
+                                                          .extractedAmount
+                                                          .isPositive
+                                                      ? AppColors.mint
+                                                      : AppColors.warning,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 10),
+                                            const Divider(
+                                              color: AppColors.borderSubtle,
+                                              height: 1,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              draft.imageName ??
+                                                  context.formatDate(
+                                                    draft.detectedDate,
+                                                  ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize:
+                                                    AppTypography.fontCaptionSm,
+                                                color: AppColors.textMuted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      for (final item in items)
-                                        Padding(
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+
+                                // Extracted Line Items or Raw Text Preview
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? AppColors.inputSurface
+                                        : AppColors.lightBackground,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.borderSubtle,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      InkWell(
+                                        onTap: () => setState(
+                                          () =>
+                                              _itemsExpanded = !_itemsExpanded,
+                                        ),
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Padding(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 12,
-                                            vertical: 8,
+                                            vertical: 10,
                                           ),
                                           child: Row(
                                             children: [
-                                              Container(
-                                                width: 6,
-                                                height: 6,
-                                                decoration: const BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: AppColors.mint,
-                                                ),
+                                              const Icon(
+                                                Icons.receipt_outlined,
+                                                size: 15,
+                                                color: AppColors.primaryLight,
                                               ),
                                               const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  item.$1,
-                                                  style: const TextStyle(
-                                                    fontSize: AppTypography.fontBodySm,
-                                                    color:
-                                                        AppColors.textSecondary,
-                                                  ),
-                                                ),
-                                              ),
                                               Text(
-                                                item.$2,
-                                                style: AppTypography.mono(
-                                                  fontSize: AppTypography.fontBodySm,
+                                                draft.lineItems.isNotEmpty
+                                                    ? (isArabic
+                                                          ? 'الأصناف المستخرجة'
+                                                          : 'Extracted Line Items')
+                                                    : (isArabic
+                                                          ? 'النص المقروء من الفاتورة'
+                                                          : 'Recognized Receipt Text'),
+                                                style: TextStyle(
+                                                  fontSize:
+                                                      AppTypography.fontBodySm,
+                                                  fontWeight: FontWeight.w600,
                                                   color: isDark
                                                       ? AppColors.textPrimary
                                                       : AppColors
                                                             .lightTextPrimary,
                                                 ),
                                               ),
+                                              const Spacer(),
+                                              Icon(
+                                                _itemsExpanded
+                                                    ? Icons
+                                                          .keyboard_arrow_up_rounded
+                                                    : Icons
+                                                          .keyboard_arrow_down_rounded,
+                                                size: 18,
+                                                color: AppColors.textMuted,
+                                              ),
                                             ],
                                           ),
                                         ),
+                                      ),
+                                      if (_itemsExpanded) ...[
+                                        const Divider(
+                                          color: AppColors.borderSubtle,
+                                          height: 1,
+                                        ),
+                                        if (draft.lineItems.isNotEmpty)
+                                          for (final item in draft.lineItems)
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
+                                              child: Row(
+                                                children: [
+                                                  Container(
+                                                    width: 6,
+                                                    height: 6,
+                                                    decoration:
+                                                        const BoxDecoration(
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          color: AppColors.mint,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      item.label,
+                                                      style: const TextStyle(
+                                                        fontSize: AppTypography
+                                                            .fontBodySm,
+                                                        color: AppColors
+                                                            .textSecondary,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    item.amount.format(
+                                                      localeCode,
+                                                    ),
+                                                    style: AppTypography.mono(
+                                                      fontSize: AppTypography
+                                                          .fontBodySm,
+                                                      color: isDark
+                                                          ? AppColors
+                                                                .textPrimary
+                                                          : AppColors
+                                                                .lightTextPrimary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                        else
+                                          Padding(
+                                            padding: const EdgeInsets.all(12),
+                                            child: Text(
+                                              draft.rawOcrText,
+                                              style: const TextStyle(
+                                                fontSize:
+                                                    AppTypography.fontCaption,
+                                                height: 1.5,
+                                                color: AppColors.textSecondary,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
+                                const SizedBox(height: 16),
+                              ],
 
-                              // Primary Confirm CTA
+                              // Primary CTA: capture via Camera if no draft yet, else open DraftReviewScreen
                               GradientPrimaryButton(
-                                label: _confirmed
+                                label: draft == null
                                     ? (isArabic
-                                          ? 'تم حفظ الإيصال'
-                                          : 'Receipt Confirmed')
+                                          ? 'تصوير الفاتورة بالكاميرا'
+                                          : 'Scan Receipt with Camera')
                                     : (isArabic
-                                          ? 'تأكيد وحفظ المعاملة'
-                                          : 'Confirm & Save Expense'),
-                                leadingIcon: const Icon(
-                                  Icons.check_circle_outline_rounded,
+                                          ? 'مراجعة وتأكيد المعاملة'
+                                          : 'Review & Confirm Expense'),
+                                isLoading: _isProcessing,
+                                leadingIcon: Icon(
+                                  draft == null
+                                      ? Icons.camera_alt_outlined
+                                      : Icons.check_circle_outline_rounded,
                                   size: 18,
                                   color: AppColors.onPrimary,
                                 ),
-                                onPressed: _confirmed
+                                onPressed: _isProcessing
                                     ? null
-                                    : () {
-                                        setState(() => _confirmed = true);
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              isArabic
-                                                  ? 'تم تأكيد المسودة وإضافتها للمعاملات'
-                                                  : 'Draft confirmed and added to Transactions',
-                                            ),
-                                          ),
-                                        );
-                                      },
+                                    : (draft == null
+                                          ? () => _captureAndExtract(
+                                              ImageSource.camera,
+                                            )
+                                          : () => _openDraftReview(draft)),
                               ),
                               const SizedBox(height: 10),
 
-                              // Dual Secondary Row
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: GlassCard(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      onTap: () => context.pushReplacement(
-                                        AppRoutes.addTransaction,
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(
-                                            Icons.edit_outlined,
-                                            size: 15,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Text(
-                                              isArabic
-                                                  ? 'تعديل التفاصيل'
-                                                  : 'Edit Details',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize:
-                                                    AppTypography.fontCaption,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
+                              GlassCard(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                onTap: () => context.pushReplacement(
+                                  AppRoutes.addTransaction,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.edit_outlined,
+                                      size: 15,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      isArabic
+                                          ? 'إدخال يدوي بدلاً من ذلك'
+                                          : 'Enter Manually Instead',
+                                      style: const TextStyle(
+                                        fontSize: AppTypography.fontCaption,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: GlassCard(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      onTap: () {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              isArabic
-                                                  ? 'تم تقسيم الإيصال على 2 بالتساوي بدقة القرش'
-                                                  : 'Split evenly into 2 shares without rounding drift',
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(
-                                            Icons.call_split_rounded,
-                                            size: 15,
-                                            color: AppColors.primaryLight,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Text(
-                                              isArabic
-                                                  ? 'تقسيم الفاتورة'
-                                                  : 'Split Expense',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize:
-                                                    AppTypography.fontCaption,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.primaryLight,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -836,71 +1144,6 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 }
 
-class _MicroInfoTile extends StatelessWidget {
-  const _MicroInfoTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.inputSurface : AppColors.lightBackground,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 15, color: AppColors.primaryLight),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: AppTypography.fontCaptionSm,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: AppTypography.fontCaption,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.textPrimary
-                        : AppColors.lightTextPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ScannerReticlePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -908,8 +1151,8 @@ class _ScannerReticlePainter extends CustomPainter {
       ..color = AppColors.white.withValues(alpha: 0.06)
       ..strokeWidth = 1;
 
-    final padX = 28.0;
-    final padY = 24.0;
+    const padX = 28.0;
+    const padY = 24.0;
     final rect = Rect.fromLTRB(
       padX,
       padY,
@@ -917,7 +1160,6 @@ class _ScannerReticlePainter extends CustomPainter {
       size.height - padY,
     );
 
-    // 3x3 grid lines
     for (var i = 1; i <= 2; i++) {
       final dx = rect.left + rect.width * (i / 3);
       final dy = rect.top + rect.height * (i / 3);
@@ -925,7 +1167,6 @@ class _ScannerReticlePainter extends CustomPainter {
       canvas.drawLine(Offset(rect.left, dy), Offset(rect.right, dy), gridPaint);
     }
 
-    // Glowing Corner Brackets
     final cornerPaint = Paint()
       ..color = AppColors.primaryLight
       ..strokeWidth = 2.5
@@ -933,7 +1174,6 @@ class _ScannerReticlePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     const c = 20.0;
-    // Top-left
     canvas.drawPath(
       Path()
         ..moveTo(rect.left, rect.top + c)
@@ -941,7 +1181,6 @@ class _ScannerReticlePainter extends CustomPainter {
         ..lineTo(rect.left + c, rect.top),
       cornerPaint,
     );
-    // Top-right
     canvas.drawPath(
       Path()
         ..moveTo(rect.right - c, rect.top)
@@ -949,7 +1188,6 @@ class _ScannerReticlePainter extends CustomPainter {
         ..lineTo(rect.right, rect.top + c),
       cornerPaint,
     );
-    // Bottom-left
     canvas.drawPath(
       Path()
         ..moveTo(rect.left, rect.bottom - c)
@@ -957,7 +1195,6 @@ class _ScannerReticlePainter extends CustomPainter {
         ..lineTo(rect.left + c, rect.bottom),
       cornerPaint,
     );
-    // Bottom-right
     canvas.drawPath(
       Path()
         ..moveTo(rect.right - c, rect.bottom)

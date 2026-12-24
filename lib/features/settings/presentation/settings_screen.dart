@@ -935,10 +935,7 @@ class _EditProfileNameDialogState extends State<_EditProfileNameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: AppTextField(
-        controller: _controller,
-        labelText: widget.label,
-      ),
+      content: AppTextField(controller: _controller, labelText: widget.label),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),

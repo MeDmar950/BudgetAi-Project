@@ -19,19 +19,12 @@ final class SupabaseAccountsRepository {
 
   Future<List<Account>> getAccounts({bool includeArchived = false}) async {
     final ownerId = _ownerId;
-    var query = _client
-        .from('accounts')
-        .select()
-        .eq('owner_id', ownerId);
+    var query = _client.from('accounts').select().eq('owner_id', ownerId);
     if (!includeArchived) query = query.eq('is_archived', false);
     final rows = await query.order('created_at');
     return (rows as List)
         .whereType<Map>()
-        .map(
-          (row) => _fromMap(
-            Map<String, dynamic>.from(row),
-          ),
-        )
+        .map((row) => _fromMap(Map<String, dynamic>.from(row)))
         .toList(growable: false);
   }
 

@@ -173,7 +173,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         : 0.0;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -258,8 +260,10 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             _RoundStepButton(
                               icon: Icons.chevron_left_rounded,
                               onTap: () => setState(
-                                () =>
-                                    _monthOffset = (_monthOffset - 1).clamp(-1, 1),
+                                () => _monthOffset = (_monthOffset - 1).clamp(
+                                  -1,
+                                  1,
+                                ),
                               ),
                             ),
                             Text(
@@ -275,8 +279,10 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             _RoundStepButton(
                               icon: Icons.chevron_right_rounded,
                               onTap: () => setState(
-                                () =>
-                                    _monthOffset = (_monthOffset + 1).clamp(-1, 1),
+                                () => _monthOffset = (_monthOffset + 1).clamp(
+                                  -1,
+                                  1,
+                                ),
                               ),
                             ),
                           ],
@@ -334,7 +340,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                         Text(
                                           isArabic ? 'في المسار' : 'On track',
                                           style: const TextStyle(
-                                            fontSize: AppTypography.fontCaptionSm,
+                                            fontSize:
+                                                AppTypography.fontCaptionSm,
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.mint,
                                           ),
@@ -346,9 +353,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                Money.fromMinorUnits(overallLimitMinor).format(
-                                  localeCode,
-                                ),
+                                Money.fromMinorUnits(overallLimitMinor)
+                                    .format(localeCode),
                                 style: TextStyle(
                                   fontSize: AppTypography.fontDisplay,
                                   fontWeight: FontWeight.w700,
@@ -620,7 +626,10 @@ class _BudgetMetricCol extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: AppTypography.fontCaptionSm, color: AppColors.textMuted),
+          style: const TextStyle(
+            fontSize: AppTypography.fontCaptionSm,
+            color: AppColors.textMuted,
+          ),
         ),
         const SizedBox(height: 3),
         Text(
@@ -652,7 +661,9 @@ class _CategoryBudgetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ratio = item.limitMinor == 0 ? 0.0 : item.spentMinor / item.limitMinor;
+    final ratio = item.limitMinor == 0
+        ? 0.0
+        : item.spentMinor / item.limitMinor;
     final pct = (ratio * 100).round();
     final isOver = item.spentMinor > item.limitMinor;
     final isNear = !isOver && ratio >= 0.85;
@@ -670,7 +681,9 @@ class _CategoryBudgetCard extends StatelessWidget {
     ).format(localeCode);
 
     final statusText = isOver
-        ? (isArabic ? 'تجاوز الحد بمقدار $overDiff' : 'Over budget by $overDiff')
+        ? (isArabic
+              ? 'تجاوز الحد بمقدار $overDiff'
+              : 'Over budget by $overDiff')
         : (isNear
               ? (isArabic ? 'قريب من الحد الأقصى' : 'Near limit')
               : (isArabic ? 'في المسار' : 'On track'));

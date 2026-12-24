@@ -99,7 +99,9 @@ class _SplashScreenState extends State<SplashScreen> {
                           shape: BoxShape.circle,
                           color: AppColors.surfaceElevated,
                           border: Border.all(
-                            color: AppColors.primaryLight.withValues(alpha: 0.35),
+                            color: AppColors.primaryLight.withValues(
+                              alpha: 0.35,
+                            ),
                             width: 1.5,
                           ),
                           boxShadow: const [
@@ -114,28 +116,26 @@ class _SplashScreenState extends State<SplashScreen> {
                         child: Image.asset(
                           AppAssets.brandAvatar,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Image.asset(
-                            AppAssets.logo,
-                            fit: BoxFit.cover,
-                          ),
+                          errorBuilder: (_, _, _) =>
+                              Image.asset(AppAssets.logo, fit: BoxFit.cover),
                         ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       l10n.appTitle,
-                      style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.displayMedium
+                          ?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       l10n.tagline,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.textSecondary),
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     const SizedBox(

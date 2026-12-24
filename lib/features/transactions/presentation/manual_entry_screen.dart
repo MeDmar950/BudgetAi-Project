@@ -129,7 +129,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                       : account.id == _sourceAccount)))
                 ListTile(
                   leading: const Icon(Icons.account_balance_wallet_outlined),
-                    title: Text(account.localizedName(isArabic)),
+                  title: Text(account.localizedName(isArabic)),
                   trailing:
                       (source ? _sourceAccount : _destinationAccount) ==
                           account.id
@@ -299,9 +299,7 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isArabic
-                ? 'تعذر حفظ المعاملة'
-                : 'Unable to save transaction',
+            isArabic ? 'تعذر حفظ المعاملة' : 'Unable to save transaction',
           ),
         ),
       );
@@ -418,7 +416,8 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                                 ? 'مسح الإيصال'
                                                 : 'Scan Receipt',
                                             style: const TextStyle(
-                                              fontSize: AppTypography.fontBodySm,
+                                              fontSize:
+                                                  AppTypography.fontBodySm,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
@@ -582,7 +581,8 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                                   ? category.$2
                                                   : category.$1,
                                               style: TextStyle(
-                                                fontSize: AppTypography.fontCaption,
+                                                fontSize:
+                                                    AppTypography.fontCaption,
                                                 color: active
                                                     ? AppColors.primaryLight
                                                     : AppColors.textSecondary,
@@ -707,7 +707,9 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
                                 Expanded(
                                   child: Text(
                                     '${isArabic ? 'التاريخ والوقت' : 'Date & time'}: ${_dateTime.day}/${_dateTime.month}/${_dateTime.year} ${TimeOfDay.fromDateTime(_dateTime).format(context)}',
-                                    style: const TextStyle(fontSize: AppTypography.fontCaption),
+                                    style: const TextStyle(
+                                      fontSize: AppTypography.fontCaption,
+                                    ),
                                   ),
                                 ),
                               ],

@@ -70,9 +70,8 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
     try {
       minorUnits = Money.parse(raw).minorUnits;
     } catch (_) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.invalidAmount)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.invalidAmount)));
       return;
     }
     if (minorUnits <= 0) {
@@ -105,7 +104,9 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
     final localeCode = isArabic ? 'ar' : 'en';
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [

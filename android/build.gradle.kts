@@ -19,6 +19,15 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// Disable Android Lint tasks across app and plugins (avoids AGP 9.3 + Kotlin 2.4 UAST LintDriver crash)
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lint") || name.startsWith("generateLint")) {
+            enabled = false
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

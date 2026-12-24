@@ -173,8 +173,12 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final textPrimary = isDark ? AppColors.textPrimary : AppColors.lightTextPrimary;
-    final textSecondary = isDark ? AppColors.textSecondary : AppColors.lightTextSecondary;
+    final textPrimary = isDark
+        ? AppColors.textPrimary
+        : AppColors.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColors.textSecondary
+        : AppColors.lightTextSecondary;
 
     final activeBills = _bills.where((b) => b.isActive);
     final monthlyTotal = activeBills
@@ -198,7 +202,9 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
           },
         ),
         title: Text(
-          isArabic ? 'الفواتير والاشتراكات المتكررة' : 'Recurring Bills & Subscriptions',
+          isArabic
+              ? 'الفواتير والاشتراكات المتكررة'
+              : 'Recurring Bills & Subscriptions',
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -226,7 +232,9 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isArabic ? 'الإجمالي الشهري النشط' : 'Active Monthly Total',
+                              isArabic
+                                  ? 'الإجمالي الشهري النشط'
+                                  : 'Active Monthly Total',
                               style: TextStyle(
                                 color: textSecondary,
                                 fontSize: AppTypography.fontCaption,
@@ -298,7 +306,10 @@ class _RecurringBillsScreenState extends State<RecurringBillsScreen> {
                             isArabic
                                 ? 'لا توجد فواتير متكررة بعد'
                                 : 'No recurring bills yet',
-                            style: TextStyle(color: textSecondary, fontSize: AppTypography.fontBodyLg),
+                            style: TextStyle(
+                              color: textSecondary,
+                              fontSize: AppTypography.fontBodyLg,
+                            ),
                           ),
                         ],
                       ),
@@ -403,9 +414,15 @@ class _RecurringBillTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = _categoryColors[bill.category] ?? AppColors.primaryLight;
     final icon = _categoryIcons[bill.category] ?? Icons.category_outlined;
-    final textPrimary = isDark ? AppColors.textPrimary : AppColors.lightTextPrimary;
-    final textSecondary = isDark ? AppColors.textSecondary : AppColors.lightTextSecondary;
-    final badgeBg = isDark ? AppColors.surfaceElevated : AppColors.lightBackground;
+    final textPrimary = isDark
+        ? AppColors.textPrimary
+        : AppColors.lightTextPrimary;
+    final textSecondary = isDark
+        ? AppColors.textSecondary
+        : AppColors.lightTextSecondary;
+    final badgeBg = isDark
+        ? AppColors.surfaceElevated
+        : AppColors.lightBackground;
 
     final amountStr = context.formatMoney(bill.amount);
     final dueDayLabel = isArabic ? 'يوم' : 'Day';
@@ -610,7 +627,9 @@ class _AddRecurringBillDialogState extends State<_AddRecurringBillDialog> {
     final isDark = theme.brightness == Brightness.dark;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
-    final cardColor = isDark ? AppColors.surfaceCard : AppColors.lightSurfaceCard;
+    final cardColor = isDark
+        ? AppColors.surfaceCard
+        : AppColors.lightSurfaceCard;
     final surfaceColor = isDark ? AppColors.surface : AppColors.lightSurface;
     final borderColor = isDark ? AppColors.border : AppColors.lightBorder;
     final dueDayLabel = isArabic ? 'يوم' : 'Day';
@@ -675,7 +694,9 @@ class _AddRecurringBillDialogState extends State<_AddRecurringBillDialog> {
                 prefixIcon: const Icon(Icons.payments_outlined),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return isArabic ? 'هذا الحقل مطلوب' : 'This field is required';
+                    return isArabic
+                        ? 'هذا الحقل مطلوب'
+                        : 'This field is required';
                   }
                   try {
                     final amount = Money.parse(

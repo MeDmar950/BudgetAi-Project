@@ -54,9 +54,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         badgeLabel: isArabic ? 'المساعد نشط' : 'Copilot Active',
         periodLabel: isArabic ? 'هذا الشهر' : 'This month',
         metricLabel: isArabic ? 'إجمالي صافي الرصيد' : 'TOTAL NET BALANCE',
-        metricValue: isArabic
-            ? balance.format('ar')
-            : 'EGP 24,850.40',
+        metricValue: isArabic ? balance.format('ar') : 'EGP 24,850.40',
         deltaLabel: '+12.4%',
         bars: const [28, 40, 24, 52, 36, 60, 44],
         activeBarIndex: 5,
@@ -65,9 +63,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             : "You're pacing EGP 240 under your dining limit this month.",
       ),
       _OnboardingSlideData(
-        title: isArabic
-            ? 'امسح فواتيرك في ثوانٍ'
-            : 'Scan receipts in seconds',
+        title: isArabic ? 'امسح فواتيرك في ثوانٍ' : 'Scan receipts in seconds',
         subtitle: isArabic
             ? 'صوّر أي إيصال ليقرأه المساعد الذكي كمسودة تراجعها وتؤكدها قبل حفظها.'
             : 'Snap any receipt and let AI extract items into a draft you review before saving.',
@@ -96,14 +92,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         deltaLabel: '42.0%',
         bars: const [32, 38, 44, 46, 50, 56, 60],
         activeBarIndex: 5,
-        aiTip: isArabic
-            ? 'مسارك المالي ممتاز — لديك فائض آمن لنهاية الشهر.'
-            : 'On track with a healthy buffer remaining for the rest of the cycle.',
+        aiTip: isArabic ? 'مسارك المالي ممتاز — لديك فائض آمن لنهاية الشهر.' : 'On track with a healthy buffer remaining for the rest of the cycle.',
       ),
     ];
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -111,7 +107,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               trailing: TextButton(
                 onPressed: () => _completeOnboarding(AppRoutes.login),
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -132,7 +131,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: (constraints.maxHeight - 44).clamp(0, double.infinity),
+                        minHeight: (constraints.maxHeight - 44).clamp(
+                          0,
+                          double.infinity,
+                        ),
                         maxWidth: 440,
                       ),
                       child: Column(
@@ -183,7 +185,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     onTap: () =>
                                         _goToPage(index, slides.length),
                                     child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 240),
+                                      duration: const Duration(
+                                        milliseconds: 240,
+                                      ),
                                       margin: const EdgeInsets.symmetric(
                                         horizontal: 3,
                                       ),
@@ -445,10 +449,7 @@ class _OnboardingSlideView extends StatelessWidget {
 }
 
 class _FeatureHighlightsRow extends StatelessWidget {
-  const _FeatureHighlightsRow({
-    required this.isArabic,
-    required this.isDark,
-  });
+  const _FeatureHighlightsRow({required this.isArabic, required this.isDark});
 
   final bool isArabic;
   final bool isDark;

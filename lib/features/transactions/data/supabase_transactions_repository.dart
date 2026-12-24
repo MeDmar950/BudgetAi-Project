@@ -34,11 +34,12 @@ final class SupabaseTransactionsRepository implements TransactionRepository {
   }
 
   @override
-  Stream<List<Transaction>> watchTransactions({required String ownerId}) async* {
+  Stream<List<Transaction>> watchTransactions({
+    required String ownerId,
+  }) async* {
     yield await getTransactions(ownerId: ownerId);
-    yield* Stream.periodic(const Duration(seconds: 15)).asyncMap(
-      (_) => getTransactions(ownerId: ownerId),
-    );
+    yield* Stream.periodic(const Duration(seconds: 15))
+        .asyncMap((_) => getTransactions(ownerId: ownerId));
   }
 
   @override
@@ -72,9 +73,8 @@ final class SupabaseTransactionsRepository implements TransactionRepository {
     return (rows as List)
         .whereType<Map>()
         .map(
-          (row) => TransactionMapper.accountFromMap(
-            Map<String, dynamic>.from(row),
-          ),
+          (row) =>
+              TransactionMapper.accountFromMap(Map<String, dynamic>.from(row)),
         )
         .toList(growable: false);
   }
@@ -113,8 +113,7 @@ final class SupabaseTransactionsRepository implements TransactionRepository {
     final requestKey =
         '$ownerId|$sourceAccountId|$destinationAccountId|$amountMinor|'
         '$category|$description|${occurredAt.toUtc().toIso8601String()}|$currencyCode';
-    final requestId =
-        _transferRequestIds.putIfAbsent(requestKey, _uuidV4);
+    final requestId = _transferRequestIds.putIfAbsent(requestKey, _uuidV4);
     final row = await _client.rpc(
       'create_transfer',
       params: {
