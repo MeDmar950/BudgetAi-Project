@@ -12,10 +12,10 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -32,7 +32,7 @@ jobs:
           flutter gen-l10n
 
       - name: Build Android Release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --verbose
 
       - name: Upload BudgetAI APK Artifact
         uses: actions/upload-artifact@v4
