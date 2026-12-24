@@ -96,7 +96,9 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
   void initState() {
     super.initState();
     _amountController = TextEditingController(
-      text: widget.draft.extractedAmount.toDecimalString(),
+      text: widget.draft.extractedAmount.isPositive
+          ? widget.draft.extractedAmount.toDecimalString()
+          : '',
     );
     _merchant = widget.draft.detectedMerchant ?? '';
     _selectedCategory =

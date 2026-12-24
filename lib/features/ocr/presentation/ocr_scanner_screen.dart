@@ -19,7 +19,7 @@ class OcrScannerScreen extends StatefulWidget {
     super.key,
     this.imagePicker,
     this.ocrExtractor,
-    this.scanDelay = const Duration(seconds: 2),
+    this.scanDelay = const Duration(milliseconds: 500),
   });
 
   final ReceiptImagePicker? imagePicker;
@@ -60,40 +60,58 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
     super.dispose();
   }
 
-  Future<void> _pickReceiptImage(ImageSource source) async {
+  Future<bool> _pickReceiptImage(
+    ImageSource source, {
+    bool notifyIfCancelled = false,
+  }) async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     setState(() => _isPicking = true);
     try {
       final picked = await _imagePicker.pickImage(source);
-      if (!mounted) return;
+      if (!mounted) return false;
       if (picked != null) {
         ScaffoldMessenger.of(context).clearSnackBars();
         setState(() => _pickedImage = picked);
+        return true;
       }
+      if (notifyIfCancelled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isArabic
+                  ? 'لم يتم التقاط صورة — التقط الفاتورة بالكاميرا أو اخترها من المعرض'
+                  : 'No photo captured — take a receipt photo or pick one from Gallery',
+            ),
+          ),
+        );
+      }
+      return false;
     } on ReceiptImagePickerException catch (e) {
-      if (!mounted) return;
+      if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             isArabic
-                ? 'تعذر الوصول إلى الصورة: ${e.message}'
-                : 'Could not pick image: ${e.message}',
+                ? 'تعذر فتح ${source == ImageSource.camera ? 'الكاميرا' : 'المعرض'}: ${e.message}'
+                : 'Could not access ${source.name}: ${e.message}',
           ),
           backgroundColor: AppColors.expense,
         ),
       );
+      return false;
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             isArabic
-                ? 'حدث خطأ أثناء اختيار صورة الفاتورة'
-                : 'Something went wrong while selecting the receipt image',
+                ? 'تعذر تشغيل الكاميرا على هذا الجهاز — يمكنك الاختيار من المعرض'
+                : 'Could not open camera on this device — try picking from Gallery',
           ),
           backgroundColor: AppColors.expense,
         ),
       );
+      return false;
     } finally {
       if (mounted) {
         setState(() => _isPicking = false);
@@ -102,32 +120,54 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
   }
 
   Future<void> _startScan() async {
+    // CRITICAL UX & ACCURACY FIX:
+    // Never silently fall back to a random mock receipt when no image is selected.
+    // Open the real camera first so the user captures a real receipt photo.
+    if (_pickedImage == null) {
+      final picked = await _pickReceiptImage(
+        ImageSource.camera,
+        notifyIfCancelled: true,
+      );
+      if (!picked || !mounted || _pickedImage == null) {
+        return;
+      }
+    }
+
     setState(() => _isScanning = true);
-    _pulseController.repeat(reverse: true);
-
-    await Future<void>.delayed(widget.scanDelay);
-
-    _pulseController.stop();
-    _pulseController.reset();
+    if (widget.scanDelay > Duration.zero) {
+      _pulseController.repeat(reverse: true);
+      await Future<void>.delayed(widget.scanDelay);
+      _pulseController.stop();
+      _pulseController.reset();
+    }
 
     if (!mounted) return;
 
     final controller = BudgetAiScope.maybeOf(context);
     final ownerId = controller?.ownerId ?? 'demo-user-001';
 
-    final extractedDraft = await _ocrExtractor.extractDraft(
-      ownerId: ownerId,
-      image: _pickedImage,
-    );
+    final ReceiptDraft savedDraft;
+    try {
+      final extractedDraft = await _ocrExtractor.extractDraft(
+        ownerId: ownerId,
+        image: _pickedImage,
+      );
 
-    // CRITICAL INVARIANT: Always persist OCR output in `receipt_drafts` with `is_draft = true`.
-    // No balances or live transactions are modified until confirmed in DraftReviewScreen.
-    final ReceiptDraft savedDraft = controller != null
-        ? await controller.saveReceiptDraft(extractedDraft)
-        : extractedDraft.copyWith(isDraft: true, status: ReceiptDraftStatus.draft);
+      // CRITICAL INVARIANT: Always persist OCR output in `receipt_drafts` with `is_draft = true`.
+      // No balances or live transactions are modified until confirmed in DraftReviewScreen.
+      savedDraft = controller != null
+          ? await controller.saveReceiptDraft(extractedDraft)
+          : extractedDraft.copyWith(
+              isDraft: true,
+              status: ReceiptDraftStatus.draft,
+            );
+    } finally {
+      if (mounted) {
+        setState(() => _isScanning = false);
+      }
+    }
 
     if (!mounted) return;
-    setState(() => _isScanning = false);
 
     final confirmed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -136,8 +176,8 @@ class _OcrScannerScreenState extends State<OcrScannerScreen>
     );
 
     if (!mounted) return;
+    setState(() => _pickedImage = null);
     if (confirmed == true) {
-      setState(() => _pickedImage = null);
       final router = GoRouter.maybeOf(context);
       if (router != null) {
         if (router.canPop()) {

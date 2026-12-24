@@ -18,18 +18,41 @@ class _FakeReceiptImagePicker implements ReceiptImagePicker {
   _FakeReceiptImagePicker(this.image);
 
   final PickedReceiptImage? image;
+  final List<ImageSource> requestedSources = [];
 
   @override
-  Future<PickedReceiptImage?> pickImage(ImageSource source) async => image;
+  Future<PickedReceiptImage?> pickImage(ImageSource source) async {
+    requestedSources.add(source);
+    return image;
+  }
 }
 
 void main() {
   group('OCR Receipt Scanner & Draft Review Flows', () {
     testWidgets(
-      'OcrScannerScreen simulates receipt scan and navigates to DraftReviewScreen',
+      'Tapping Scan Receipt without an image opens Camera and does not generate a random receipt when cancelled',
       (tester) async {
+        final controller = BudgetAiController(
+          referenceNow: DateTime(2026, 12, 24),
+        );
+        addTearDown(controller.dispose);
+
+        final cancellingPicker = _FakeReceiptImagePicker(null);
+
         await tester.pumpWidget(
-          const BudgetAiApp(initialLocation: AppRoutes.ocrScan),
+          BudgetAiScope(
+            controller: controller,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              locale: const Locale('ar'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: OcrScannerScreen(
+                imagePicker: cancellingPicker,
+                scanDelay: Duration.zero,
+              ),
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -37,16 +60,54 @@ void main() {
         expect(find.text('مسح فاتورة'), findsOneWidget);
 
         await tester.tap(find.text('مسح فاتورة'));
-        await tester.pump();
-        expect(find.text('جاري المسح...'), findsWidgets);
-
-        // Wait for 2s mock scan delay
-        await tester.pump(const Duration(seconds: 2));
         await tester.pumpAndSettle();
 
-        // Should now be on DraftReviewScreen
+        expect(cancellingPicker.requestedSources, [ImageSource.camera]);
+        expect(find.text('مراجعة المسودة'), findsNothing);
+        expect(controller.pendingReceiptDrafts, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'Tapping Scan Receipt captures via Camera and opens DraftReviewScreen',
+      (tester) async {
+        final controller = BudgetAiController(
+          referenceNow: DateTime(2026, 12, 24),
+        );
+        addTearDown(controller.dispose);
+
+        final cameraPicker = _FakeReceiptImagePicker(
+          const PickedReceiptImage(
+            path: '/tmp/carrefour_375.50.png',
+            name: 'carrefour_375.50.png',
+            source: ImageSource.camera,
+          ),
+        );
+
+        await tester.pumpWidget(
+          BudgetAiScope(
+            controller: controller,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              locale: const Locale('ar'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: OcrScannerScreen(
+                imagePicker: cameraPicker,
+                scanDelay: Duration.zero,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('مسح فاتورة'));
+        await tester.pumpAndSettle();
+
+        expect(cameraPicker.requestedSources, [ImageSource.camera]);
         expect(find.text('مراجعة المسودة'), findsOneWidget);
         expect(find.text('تأكيد وحفظ'), findsOneWidget);
+        expect(controller.pendingReceiptDrafts, hasLength(1));
       },
     );
 

@@ -147,6 +147,49 @@ void main() {
       expect(draft.imageName, 'carrefour_375.50.jpg');
     });
 
+    test('extractDraft uses recognized OCR text instead of random defaults', () async {
+      final extractor = ReceiptOcrExtractorService(
+        textRecognizer: (_) async =>
+            'CARREFOUR MAADI\nDate: 24/12/2026\nMilk 45.00\nGrand Total: 612.25 EGP',
+      );
+      const image = PickedReceiptImage(
+        path: '/storage/emulated/0/DCIM/CAP_991122.jpg',
+        name: 'CAP_991122.jpg',
+        source: ImageSource.camera,
+      );
+
+      final draft = await extractor.extractDraft(
+        ownerId: 'demo-user-001',
+        image: image,
+      );
+
+      expect(draft.isDraft, isTrue);
+      expect(draft.detectedMerchant, 'CARREFOUR MAADI');
+      expect(draft.extractedAmount, Money.parse('612.25'));
+      expect(draft.detectedDate, DateTime(2026, 12, 24));
+      expect(draft.suggestedCategory, 'Groceries');
+    });
+
+    test('extractDraft returns zero amount instead of fabricating fake receipt when OCR finds no text', () async {
+      final extractor = ReceiptOcrExtractorService(
+        textRecognizer: (_) async => null,
+      );
+      const image = PickedReceiptImage(
+        path: '/storage/emulated/0/DCIM/CAP_991122.jpg',
+        name: 'CAP_991122.jpg',
+        source: ImageSource.camera,
+      );
+
+      final draft = await extractor.extractDraft(
+        ownerId: 'demo-user-001',
+        image: image,
+      );
+
+      expect(draft.isDraft, isTrue);
+      expect(draft.extractedAmount, const Money.zero());
+      expect(draft.detectedMerchant, isNull);
+    });
+
     test('parseRawReceiptText handles Arabic digits and totals', () {
       final draft = ReceiptOcrExtractorService.parseRawReceiptText(
         id: 'ocr-ar-1',
