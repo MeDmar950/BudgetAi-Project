@@ -11,16 +11,15 @@ final class TransactionsProvider
   }) : super(notifier: controller);
 
   static TransactionsController of(BuildContext context) {
-    final provider =
-        context.dependOnInheritedWidgetOfExactType<TransactionsProvider>();
+    final provider = context
+        .dependOnInheritedWidgetOfExactType<TransactionsProvider>();
     if (provider?.notifier == null) {
       throw StateError('TransactionsProvider not found above this route');
     }
     return provider!.notifier!;
   }
 
-  static TransactionsController? maybeOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<TransactionsProvider>()
-          ?.notifier;
+  static TransactionsController? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<TransactionsProvider>()
+      ?.notifier;
 }

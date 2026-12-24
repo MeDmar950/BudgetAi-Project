@@ -59,8 +59,7 @@ class MockAuthRepository implements AuthRepository {
   Future<bool> signInWithGoogle() async {
     throw const AuthFailure(
       code: AuthFailureCode.notConfigured,
-      message:
-          'Google Sign-In requires Supabase configuration (SUPABASE_URL & SUPABASE_ANON_KEY).',
+      message: 'Google Sign-In requires Supabase configuration (SUPABASE_URL & SUPABASE_ANON_KEY).',
     );
   }
 

@@ -80,7 +80,8 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.login,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => LoginScreen(authController: authController),
+        builder: (context, state) =>
+            LoginScreen(authController: authController),
       ),
       GoRoute(
         path: AppRoutes.register,

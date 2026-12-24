@@ -55,22 +55,25 @@ void main() {
       controller.dispose();
     });
 
-    test('persists and reloads locale, themeMode, and onboardingCompleted', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+    test(
+      'persists and reloads locale, themeMode, and onboardingCompleted',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
 
-      final controller = AppSettingsController(prefs: prefs);
-      await controller.setLocale(const Locale('en'));
-      await controller.setThemeMode(ThemeMode.light);
-      await controller.markOnboardingCompleted();
-      controller.dispose();
+        final controller = AppSettingsController(prefs: prefs);
+        await controller.setLocale(const Locale('en'));
+        await controller.setThemeMode(ThemeMode.light);
+        await controller.markOnboardingCompleted();
+        controller.dispose();
 
-      final reloaded = AppSettingsController(prefs: prefs)..loadFromStorage();
-      expect(reloaded.locale, const Locale('en'));
-      expect(reloaded.themeMode, ThemeMode.light);
-      expect(reloaded.onboardingCompleted, isTrue);
-      reloaded.dispose();
-    });
+        final reloaded = AppSettingsController(prefs: prefs)..loadFromStorage();
+        expect(reloaded.locale, const Locale('en'));
+        expect(reloaded.themeMode, ThemeMode.light);
+        expect(reloaded.onboardingCompleted, isTrue);
+        reloaded.dispose();
+      },
+    );
   });
 
   group('AuthController', () {

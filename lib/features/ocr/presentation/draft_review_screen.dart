@@ -163,7 +163,9 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
           return ListTile(
             leading: Icon(
               Icons.account_balance_wallet_outlined,
-              color: selected ? AppColors.primaryLight : AppColors.textSecondary,
+              color: selected
+                  ? AppColors.primaryLight
+                  : AppColors.textSecondary,
             ),
             title: Text(
               acc.localizedName(isArabic),
@@ -530,7 +532,9 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                               child: Text(
                                 _merchant.isNotEmpty
                                     ? _merchant
-                                    : (isArabic ? 'اضغط للتحديد' : 'Tap to set'),
+                                    : (isArabic
+                                          ? 'اضغط للتحديد'
+                                          : 'Tap to set'),
                                 textAlign: TextAlign.end,
                                 style: TextStyle(
                                   color: textPrimary,

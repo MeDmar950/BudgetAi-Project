@@ -14,26 +14,50 @@ abstract final class AppColors {
   static const Color border = Color(0x4D464554); // rgba(70, 69, 84, 0.30)
   static const Color borderSubtle = Color(0x26464554); // rgba(70, 69, 84, 0.15)
   static const Color borderHeader = Color(0x33464554); // rgba(70, 69, 84, 0.20)
-  static const Color glassBorder = Color(0x14FFFFFF); // rgba(255, 255, 255, 0.08)
-  static const Color glassBorderSubtle = Color(0x12FFFFFF); // rgba(255, 255, 255, 0.07)
-  static const Color glassFillTop = Color(0x0DFFFFFF); // rgba(255, 255, 255, 0.05)
-  static const Color glassFillBottom = Color(0x03FFFFFF); // rgba(255, 255, 255, 0.01)
+  static const Color glassBorder = Color(
+    0x14FFFFFF,
+  ); // rgba(255, 255, 255, 0.08)
+  static const Color glassBorderSubtle = Color(
+    0x12FFFFFF,
+  ); // rgba(255, 255, 255, 0.07)
+  static const Color glassFillTop = Color(
+    0x0DFFFFFF,
+  ); // rgba(255, 255, 255, 0.05)
+  static const Color glassFillBottom = Color(
+    0x03FFFFFF,
+  ); // rgba(255, 255, 255, 0.01)
   static const Color dotInactive = Color(0xFF464554);
 
   // Brand Accents (Figma Indigo-Periwinkle Gradient)
-  static const Color primary = Color(0xFF8083FF); // Gradient start / primary indigo
+  static const Color primary = Color(
+    0xFF8083FF,
+  ); // Gradient start / primary indigo
   static const Color primaryDark = Color(0xFF494BD6); // Gradient end
-  static const Color primaryLight = Color(0xFFC0C1FF); // Links / active icons / highlights
-  static const Color primaryContainer = Color(0x26C0C1FF); // rgba(192, 193, 255, 0.15)
-  static const Color onPrimary = Color(0xFF1000A9); // Deep indigo ink on CTA gradient
-  static const Color onPrimaryLight = Color(0xFFDFE2EF); // Light ink on dark/compact pills
-  static const Color primaryGlow = Color(0x408083FF); // rgba(128, 131, 255, 0.25)
-  static const Color aiCardBorder = Color(0x668083FF); // rgba(128, 131, 255, 0.40)
+  static const Color primaryLight = Color(
+    0xFFC0C1FF,
+  ); // Links / active icons / highlights
+  static const Color primaryContainer = Color(
+    0x26C0C1FF,
+  ); // rgba(192, 193, 255, 0.15)
+  static const Color onPrimary = Color(
+    0xFF1000A9,
+  ); // Deep indigo ink on CTA gradient
+  static const Color onPrimaryLight = Color(
+    0xFFDFE2EF,
+  ); // Light ink on dark/compact pills
+  static const Color primaryGlow = Color(
+    0x408083FF,
+  ); // rgba(128, 131, 255, 0.25)
+  static const Color aiCardBorder = Color(
+    0x668083FF,
+  ); // rgba(128, 131, 255, 0.40)
   static const Color aiCardGlow = Color(0x2E6366F1); // rgba(99, 102, 241, 0.18)
 
   // Financial Semantics (Figma Mint Emerald & Coral Red)
   static const Color mint = Color(0xFF4EDEA3);
-  static const Color mintContainer = Color(0x1F4EDEA3); // rgba(78, 222, 163, 0.12)
+  static const Color mintContainer = Color(
+    0x1F4EDEA3,
+  ); // rgba(78, 222, 163, 0.12)
   static const Color mintBorder = Color(0x404EDEA3); // rgba(78, 222, 163, 0.25)
 
   static const Color income = Color(0xFF4EDEA3);

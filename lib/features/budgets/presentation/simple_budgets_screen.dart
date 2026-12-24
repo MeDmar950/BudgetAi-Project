@@ -19,7 +19,10 @@ class SimpleBudgetsScreen extends StatefulWidget {
 class _SimpleBudgetsScreenState extends State<SimpleBudgetsScreen> {
   BudgetsController? _fallbackController;
 
-  BudgetsController _resolveController(BuildContext context, {bool listen = true}) {
+  BudgetsController _resolveController(
+    BuildContext context, {
+    bool listen = true,
+  }) {
     try {
       return listen
           ? context.watch<BudgetsController>()
@@ -221,7 +224,9 @@ class _BudgetCardState extends State<_BudgetCard> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     'Over by ${context.formatMoney(budget.remaining.abs())}',
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.error),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.error,
+                    ),
                   ),
                 ),
             ],

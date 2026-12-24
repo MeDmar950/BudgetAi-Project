@@ -278,9 +278,7 @@ class ReceiptOcrExtractorService implements ReceiptOcrExtractor {
 
   static Money? _extractAmountFromText(String text) {
     final normalized = text.toWesternArabicDigits();
-    final numRegex = RegExp(
-      r'(\d{1,3}(?:,\d{3})+\.\d{1,2}|\d+[.,]\d{1,2})',
-    );
+    final numRegex = RegExp(r'(\d{1,3}(?:,\d{3})+\.\d{1,2}|\d+[.,]\d{1,2})');
     final matches = numRegex.allMatches(normalized);
     Money? largest;
     for (final m in matches) {

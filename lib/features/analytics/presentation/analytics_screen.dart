@@ -75,10 +75,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       _resolvedAccounts =
           widget.accountsController ??
           fromProvider ??
-          (_ownedAccounts ??=
-              (AccountsController(
-                AccountsRepository(storage: InMemoryAccountsStorage()),
-              )..load()));
+          (_ownedAccounts ??= (AccountsController(
+            AccountsRepository(storage: InMemoryAccountsStorage()),
+          )..load()));
     }
   }
 

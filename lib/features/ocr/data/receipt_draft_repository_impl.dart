@@ -109,9 +109,7 @@ class ReceiptDraftRepository {
     if (_canUseSupabase(enforced.ownerId)) {
       try {
         final row = enforced.toRow()..remove('image_name');
-        await Supabase.instance.client
-            .from('receipt_drafts')
-            .upsert(row);
+        await Supabase.instance.client.from('receipt_drafts').upsert(row);
       } catch (_) {
         // Continue and mirror in local cache so offline scans are never lost.
       }

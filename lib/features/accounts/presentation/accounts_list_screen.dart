@@ -152,232 +152,288 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                 isArabic
                                     ? 'أرصدتك المتابعة يدوياً في مكان واحد.'
                                     : 'Manually tracked balances in one place.',
-                                  style: TextStyle(
-                                    fontSize: AppTypography.fontBodySm,
-                                    color: isDark
-                                        ? AppColors.textSecondary
-                                        : AppColors.lightTextSecondary,
-                                  ),
+                                style: TextStyle(
+                                  fontSize: AppTypography.fontBodySm,
+                                  color: isDark
+                                      ? AppColors.textSecondary
+                                      : AppColors.lightTextSecondary,
                                 ),
-                                const SizedBox(height: 18),
+                              ),
+                              const SizedBox(height: 18),
 
-                                // Hero Total Tracked Balance Card
-                                GlassCard(
-                                  padding: const EdgeInsets.all(18),
-                                  borderColor: AppColors.primary.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        isArabic
-                                            ? 'إجمالي الرصيد المتابع'
-                                            : 'TOTAL TRACKED BALANCE',
-                                        style: const TextStyle(
-                                          fontSize: AppTypography.fontCaptionSm,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing: 0.8,
-                                          color: AppColors.textMuted,
+                              // Hero Total Tracked Balance Card
+                              GlassCard(
+                                padding: const EdgeInsets.all(18),
+                                borderColor: AppColors.primary.withValues(
+                                  alpha: 0.25,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      isArabic
+                                          ? 'إجمالي الرصيد المتابع'
+                                          : 'TOTAL TRACKED BALANCE',
+                                      style: const TextStyle(
+                                        fontSize: AppTypography.fontCaptionSm,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.8,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 10,
+                                      runSpacing: 6,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          totalBalance.format(localeCode),
+                                          style: TextStyle(
+                                            fontSize: AppTypography.fontDisplay,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.6,
+                                            color: isDark
+                                                ? AppColors.textPrimary
+                                                : AppColors.lightTextPrimary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Wrap(
-                                        spacing: 10,
-                                        runSpacing: 6,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          Text(
-                                            totalBalance.format(localeCode),
-                                            style: TextStyle(
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primaryContainer,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            isArabic
+                                                ? '${accounts.length} نشطة'
+                                                : '${accounts.length} active',
+                                            style: const TextStyle(
                                               fontSize:
-                                                  AppTypography.fontDisplay,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: -0.6,
-                                              color: isDark
-                                                  ? AppColors.textPrimary
-                                                  : AppColors.lightTextPrimary,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
+                                                  AppTypography.fontCaptionSm,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.primaryLight,
                                             ),
                                           ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.primaryContainer,
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
-                                            child: Text(
-                                              isArabic
-                                                  ? '${accounts.length} نشطة'
-                                                  : '${accounts.length} active',
-                                              style: const TextStyle(
-                                                fontSize:
-                                                    AppTypography.fontCaptionSm,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.primaryLight,
-                                              ),
-                                            ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Padding(
+                                          padding: EdgeInsets.only(top: 2),
+                                          child: Icon(
+                                            Icons.info_outline_rounded,
+                                            size: 14,
+                                            color: AppColors.textMuted,
                                           ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Padding(
-                                            padding: EdgeInsets.only(top: 2),
-                                            child: Icon(
-                                              Icons.info_outline_rounded,
-                                              size: 14,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            isArabic
+                                                ? 'الرصيد الحالي عبر الحسابات النشطة (الرصيد الافتتاحي + المعاملات). يختلف عن صافي الدخل الشهري.'
+                                                : 'Current balance across active accounts (opening balance + transactions). Not the same as monthly income minus expenses.',
+                                            style: const TextStyle(
+                                              fontSize:
+                                                  AppTypography.fontCaption,
+                                              height: 1.45,
                                               color: AppColors.textMuted,
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              isArabic
-                                                  ? 'الرصيد الحالي عبر الحسابات النشطة (الرصيد الافتتاحي + المعاملات). يختلف عن صافي الدخل الشهري.'
-                                                  : 'Current balance across active accounts (opening balance + transactions). Not the same as monthly income minus expenses.',
-                                              style: const TextStyle(
-                                                fontSize:
-                                                    AppTypography.fontCaption,
-                                                height: 1.45,
-                                                color: AppColors.textMuted,
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+
+                              Text(
+                                isArabic
+                                    ? 'الحسابات النشطة'
+                                    : 'ACTIVE ACCOUNTS',
+                                style: const TextStyle(
+                                  fontSize: AppTypography.fontCaptionSm,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.8,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+
+                              if (accounts.isEmpty)
+                                EmptyStateWidget(
+                                  title: isArabic
+                                      ? 'لا توجد حسابات نشطة'
+                                      : 'No active accounts',
+                                  subtitle: isArabic
+                                      ? 'أضف حساباً جديداً لتتبّع أرصدتك.'
+                                      : 'Add a new account to track your balances.',
+                                  icon: Icons.account_balance_wallet_outlined,
+                                )
+                              else
+                                ListView.builder(
+                                  key: const Key('accounts_list_view'),
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: accounts.length,
+                                  itemBuilder: (context, index) {
+                                    final account = accounts[index];
+                                    final balance = accountsController
+                                        .balanceForAccount(
+                                          account,
+                                          transactions,
+                                        );
+                                    return Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 12,
+                                      ),
+                                      child: _AccountTileCard(
+                                        account: account,
+                                        balance: balance,
+                                        isArabic: isArabic,
+                                        localeCode: localeCode,
+                                        onTap: () => _openForm(
+                                          accountsController,
+                                          account,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+
+                              // Archived accounts expandable card
+                              if (archivedAccounts.isNotEmpty) ...[
+                                GlassCard(
+                                  padding: const EdgeInsets.all(14),
+                                  onTap: () => setState(
+                                    () => _showArchived = !_showArchived,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: isDark
+                                                  ? AppColors.surfaceElevated
+                                                  : AppColors.lightBackground,
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? AppColors.border
+                                                    : AppColors.lightBorder,
                                               ),
                                             ),
+                                            child: const Icon(
+                                              Icons.archive_outlined,
+                                              size: 18,
+                                              color: AppColors.textMuted,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  isArabic
+                                                      ? 'الحسابات المؤرشفة (${archivedAccounts.length})'
+                                                      : 'Archived accounts (${archivedAccounts.length})',
+                                                  style: TextStyle(
+                                                    fontSize:
+                                                        AppTypography.fontBody,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: isDark
+                                                        ? AppColors.textPrimary
+                                                        : AppColors
+                                                              .lightTextPrimary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  isArabic
+                                                      ? 'لا تزال مضمّنة في التقارير التاريخية'
+                                                      : 'Still included in historical reports',
+                                                  style: const TextStyle(
+                                                    fontSize: AppTypography
+                                                        .fontCaption,
+                                                    color: AppColors.textMuted,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Icon(
+                                            _showArchived
+                                                ? Icons
+                                                      .keyboard_arrow_down_rounded
+                                                : Icons.chevron_right_rounded,
+                                            color: AppColors.textMuted,
                                           ),
                                         ],
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 20),
-
-                                Text(
-                                  isArabic
-                                      ? 'الحسابات النشطة'
-                                      : 'ACTIVE ACCOUNTS',
-                                  style: const TextStyle(
-                                    fontSize: AppTypography.fontCaptionSm,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.8,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-
-                                if (accounts.isEmpty)
-                                  EmptyStateWidget(
-                                    title: isArabic
-                                        ? 'لا توجد حسابات نشطة'
-                                        : 'No active accounts',
-                                    subtitle: isArabic
-                                        ? 'أضف حساباً جديداً لتتبّع أرصدتك.'
-                                        : 'Add a new account to track your balances.',
-                                    icon: Icons.account_balance_wallet_outlined,
-                                  )
-                                else
-                                  ListView.builder(
-                                    key: const Key('accounts_list_view'),
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    itemCount: accounts.length,
-                                    itemBuilder: (context, index) {
-                                      final account = accounts[index];
-                                      final balance = accountsController
-                                          .balanceForAccount(
-                                            account,
-                                            transactions,
-                                          );
-                                      return Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 12,
+                                      if (_showArchived) ...[
+                                        const SizedBox(height: 12),
+                                        const Divider(
+                                          color: AppColors.borderSubtle,
                                         ),
-                                        child: _AccountTileCard(
-                                          account: account,
-                                          balance: balance,
-                                          isArabic: isArabic,
-                                          localeCode: localeCode,
-                                          onTap: () => _openForm(
-                                            accountsController,
-                                            account,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-
-                                // Archived accounts expandable card
-                                if (archivedAccounts.isNotEmpty) ...[
-                                  GlassCard(
-                                    padding: const EdgeInsets.all(14),
-                                    onTap: () => setState(
-                                      () => _showArchived = !_showArchived,
-                                    ),
-                                    child: Column(
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Container(
-                                              width: 40,
-                                              height: 40,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: isDark
-                                                    ? AppColors.surfaceElevated
-                                                    : AppColors.lightBackground,
-                                                border: Border.all(
-                                                  color: isDark
-                                                      ? AppColors.border
-                                                      : AppColors.lightBorder,
-                                                ),
-                                              ),
-                                              child: const Icon(
-                                                Icons.archive_outlined,
-                                                size: 18,
-                                                color: AppColors.textMuted,
-                                              ),
+                                        const SizedBox(height: 6),
+                                        for (final archived in archivedAccounts)
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 6,
                                             ),
-                                            const SizedBox(width: 12),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: () => _openForm(
+                                                accountsController,
+                                                archived,
+                                              ),
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
                                                 children: [
-                                                  Text(
-                                                    isArabic
-                                                        ? 'الحسابات المؤرشفة (${archivedAccounts.length})'
-                                                        : 'Archived accounts (${archivedAccounts.length})',
-                                                    style: TextStyle(
-                                                      fontSize: AppTypography
-                                                          .fontBody,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color: isDark
-                                                          ? AppColors
-                                                                .textPrimary
-                                                          : AppColors
-                                                                .lightTextPrimary,
+                                                  Flexible(
+                                                    child: Text(
+                                                      archived.localizedName(
+                                                        isArabic,
+                                                      ),
+                                                      style: const TextStyle(
+                                                        fontSize: AppTypography
+                                                            .fontBodySm,
+                                                        color: AppColors
+                                                            .textSecondary,
+                                                      ),
                                                     ),
                                                   ),
-                                                  const SizedBox(height: 2),
                                                   Text(
-                                                    isArabic
-                                                        ? 'لا تزال مضمّنة في التقارير التاريخية'
-                                                        : 'Still included in historical reports',
-                                                    style: const TextStyle(
+                                                    accountsController
+                                                        .balanceForAccount(
+                                                          archived,
+                                                          transactions,
+                                                        )
+                                                        .format(localeCode),
+                                                    style: AppTypography.mono(
                                                       fontSize: AppTypography
-                                                          .fontCaption,
+                                                          .fontBodySm,
                                                       color:
                                                           AppColors.textMuted,
                                                     ),
@@ -385,110 +441,44 @@ class _AccountsListScreenState extends State<AccountsListScreen> {
                                                 ],
                                               ),
                                             ),
-                                            Icon(
-                                              _showArchived
-                                                  ? Icons
-                                                        .keyboard_arrow_down_rounded
-                                                  : Icons.chevron_right_rounded,
-                                              color: AppColors.textMuted,
-                                            ),
-                                          ],
-                                        ),
-                                        if (_showArchived) ...[
-                                          const SizedBox(height: 12),
-                                          const Divider(
-                                            color: AppColors.borderSubtle,
                                           ),
-                                          const SizedBox(height: 6),
-                                          for (final archived
-                                              in archivedAccounts)
-                                            Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 6,
-                                                  ),
-                                              child: GestureDetector(
-                                                behavior:
-                                                    HitTestBehavior.opaque,
-                                                onTap: () => _openForm(
-                                                  accountsController,
-                                                  archived,
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    Flexible(
-                                                      child: Text(
-                                                        archived.localizedName(
-                                                          isArabic,
-                                                        ),
-                                                        style: const TextStyle(
-                                                          fontSize:
-                                                              AppTypography
-                                                                  .fontBodySm,
-                                                          color: AppColors
-                                                              .textSecondary,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      accountsController
-                                                          .balanceForAccount(
-                                                            archived,
-                                                            transactions,
-                                                          )
-                                                          .format(localeCode),
-                                                      style: AppTypography.mono(
-                                                        fontSize: AppTypography
-                                                            .fontBodySm,
-                                                        color:
-                                                            AppColors.textMuted,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                        ],
                                       ],
-                                    ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 20),
-                                ],
-
-                                GradientPrimaryButton(
-                                  key: const Key('accounts_list_add_btn'),
-                                  label: l10n.addAccount,
-                                  leadingIcon: const Icon(
-                                    Icons.add_rounded,
-                                    size: 20,
-                                    color: AppColors.onPrimary,
-                                  ),
-                                  onPressed: () =>
-                                      _openForm(accountsController),
                                 ),
+                                const SizedBox(height: 20),
                               ],
-                            ),
+
+                              GradientPrimaryButton(
+                                key: const Key('accounts_list_add_btn'),
+                                label: l10n.addAccount,
+                                leadingIcon: const Icon(
+                                  Icons.add_rounded,
+                                  size: 20,
+                                  color: AppColors.onPrimary,
+                                ),
+                                onPressed: () => _openForm(accountsController),
+                              ),
+                            ],
                           ),
                         ),
-                      );
-                    }
-
-                    if (liveTxController != null) {
-                      return buildList(liveTxController.transactions);
-                    }
-                    return StreamBuilder<List<Transaction>>(
-                      initialData: _transactionsRepo.getCurrentTransactions(
-                        ownerId: 'mock-user',
                       ),
-                      stream: _transactionsRepo.watchTransactions(
-                        ownerId: 'mock-user',
-                      ),
-                      builder: (context, txSnapshot) =>
-                          buildList(txSnapshot.data ?? const []),
                     );
+                  }
+
+                  if (liveTxController != null) {
+                    return buildList(liveTxController.transactions);
+                  }
+                  return StreamBuilder<List<Transaction>>(
+                    initialData: _transactionsRepo.getCurrentTransactions(
+                      ownerId: 'mock-user',
+                    ),
+                    stream: _transactionsRepo.watchTransactions(
+                      ownerId: 'mock-user',
+                    ),
+                    builder: (context, txSnapshot) =>
+                        buildList(txSnapshot.data ?? const []),
+                  );
                 },
               ),
             ),

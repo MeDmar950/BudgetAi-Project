@@ -149,10 +149,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   Future<void> _openDraftReview(ReceiptDraft draft) async {
     final confirmed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => DraftReviewScreen(
-          draft: draft,
-          draftRepository: _draftRepository,
-        ),
+        builder: (_) =>
+            DraftReviewScreen(draft: draft, draftRepository: _draftRepository),
       ),
     );
     if (!mounted) return;
@@ -244,7 +242,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                       subtitle: Text(
                         d.extractedAmount.isPositive
                             ? context.formatMoney(d.extractedAmount)
-                            : (isArabic ? 'بانتظار إدخال المبلغ' : 'Amount pending'),
+                            : (isArabic
+                                  ? 'بانتظار إدخال المبلغ'
+                                  : 'Amount pending'),
                         style: const TextStyle(color: AppColors.textSecondary),
                       ),
                       onTap: () => Navigator.of(ctx).pop(d),
@@ -271,7 +271,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     final previewBytes = draft?.imageBytes ?? _pickedImage?.bytes;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.background : AppColors.lightBackground,
+      backgroundColor: isDark
+          ? AppColors.background
+          : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -516,7 +518,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                             textAlign: TextAlign.center,
                                             style: const TextStyle(
                                               color: AppColors.textPrimary,
-                                              fontSize: AppTypography.fontBodySm,
+                                              fontSize:
+                                                  AppTypography.fontBodySm,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -794,9 +797,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                                                         draft.suggestedCategory ??
                                                             'Other',
                                                         style: const TextStyle(
-                                                          fontSize:
-                                                              AppTypography
-                                                                  .fontCaptionSm,
+                                                          fontSize: AppTypography
+                                                              .fontCaptionSm,
                                                           color: AppColors
                                                               .textMuted,
                                                         ),

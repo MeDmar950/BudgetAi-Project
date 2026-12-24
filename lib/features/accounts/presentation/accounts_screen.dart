@@ -185,7 +185,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     final recentViews = transactions
                         .take(4)
                         .map(
-                          (tx) => liveTxController != null &&
+                          (tx) =>
+                              liveTxController != null &&
                                   liveTxController.repository
                                       is! MockTransactionsRepository
                               ? transactionToLedgerView(tx, accountOptions)
@@ -209,16 +210,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                   label: isArabic
                                       ? 'إجمالي صافي الرصيد'
                                       : 'TOTAL NET BALANCE',
-                                  balanceValue: totalBalance.format(
-                                    localeCode,
-                                  ),
+                                  balanceValue: totalBalance.format(localeCode),
                                   currencyCode: l10n.currencyEGP,
                                   deltaText: transactions.isEmpty ? '0%' : '',
                                   monthlyInLabel: isArabic
                                       ? 'الدخل الشهري'
                                       : 'Monthly In',
-                                  monthlyInAmount: cashFlow.totalIncome
-                                      .format(localeCode),
+                                  monthlyInAmount: cashFlow.totalIncome.format(
+                                    localeCode,
+                                  ),
                                   monthlyInDelta: '',
                                   monthlyOutLabel: isArabic
                                       ? 'المصروف الشهري'
@@ -228,305 +228,303 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                   monthlyOutDelta: '',
                                 ),
                               ),
-                                const SizedBox(height: 16),
+                              const SizedBox(height: 16),
 
-                                // 2. QUICK ACTIONS
-                                _QuickActionsRow(
-                                  isArabic: isArabic,
-                                  onAddAccount: () =>
-                                      _openAccountForm(accountsController),
-                                  onAddTransaction: () =>
-                                      context.push(AppRoutes.addTransaction),
-                                  onScanReceipt: () =>
-                                      context.push(AppRoutes.ocrScan),
-                                  onViewAllAccounts: () =>
-                                      context.push(AppRoutes.accountsList),
+                              // 2. QUICK ACTIONS
+                              _QuickActionsRow(
+                                isArabic: isArabic,
+                                onAddAccount: () =>
+                                    _openAccountForm(accountsController),
+                                onAddTransaction: () =>
+                                    context.push(AppRoutes.addTransaction),
+                                onScanReceipt: () =>
+                                    context.push(AppRoutes.ocrScan),
+                                onViewAllAccounts: () =>
+                                    context.push(AppRoutes.accountsList),
+                              ),
+                              const SizedBox(height: 18),
+
+                              // 3. ACCOUNTS LIST (ListView.builder)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
                                 ),
-                                const SizedBox(height: 18),
-
-                                // 3. ACCOUNTS LIST (ListView.builder)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Text(
-                                            l10n.accounts,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .titleLarge,
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          l10n.accounts,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleLarge,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
                                           ),
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.primaryContainer,
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                            ),
-                                            child: Text(
-                                              '${accounts.length}',
-                                              style: const TextStyle(
-                                                fontSize:
-                                                    AppTypography.fontCaptionSm,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.primaryLight,
-                                              ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primaryContainer,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
                                             ),
                                           ),
-                                        ],
-                                      ),
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          TextButton.icon(
-                                            key: const Key(
-                                              'dashboard_add_account_btn',
-                                            ),
-                                            onPressed: () => _openAccountForm(
-                                              accountsController,
-                                            ),
-                                            icon: const Icon(
-                                              Icons.add_rounded,
-                                              size: 16,
+                                          child: Text(
+                                            '${accounts.length}',
+                                            style: const TextStyle(
+                                              fontSize:
+                                                  AppTypography.fontCaptionSm,
+                                              fontWeight: FontWeight.w700,
                                               color: AppColors.primaryLight,
                                             ),
-                                            label: Text(
-                                              l10n.add,
-                                              style: const TextStyle(
-                                                fontSize:
-                                                    AppTypography.fontCaption,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.primaryLight,
-                                              ),
-                                            ),
-                                            style: TextButton.styleFrom(
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                  ),
-                                            ),
                                           ),
-                                          GestureDetector(
-                                            onTap: () => context.push(
-                                              AppRoutes.accountsList,
-                                            ),
-                                            child: Text(
-                                              isArabic ? 'عرض الكل' : 'Manage',
-                                              style: const TextStyle(
-                                                fontSize:
-                                                    AppTypography.fontCaption,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.primaryLight,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                if (accounts.isEmpty)
-                                  EmptyStateWidget(
-                                    title: isArabic
-                                        ? 'لا توجد حسابات بعد'
-                                        : 'No accounts yet',
-                                    subtitle: isArabic
-                                        ? 'أضف أول حساب بنكي أو محفظة لمتابعة رصيدك.'
-                                        : 'Add your first bank account or wallet to start tracking.',
-                                    icon: Icons.account_balance_wallet_outlined,
-                                    actionLabel: l10n.addAccount,
-                                    onActionPressed: () =>
-                                        _openAccountForm(accountsController),
-                                  )
-                                else
-                                  ListView.builder(
-                                    key: const Key('dashboard_accounts_list'),
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    itemCount: accounts.length,
-                                    itemBuilder: (context, index) {
-                                      final account = accounts[index];
-                                      final liveBalance = accountsController
-                                          .balanceForAccount(
-                                            account,
-                                            transactions,
-                                          );
-                                      return Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: index == accounts.length - 1
-                                              ? 0
-                                              : 10,
                                         ),
-                                        child: _DashboardAccountCard(
-                                          account: account,
-                                          balance: liveBalance,
-                                          isArabic: isArabic,
-                                          localeCode: localeCode,
-                                          onTap: () => _openAccountForm(
+                                      ],
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextButton.icon(
+                                          key: const Key(
+                                            'dashboard_add_account_btn',
+                                          ),
+                                          onPressed: () => _openAccountForm(
                                             accountsController,
-                                            account,
                                           ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                const SizedBox(height: 18),
-
-                                // 4. RECENT TRANSACTIONS
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        l10n.recentTransactions,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge,
-                                      ),
-                                      GestureDetector(
-                                        onTap: () =>
-                                            context.go(AppRoutes.transactions),
-                                        child: Text(
-                                          isArabic ? 'عرض الكل' : 'View All',
-                                          style: const TextStyle(
-                                            fontSize: AppTypography.fontCaption,
-                                            fontWeight: FontWeight.w600,
+                                          icon: const Icon(
+                                            Icons.add_rounded,
+                                            size: 16,
                                             color: AppColors.primaryLight,
                                           ),
+                                          label: Text(
+                                            l10n.add,
+                                            style: const TextStyle(
+                                              fontSize:
+                                                  AppTypography.fontCaption,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.primaryLight,
+                                            ),
+                                          ),
+                                          style: TextButton.styleFrom(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                          ),
+                                        ),
+                                        GestureDetector(
+                                          onTap: () => context.push(
+                                            AppRoutes.accountsList,
+                                          ),
+                                          child: Text(
+                                            isArabic ? 'عرض الكل' : 'Manage',
+                                            style: const TextStyle(
+                                              fontSize:
+                                                  AppTypography.fontCaption,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.primaryLight,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              if (accounts.isEmpty)
+                                EmptyStateWidget(
+                                  title: isArabic
+                                      ? 'لا توجد حسابات بعد'
+                                      : 'No accounts yet',
+                                  subtitle: isArabic
+                                      ? 'أضف أول حساب بنكي أو محفظة لمتابعة رصيدك.'
+                                      : 'Add your first bank account or wallet to start tracking.',
+                                  icon: Icons.account_balance_wallet_outlined,
+                                  actionLabel: l10n.addAccount,
+                                  onActionPressed: () =>
+                                      _openAccountForm(accountsController),
+                                )
+                              else
+                                ListView.builder(
+                                  key: const Key('dashboard_accounts_list'),
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: accounts.length,
+                                  itemBuilder: (context, index) {
+                                    final account = accounts[index];
+                                    final liveBalance = accountsController
+                                        .balanceForAccount(
+                                          account,
+                                          transactions,
+                                        );
+                                    return Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom: index == accounts.length - 1
+                                            ? 0
+                                            : 10,
+                                      ),
+                                      child: _DashboardAccountCard(
+                                        account: account,
+                                        balance: liveBalance,
+                                        isArabic: isArabic,
+                                        localeCode: localeCode,
+                                        onTap: () => _openAccountForm(
+                                          accountsController,
+                                          account,
                                         ),
                                       ),
-                                    ],
-                                  ),
+                                    );
+                                  },
                                 ),
-                                const SizedBox(height: 10),
-                                if (recentViews.isEmpty)
-                                  EmptyStateWidget(
-                                    title: l10n.noTransactionsYet,
-                                    subtitle: isArabic
-                                        ? 'ابدأ بإضافة أول معاملة لتظهر هنا.'
-                                        : 'Add your first transaction to see activity here.',
-                                    icon: Icons.receipt_long_outlined,
-                                  )
-                                else
-                                  GlassCard(
-                                    padding: EdgeInsets.zero,
-                                    borderColor: isDark
-                                        ? AppColors.glassBorderSubtle
-                                        : AppColors.lightBorder,
-                                    child: Column(
-                                      children: List.generate(
-                                        recentViews.length,
-                                        (i) {
-                                          final tx = recentViews[i];
-                                          return Column(
-                                            children: [
-                                              if (i > 0)
-                                                Divider(
-                                                  height: 1,
-                                                  color: isDark
-                                                      ? AppColors.borderSubtle
-                                                      : AppColors.lightBorder,
-                                                ),
-                                              _ActivityRow(
-                                                tx: tx,
-                                                isArabic: isArabic,
-                                                localeCode: localeCode,
-                                                onTap: () => context.push(
-                                                  AppRoutes.transactionDetails,
-                                                  extra: tx,
-                                                ),
-                                              ),
-                                            ],
-                                          );
-                                        },
+                              const SizedBox(height: 18),
+
+                              // 4. RECENT TRANSACTIONS
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      l10n.recentTransactions,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
+                                    GestureDetector(
+                                      onTap: () =>
+                                          context.go(AppRoutes.transactions),
+                                      child: Text(
+                                        isArabic ? 'عرض الكل' : 'View All',
+                                        style: const TextStyle(
+                                          fontSize: AppTypography.fontCaption,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primaryLight,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                const SizedBox(height: 16),
-
-                                // 5. AI COPILOT RECOMMENDATION
-                                if (_showAiCard) ...[
-                                  _AiCopilotRecommendationCard(
-                                    isArabic: isArabic,
-                                    sweepApproved: _sweepApproved,
-                                    onApprove: () {
-                                      setState(() => _sweepApproved = true);
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                isArabic
-                                                    ? 'تم حفظ توصية الادخار للمراجعة والتأكيد.'
-                                                    : 'Savings sweep recommendation queued for confirmation.',
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              if (recentViews.isEmpty)
+                                EmptyStateWidget(
+                                  title: l10n.noTransactionsYet,
+                                  subtitle: isArabic
+                                      ? 'ابدأ بإضافة أول معاملة لتظهر هنا.'
+                                      : 'Add your first transaction to see activity here.',
+                                  icon: Icons.receipt_long_outlined,
+                                )
+                              else
+                                GlassCard(
+                                  padding: EdgeInsets.zero,
+                                  borderColor: isDark
+                                      ? AppColors.glassBorderSubtle
+                                      : AppColors.lightBorder,
+                                  child: Column(
+                                    children: List.generate(
+                                      recentViews.length,
+                                      (i) {
+                                        final tx = recentViews[i];
+                                        return Column(
+                                          children: [
+                                            if (i > 0)
+                                              Divider(
+                                                height: 1,
+                                                color: isDark
+                                                    ? AppColors.borderSubtle
+                                                    : AppColors.lightBorder,
+                                              ),
+                                            _ActivityRow(
+                                              tx: tx,
+                                              isArabic: isArabic,
+                                              localeCode: localeCode,
+                                              onTap: () => context.push(
+                                                AppRoutes.transactionDetails,
+                                                extra: tx,
                                               ),
                                             ),
-                                          );
-                                    },
-                                    onDismiss: () =>
-                                        setState(() => _showAiCard = false),
+                                          ],
+                                        );
+                                      },
+                                    ),
                                   ),
-                                  const SizedBox(height: 16),
-                                ],
+                                ),
+                              const SizedBox(height: 16),
 
-                                // 6. FINANCIAL HEALTH SCORE & VITALS
-                                _FinancialHealthCard(
+                              // 5. AI COPILOT RECOMMENDATION
+                              if (_showAiCard) ...[
+                                _AiCopilotRecommendationCard(
                                   isArabic: isArabic,
-                                  score: 88,
+                                  sweepApproved: _sweepApproved,
+                                  onApprove: () {
+                                    setState(() => _sweepApproved = true);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          isArabic
+                                              ? 'تم حفظ توصية الادخار للمراجعة والتأكيد.'
+                                              : 'Savings sweep recommendation queued for confirmation.',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  onDismiss: () =>
+                                      setState(() => _showAiCard = false),
                                 ),
                                 const SizedBox(height: 16),
-
-                                // 7. MONTHLY CAP SEGMENTED PROGRESS
-                                _MonthlyCapCard(
-                                  isArabic: isArabic,
-                                  spentFormatted: cashFlow.totalExpense.format(
-                                    localeCode,
-                                  ),
-                                  limitFormatted: monthlyCapLimit.format(
-                                    localeCode,
-                                  ),
-                                  bufferFormatted:
-                                      (monthlyBuffer.isNegative
-                                              ? const Money.zero()
-                                              : monthlyBuffer)
-                                          .format(localeCode),
-                                ),
                               ],
-                            ),
+
+                              // 6. FINANCIAL HEALTH SCORE & VITALS
+                              _FinancialHealthCard(
+                                isArabic: isArabic,
+                                score: 88,
+                              ),
+                              const SizedBox(height: 16),
+
+                              // 7. MONTHLY CAP SEGMENTED PROGRESS
+                              _MonthlyCapCard(
+                                isArabic: isArabic,
+                                spentFormatted: cashFlow.totalExpense.format(
+                                  localeCode,
+                                ),
+                                limitFormatted: monthlyCapLimit.format(
+                                  localeCode,
+                                ),
+                                bufferFormatted:
+                                    (monthlyBuffer.isNegative
+                                            ? const Money.zero()
+                                            : monthlyBuffer)
+                                        .format(localeCode),
+                              ),
+                            ],
                           ),
                         ),
-                      );
-                    }
-
-                    if (liveTxController != null) {
-                      return buildDashboard(liveTxController.transactions);
-                    }
-                    return StreamBuilder<List<Transaction>>(
-                      initialData: _transactionsRepo.getCurrentTransactions(
-                        ownerId: 'mock-user',
                       ),
-                      stream: _transactionsRepo.watchTransactions(
-                        ownerId: 'mock-user',
-                      ),
-                      builder: (context, txSnapshot) =>
-                          buildDashboard(txSnapshot.data ?? const []),
                     );
+                  }
+
+                  if (liveTxController != null) {
+                    return buildDashboard(liveTxController.transactions);
+                  }
+                  return StreamBuilder<List<Transaction>>(
+                    initialData: _transactionsRepo.getCurrentTransactions(
+                      ownerId: 'mock-user',
+                    ),
+                    stream: _transactionsRepo.watchTransactions(
+                      ownerId: 'mock-user',
+                    ),
+                    builder: (context, txSnapshot) =>
+                        buildDashboard(txSnapshot.data ?? const []),
+                  );
                 },
               ),
             ),
@@ -976,7 +974,10 @@ class _HeroBalanceCard extends StatelessWidget {
               ),
               if (deltaText.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.mint.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(999),
